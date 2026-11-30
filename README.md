@@ -4,7 +4,7 @@
 
 Покупатель видит предложение микростраховки прямо в корзине. Помощник учитывает покупку и внешний сигнал, объясняет покрытие тремя предложениями и даёт человеку выбор. После оформления полиса покупатель может описать событие и получить решение с цитатой из условий. Сумму выплаты рассчитывает калькулятор по правилам полиса.
 
-[Открыть бэклог](https://github.com/ylik-mal/one-click-insurance/issues) · [Сценарий демонстрации](https://github.com/ylik-mal/one-click-insurance/issues/1) · [Проверка качества](https://github.com/ylik-mal/one-click-insurance/issues/9)
+[Бэклог по порядку · 01–30](BACKLOG.md) · [Сценарий демонстрации](https://github.com/Ctrl-aii/one-click-insurance/issues/1) · [Проверка качества](https://github.com/Ctrl-aii/one-click-insurance/issues/9)
 
 ## Текущий этап
 
@@ -23,12 +23,12 @@
 
 | Направление | Кто ведёт | Задачи |
 |---|---|---|
-| Сценарий и продуктовая аналитика | Диана | [Сценарий покупки и внешний сигнал](https://github.com/ylik-mal/one-click-insurance/issues/1) |
-| Аналитика полиса и разметка | Ксюша | [Микрополис](https://github.com/ylik-mal/one-click-insurance/issues/2) · [Разметка 40 событий](https://github.com/ylik-mal/one-click-insurance/issues/8) |
-| Дизайн и интерфейс | Лера при участии Ульяны | [Прототип интерфейса](https://github.com/ylik-mal/one-click-insurance/issues/3) |
-| Бэкенд — подсказка и оформление; обращение и выплата | Стёпа и Тимур | [Подсказка и оформление](https://github.com/ylik-mal/one-click-insurance/issues/4) · [Обращение и расчёт выплаты](https://github.com/ylik-mal/one-click-insurance/issues/5) |
-| Тестирование | Артём | [Проверка пути пользователя](https://github.com/ylik-mal/one-click-insurance/issues/6) · [Оценка качества](https://github.com/ylik-mal/one-click-insurance/issues/9) |
-| Тимлид — бэклог, контроль задач, связь с представителями кейса, презентация и участие в дизайне | Ульяна | [Согласование и репетиция](https://github.com/ylik-mal/one-click-insurance/issues/7) · [Презентация и защита](https://github.com/ylik-mal/one-click-insurance/issues/10) |
+| Сценарий и продуктовая аналитика | Диана | [Сценарий покупки и внешний сигнал](https://github.com/Ctrl-aii/one-click-insurance/issues/1) |
+| Аналитика полиса и разметка | Ксюша | [Микрополис](https://github.com/Ctrl-aii/one-click-insurance/issues/2) · [Разметка 40 событий](https://github.com/Ctrl-aii/one-click-insurance/issues/8) |
+| Дизайн и интерфейс | Лера при участии Ульяны | [Прототип интерфейса](https://github.com/Ctrl-aii/one-click-insurance/issues/3) |
+| Бэкенд — подсказка и оформление; обращение и выплата | Стёпа и Тимур | [Подсказка и оформление](https://github.com/Ctrl-aii/one-click-insurance/issues/4) · [Обращение и расчёт выплаты](https://github.com/Ctrl-aii/one-click-insurance/issues/5) |
+| Тестирование | Артём | [Проверка пути пользователя](https://github.com/Ctrl-aii/one-click-insurance/issues/6) · [Оценка качества](https://github.com/Ctrl-aii/one-click-insurance/issues/9) |
+| Тимлид — бэклог, контроль задач, связь с представителями кейса, презентация и участие в дизайне | Ульяна | [Согласование и репетиция](https://github.com/Ctrl-aii/one-click-insurance/issues/7) · [Презентация и защита](https://github.com/Ctrl-aii/one-click-insurance/issues/10) |
 
 Распределение двух направлений между Стёпой и Тимуром пока предварительное.
 
@@ -36,6 +36,6 @@
 
 Для первого демо нужны сценарий (#1) и условия полиса (#2). На их основе команда согласует экраны и обмен данными между интерфейсом и бэкендом (#3–5). После интеграции Артём проверяет сквозной путь (#6), а Ульяна проводит репетицию (#7). Для финальной оценки Ксюша фиксирует ожидаемые ответы (#8) до прогона системы (#9).
 
-Изменения по задаче связываем с её Issue. Для проверки прикладываем результат по критерию готовности — макет, пример ответа, pull request или отчёт с фактическими результатами. Текущий статус каждой задачи виден в [GitHub Issues](https://github.com/ylik-mal/one-click-insurance/issues).
+Изменения по задаче связываем с её Issue. Для проверки прикладываем результат по критерию готовности — макет, пример ответа, pull request или отчёт с фактическими результатами. Текущий статус каждой задачи виден в [GitHub Issues](https://github.com/Ctrl-aii/one-click-insurance/issues).
 
 /

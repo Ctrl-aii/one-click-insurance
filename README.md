@@ -19,16 +19,18 @@
 | 5 декабря · Сценарий демо | Описан один путь от корзины до обращения. Видно, почему появилась подсказка, что покрывает полис и какой пункт объясняет решение. |
 | 19 декабря · Защита | Работающий сценарий, результаты на 40 размеченных событиях и разбор ошибок. Цель — минимум 36 верных решений из 40. |
 
-## Карта бэклога
+## Роли команды и задачи
 
 | Направление | Кто ведёт | Задачи |
 |---|---|---|
 | Сценарий и продуктовая аналитика | Диана | [Сценарий покупки и внешний сигнал](https://github.com/ylik-mal/one-click-insurance/issues/1) |
-| Условия полиса и эталонные ответы | Ксюша | [Микрополис](https://github.com/ylik-mal/one-click-insurance/issues/2) · [Разметка 40 событий](https://github.com/ylik-mal/one-click-insurance/issues/8) |
-| Дизайн | Лера, помогает Ульяна | [Прототип интерфейса](https://github.com/ylik-mal/one-click-insurance/issues/3) |
-| Бэкенд | Стёпа и Тимур | [Подсказка и оформление](https://github.com/ylik-mal/one-click-insurance/issues/4) · [Обращение и расчёт выплаты](https://github.com/ylik-mal/one-click-insurance/issues/5) |
+| Аналитика полиса и разметка | Ксюша | [Микрополис](https://github.com/ylik-mal/one-click-insurance/issues/2) · [Разметка 40 событий](https://github.com/ylik-mal/one-click-insurance/issues/8) |
+| Дизайн и интерфейс | Лера при участии Ульяны | [Прототип интерфейса](https://github.com/ylik-mal/one-click-insurance/issues/3) |
+| Бэкенд — подсказка и оформление; обращение и выплата | Стёпа и Тимур | [Подсказка и оформление](https://github.com/ylik-mal/one-click-insurance/issues/4) · [Обращение и расчёт выплаты](https://github.com/ylik-mal/one-click-insurance/issues/5) |
 | Тестирование | Артём | [Проверка пути пользователя](https://github.com/ylik-mal/one-click-insurance/issues/6) · [Оценка качества](https://github.com/ylik-mal/one-click-insurance/issues/9) |
-| Координация и защита | Ульяна | [Согласование и репетиция](https://github.com/ylik-mal/one-click-insurance/issues/7) · [Презентация и защита](https://github.com/ylik-mal/one-click-insurance/issues/10) |
+| Тимлид — бэклог, контроль задач, связь с представителями кейса, презентация и участие в дизайне | Ульяна | [Согласование и репетиция](https://github.com/ylik-mal/one-click-insurance/issues/7) · [Презентация и защита](https://github.com/ylik-mal/one-click-insurance/issues/10) |
+
+Распределение двух направлений между Стёпой и Тимуром пока предварительное.
 
 ## Порядок работы
 

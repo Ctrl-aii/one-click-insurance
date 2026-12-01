@@ -47,21 +47,41 @@ h1 { max-width: 720px; margin-bottom: 15px; font-size: clamp(36px, 5vw, 58px); l
 h2 { margin-bottom: 0; font-size: 21px; line-height: 1.25; letter-spacing: -.035em; }
 .step-label { padding: 7px 10px; border-radius: 8px; color: #6d7f77; background: #f1f5f0; font-size: 11px; white-space: nowrap; }
 
-.route { display: flex; align-items: center; gap: 14px; margin: 32px 0 26px; padding: 22px 18px; border: 1px solid #e8eee8; border-radius: 14px; background: #fbfcfa; }
-.route-point { display: grid; gap: 6px; min-width: 108px; }
-.route-caption { color: #8a9690; font-size: 11px; }
-.route-city { color: #839089; font-size: 14px; font-weight: 600; }
-.route-line { position: relative; flex: 1; height: 1px; border-top: 1px dashed #b7c8bd; }
+.route { display: flex; align-items: center; gap: 12px; margin: 32px 0 20px; padding: 8px; border: 1px solid #d5e5d9; border-radius: 16px; background: #f0f7f1; }
+.city-picker { position: relative; flex: 0 1 43%; min-width: 0; }
+.city-trigger { display: grid; grid-template-columns: minmax(0, 1fr) 18px; gap: 4px; width: 100%; padding: 15px 14px; border: 1px solid transparent; border-radius: 11px; color: var(--ink); background: #fff; text-align: left; cursor: pointer; box-shadow: 0 2px 10px rgba(20, 85, 60, .05); transition: border-color .2s, box-shadow .2s, transform .2s; }
+.city-trigger:hover, .city-trigger[aria-expanded="true"] { border-color: #51aa76; box-shadow: 0 6px 18px rgba(20, 85, 60, .12); transform: translateY(-1px); }
+.city-trigger:focus-visible, .detail-input:focus-visible, .scenario-select:focus-visible, .primary-button:focus-visible, .passenger-control button:focus-visible, .city-option:focus-visible { outline: 3px solid #74cf94; outline-offset: 2px; }
+.city-trigger .route-caption, .city-trigger .route-city { grid-column: 1; }
+.route-caption { color: #5e7668; font-size: 11px; }
+.route-city { overflow: hidden; color: #174838; font-size: 15px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.field-chevron { grid-column: 2; grid-row: 1 / 3; align-self: center; color: #168657; font-size: 25px; line-height: 1; }
+.route-line { position: relative; flex: 1; height: 1px; border-top: 1px dashed #91bda1; }
 .route-line span { position: absolute; top: -4px; right: 0; width: 7px; height: 7px; border-radius: 50%; background: #a7bdb0; }
-.route-destination { text-align: right; }
+.destination-picker .city-popover { right: 0; left: auto; }
+.city-popover { position: absolute; z-index: 20; top: calc(100% + 8px); left: 0; width: min(290px, 85vw); padding: 10px; border: 1px solid #cfe4d2; border-radius: 16px; background: #fbfffb; box-shadow: 0 18px 42px rgba(24, 69, 45, .2); }
+.city-popover[hidden], .policy-actions[hidden] { display: none; }
+.city-search { width: 100%; padding: 11px 12px; border: 1px solid #bbd9c5; border-radius: 10px; color: var(--ink); background: #fff; font: 13px 'DM Sans', sans-serif; outline-color: #48b071; }
+.city-options { display: grid; gap: 4px; max-height: 230px; overflow-y: auto; margin-top: 8px; }
+.city-option { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 10px 11px; border: 0; border-radius: 10px; color: #214f3b; background: transparent; text-align: left; font: 600 13px 'DM Sans', sans-serif; cursor: pointer; }
+.city-option:hover, .city-option.is-selected { color: #075a2f; background: #dff3e3; }
+.city-option small { color: #789984; font-size: 10px; }
+.city-empty { padding: 12px; color: #6b8374; font-size: 12px; }
 .trip-details { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.trip-details > div { display: grid; gap: 7px; padding: 14px; border: 1px solid #e8eee8; border-radius: 12px; }
+.detail-block { display: grid; gap: 7px; padding: 13px 14px; border: 1px solid #cfe0d3; border-radius: 12px; background: #fff; transition: border-color .2s, box-shadow .2s; }
+.detail-block:hover, .detail-block:focus-within { border-color: #58ad78; box-shadow: 0 4px 14px rgba(20, 85, 60, .1); }
+.date-block { cursor: pointer; }
 .detail-value, .detail-input { color: #607068; font: 13px 'DM Sans', sans-serif; }
-.detail-input { width: 100%; padding: 0; border: 0; background: transparent; }
+.detail-input { width: 100%; min-height: 26px; padding: 0; border: 0; color: #174838; background: transparent; cursor: pointer; font-weight: 600; }
+.passenger-control { display: flex; align-items: center; justify-content: space-between; gap: 4px; color: #174838; font-size: 12px; font-weight: 600; }
+.passenger-control button { display: grid; width: 27px; height: 27px; flex: 0 0 auto; place-items: center; border: 1px solid #96cba6; border-radius: 8px; color: #0c7643; background: #e7f6e9; font-size: 18px; line-height: 1; cursor: pointer; }
+.passenger-control button:hover { color: #fff; background: #16834b; }
+.passenger-control button:disabled { opacity: .4; cursor: not-allowed; }
 .scenario-label { display: block; margin-top: 20px; color: #708078; font-size: 11px; }
-.scenario-select { width: 100%; margin-top: 7px; padding: 11px 12px; border: 1px solid #e1e9e1; border-radius: 10px; color: var(--ink); background: #fff; font: 13px 'DM Sans', sans-serif; }
+.scenario-select { width: 100%; margin-top: 7px; padding: 13px 12px; border: 1px solid #a6d2b3; border-radius: 10px; color: #145136; background: #f0faf1; font: 600 13px 'DM Sans', sans-serif; cursor: pointer; }
 .form-message { min-height: 16px; margin: 8px 0 0; color: #8e5147; font-size: 11px; }
-.primary-button { width: 100%; margin-top: 20px; padding: 14px; border: 0; border-radius: 11px; color: #fff; background: #a8c6b7; font: 600 14px 'DM Sans', sans-serif; }
+.primary-button { width: 100%; margin-top: 20px; padding: 15px; border: 0; border-radius: 11px; color: #fff; background: #148348; font: 700 15px 'DM Sans', sans-serif; cursor: pointer; box-shadow: 0 8px 20px rgba(13, 118, 65, .25); transition: background .2s, transform .2s, box-shadow .2s; }
+.primary-button:hover { background: #0d713b; transform: translateY(-2px); box-shadow: 0 10px 24px rgba(13, 118, 65, .32); }
 .primary-button:disabled { cursor: not-allowed; }
 
 .assistant-card { position: relative; overflow: hidden; padding: 28px; background: var(--mint); }
@@ -104,8 +124,8 @@ h2 { margin-bottom: 0; font-size: 21px; line-height: 1.25; letter-spacing: -.035
 }
 
 @media (max-width: 420px) {
-  .route { gap: 9px; padding-inline: 12px; }
-  .route-point { min-width: 92px; }
+  .route { gap: 8px; padding: 6px; }
+  .city-trigger { padding: 12px 9px; }
   .route-city { font-size: 12px; }
   .trip-card { padding: 18px; }
   .section-heading { gap: 8px; }

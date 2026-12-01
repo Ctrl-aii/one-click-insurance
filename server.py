@@ -67,7 +67,7 @@ def startup():
 
 
 @app.get("/api/forecast")
-def forecast(flight_id: str, departure_date: str, scenario: str = "low"):
+def forecast(flight_id: str, departure_date: str, origin: str = "Екатеринбург", destination: str = "Москва", scenario: str = "low"):
     if scenario not in FORECASTS:
         raise HTTPException(status_code=422, detail="Неизвестный учебный сценарий прогноза.")
     try:
@@ -78,9 +78,9 @@ def forecast(flight_id: str, departure_date: str, scenario: str = "low"):
     return {
         "flight_id": flight_id,
         "departure_date": departure_date,
-        "origin": "Екатеринбург",
-        "destination": "Москва",
-        "forecast_place": "Аэропорт Кольцово, Екатеринбург",
+        "origin": origin,
+        "destination": destination,
+        "forecast_place": f"Город вылета: {origin}",
         "forecasted_at": datetime.now(timezone.utc).isoformat(),
         "scenario": scenario,
         **FORECASTS[scenario]

@@ -34,25 +34,43 @@
           </div>
 
           <div class="route">
-            <div class="route-point">
-              <span class="route-caption">Откуда</span>
-              <span class="route-city">Екатеринбург</span>
+            <div class="city-picker" data-city-picker="origin">
+              <button id="origin-button" class="city-trigger" type="button" aria-expanded="false" aria-controls="origin-popover">
+                <span class="route-caption">Откуда</span>
+                <span id="origin-value" class="route-city">Екатеринбург</span>
+                <span class="field-chevron" aria-hidden="true">⌄</span>
+              </button>
+              <div id="origin-popover" class="city-popover" hidden>
+                <input id="origin-search" class="city-search" type="search" placeholder="Найти город" aria-label="Найти город вылета">
+                <div id="origin-options" class="city-options"></div>
+              </div>
             </div>
             <span class="route-line" aria-hidden="true"><span></span></span>
-            <div class="route-point route-destination">
-              <span class="route-caption">Куда</span>
-              <span class="route-city">Москва</span>
+            <div class="city-picker destination-picker" data-city-picker="destination">
+              <button id="destination-button" class="city-trigger" type="button" aria-expanded="false" aria-controls="destination-popover">
+                <span class="route-caption">Куда</span>
+                <span id="destination-value" class="route-city">Москва</span>
+                <span class="field-chevron" aria-hidden="true">⌄</span>
+              </button>
+              <div id="destination-popover" class="city-popover" hidden>
+                <input id="destination-search" class="city-search" type="search" placeholder="Найти город" aria-label="Найти город прибытия">
+                <div id="destination-options" class="city-options"></div>
+              </div>
             </div>
           </div>
 
           <div class="trip-details">
-            <div>
+            <label class="detail-block date-block" for="departure-date">
               <span class="route-caption">Дата поездки</span>
               <input id="departure-date" class="detail-input" type="date" aria-label="Дата поездки">
-            </div>
-            <div>
+            </label>
+            <div class="detail-block">
               <span class="route-caption">Пассажиры</span>
-              <span class="detail-value">1 пассажир</span>
+              <div class="passenger-control">
+                <button id="passenger-minus" type="button" aria-label="Уменьшить число пассажиров">−</button>
+                <span id="passenger-count">1 пассажир</span>
+                <button id="passenger-plus" type="button" aria-label="Увеличить число пассажиров">+</button>
+              </div>
             </div>
           </div>
 

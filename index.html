@@ -36,35 +36,51 @@
           <div class="route">
             <div class="route-point">
               <span class="route-caption">Откуда</span>
-              <span class="route-city">Укажите город</span>
+              <span class="route-city">Екатеринбург</span>
             </div>
             <span class="route-line" aria-hidden="true"><span></span></span>
             <div class="route-point route-destination">
               <span class="route-caption">Куда</span>
-              <span class="route-city">Укажите город</span>
+              <span class="route-city">Москва</span>
             </div>
           </div>
 
           <div class="trip-details">
             <div>
               <span class="route-caption">Дата поездки</span>
-              <span class="detail-value">Выберите дату</span>
+              <input id="departure-date" class="detail-input" type="date" aria-label="Дата поездки">
             </div>
             <div>
               <span class="route-caption">Пассажиры</span>
-              <span class="detail-value">Добавьте пассажира</span>
+              <span class="detail-value">1 пассажир</span>
             </div>
           </div>
 
-          <button class="primary-button" type="button" disabled>Продолжить</button>
+          <label class="scenario-label" for="forecast-scenario">Учебный сценарий прогноза</label>
+          <select id="forecast-scenario" class="scenario-select">
+            <option value="low">Задержка маловероятна</option>
+            <option value="medium">Есть риск задержки</option>
+            <option value="high">Высокий риск задержки</option>
+          </select>
+          <button id="forecast-button" class="primary-button" type="button">Проверить прогноз</button>
+          <p id="form-message" class="form-message" role="status" aria-live="polite"></p>
         </div>
 
         <aside class="assistant-card" aria-labelledby="assistant-title">
           <div class="assistant-icon" aria-hidden="true">✳</div>
           <p class="eyebrow">Страховой помощник</p>
           <h2 id="assistant-title">Подсказка появится здесь</h2>
-          <p class="assistant-copy">Когда будут выбраны детали поездки, здесь появятся рекомендация и короткое объяснение условий.</p>
-          <div class="assistant-footer"><span class="status-dot"></span> Ждём данные поездки</div>
+          <p id="assistant-copy" class="assistant-copy">Проверь учебный прогноз, чтобы увидеть уровень риска и сигнал, на котором основана рекомендация.</p>
+          <div id="assistant-footer" class="assistant-footer"><span class="status-dot"></span> Ждём данные поездки</div>
+          <div id="policy-actions" class="policy-actions" hidden>
+            <label class="consent-row"><input id="policy-consent" type="checkbox"><span>Согласен оформить учебный полис</span></label>
+            <div class="action-row">
+              <button id="buy-policy" class="buy-button" type="button">Оформить</button>
+              <button id="skip-policy" class="skip-button" type="button">Пропустить</button>
+            </div>
+            <p class="policy-note">Демо-полис. Условия и страховой продукт уточняются.</p>
+          </div>
+          <p id="policy-result" class="policy-result" role="status" aria-live="polite"></p>
         </aside>
       </section>
 
@@ -76,5 +92,6 @@
     </main>
 
     <footer class="footer"><span>Учебный прототип</span><span>Кейс № 3 · Сбер</span></footer>
+    <script src="app.js" defer></script>
   </body>
 </html>

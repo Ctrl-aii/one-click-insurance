@@ -56,7 +56,11 @@ h2 { margin-bottom: 0; font-size: 21px; line-height: 1.25; letter-spacing: -.035
 .route-destination { text-align: right; }
 .trip-details { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .trip-details > div { display: grid; gap: 7px; padding: 14px; border: 1px solid #e8eee8; border-radius: 12px; }
-.detail-value { color: #8a9690; font-size: 13px; }
+.detail-value, .detail-input { color: #607068; font: 13px 'DM Sans', sans-serif; }
+.detail-input { width: 100%; padding: 0; border: 0; background: transparent; }
+.scenario-label { display: block; margin-top: 20px; color: #708078; font-size: 11px; }
+.scenario-select { width: 100%; margin-top: 7px; padding: 11px 12px; border: 1px solid #e1e9e1; border-radius: 10px; color: var(--ink); background: #fff; font: 13px 'DM Sans', sans-serif; }
+.form-message { min-height: 16px; margin: 8px 0 0; color: #8e5147; font-size: 11px; }
 .primary-button { width: 100%; margin-top: 20px; padding: 14px; border: 0; border-radius: 11px; color: #fff; background: #a8c6b7; font: 600 14px 'DM Sans', sans-serif; }
 .primary-button:disabled { cursor: not-allowed; }
 
@@ -67,6 +71,16 @@ h2 { margin-bottom: 0; font-size: 21px; line-height: 1.25; letter-spacing: -.035
 .assistant-copy { max-width: 310px; margin-bottom: 38px; color: #61766c; font-size: 14px; line-height: 1.65; }
 .assistant-footer { display: flex; align-items: center; gap: 8px; color: #60766a; font-size: 11px; }
 .status-dot { width: 7px; height: 7px; border-radius: 50%; background: #87aa96; }
+.policy-actions { position: relative; z-index: 1; }
+.consent-row { display: flex; align-items: flex-start; gap: 8px; color: #52665c; font-size: 12px; line-height: 1.4; }
+.consent-row input { accent-color: var(--green); }
+.action-row { display: flex; gap: 9px; margin-top: 12px; }
+.buy-button, .skip-button { padding: 10px 13px; border-radius: 9px; font: 600 12px 'DM Sans', sans-serif; cursor: pointer; }
+.buy-button { border: 1px solid var(--green); color: #fff; background: var(--green); }
+.buy-button:disabled { opacity: .5; cursor: not-allowed; }
+.skip-button { border: 1px solid #c9d8ce; color: var(--green-dark); background: rgba(255,255,255,.6); }
+.policy-note, .policy-result { margin: 10px 0 0; color: #718078; font-size: 10px; line-height: 1.5; }
+.policy-result { color: var(--green-dark); font-size: 12px; }
 
 .next-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 20px 0 50px; }
 .next-step { display: flex; align-items: center; gap: 12px; padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: rgba(255,255,255,.48); }

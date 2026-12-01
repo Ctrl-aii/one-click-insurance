@@ -56,13 +56,14 @@ h1 { max-width: 720px; margin-bottom: 15px; font-size: clamp(36px, 5vw, 58px); l
 .modal-backdrop[hidden] { display: none; }
 .confirmation-modal { width: min(100%, 430px); padding: 30px; border: 1px solid #dfe9df; border-radius: 22px; background: #fff; box-shadow: 0 28px 80px rgba(11, 40, 25, .28); animation: modal-in .22s ease-out; }
 .modal-check { display: grid; width: 48px; height: 48px; margin-bottom: 22px; place-items: center; border-radius: 16px; color: #fff; background: #16834b; font-size: 25px; font-weight: 700; }
+.modal-question { color: #176b57; background: #e5f4e8; }
 .confirmation-modal .eyebrow { margin-bottom: 8px; }
 .confirmation-modal h2 { margin-bottom: 10px; font-size: 25px; }
 .modal-copy { margin-bottom: 22px; color: #687670; font-size: 14px; line-height: 1.6; }
 .modal-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .modal-cancel, .modal-close { padding: 12px 15px; border-radius: 10px; font: 700 13px 'DM Sans', sans-serif; cursor: pointer; }
-.modal-cancel { border: 1px solid #e3bdb7; color: #9c3e32; background: #fff7f5; }
-.modal-cancel:hover { background: #ffe9e5; }
+.modal-cancel { border: 1px solid #c9d8ce; color: #325d46; background: #f7fbf7; }
+.modal-cancel:hover { background: #eaf5ec; }
 .modal-close { border: 1px solid #147747; color: #fff; background: #16834b; }
 .modal-close:hover { background: #0d713b; }
 @keyframes backdrop-in { from { opacity: 0; } to { opacity: 1; } }

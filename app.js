@@ -53,7 +53,7 @@ const claimMessage = document.querySelector('#claim-message');
 const assistantEyebrow = document.querySelector('#assistant-eyebrow');
 const claimModal = document.querySelector('#claim-modal');
 const cancelClaimButton = document.querySelector('#cancel-claim');
-const closeClaimModalButton = document.querySelector('#close-claim-modal');
+const confirmClaimButton = document.querySelector('#confirm-claim');
 
 const selectedCities = { origin: cities[0], destination: cities[1] };
 const localPolicies = new Map();
@@ -378,18 +378,18 @@ claimSubmit.addEventListener('click', () => {
     return;
   }
   claimModal.hidden = false;
-  closeClaimModalButton.focus();
+  cancelClaimButton.focus();
 });
 
 cancelClaimButton.addEventListener('click', () => {
   claimModal.hidden = true;
-  claimMessage.textContent = 'Обращение отменено. Проверьте описание и отправьте его снова.';
+  claimMessage.textContent = 'Отправка отменена. Можно продолжить редактирование.';
   claimSubmit.focus();
 });
 
-closeClaimModalButton.addEventListener('click', () => {
+confirmClaimButton.addEventListener('click', () => {
   claimModal.hidden = true;
-  claimMessage.textContent = 'Форма отправлена. Обработка появится после подключения части выплат.';
+  claimMessage.textContent = 'Обращение отправлено. Обработка появится после подключения части выплат.';
   claimSubmit.disabled = true;
   claimDescription.disabled = true;
 });

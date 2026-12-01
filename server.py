@@ -78,6 +78,10 @@ def forecast(flight_id: str, departure_date: str, scenario: str = "low"):
     return {
         "flight_id": flight_id,
         "departure_date": departure_date,
+        "origin": "Екатеринбург",
+        "destination": "Москва",
+        "forecast_place": "Аэропорт Кольцово, Екатеринбург",
+        "forecasted_at": datetime.now(timezone.utc).isoformat(),
         "scenario": scenario,
         **FORECASTS[scenario]
     }

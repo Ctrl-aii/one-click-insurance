@@ -43,7 +43,10 @@ forecastButton.addEventListener('click', async () => {
     assistantFooter.replaceChildren();
     const statusDot = document.createElement('span');
     statusDot.className = 'status-dot';
-    assistantFooter.append(statusDot, document.createTextNode(` ${result.signal}`));
+    assistantFooter.append(
+      statusDot,
+      document.createTextNode(` ${result.signal} · ${result.forecast_place} · ${new Date(result.forecasted_at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}`)
+    );
     policyActions.hidden = false;
     policyConsent.checked = false;
     buyPolicyButton.disabled = true;

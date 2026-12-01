@@ -52,6 +52,21 @@ h1 { max-width: 720px; margin-bottom: 15px; font-size: clamp(36px, 5vw, 58px); l
 .claim-input:focus { border-color: #16834b; outline: 3px solid rgba(22, 131, 75, .15); }
 .claim-input::placeholder { color: #8c9a90; }
 .claim-message { min-height: 36px; margin: 12px 0 0; color: #61766c; font-size: 12px; line-height: 1.5; }
+.modal-backdrop { position: fixed; z-index: 100; inset: 0; display: grid; place-items: center; padding: 22px; background: rgba(15, 32, 25, .56); backdrop-filter: blur(4px); animation: backdrop-in .18s ease-out; }
+.modal-backdrop[hidden] { display: none; }
+.confirmation-modal { width: min(100%, 430px); padding: 30px; border: 1px solid #dfe9df; border-radius: 22px; background: #fff; box-shadow: 0 28px 80px rgba(11, 40, 25, .28); animation: modal-in .22s ease-out; }
+.modal-check { display: grid; width: 48px; height: 48px; margin-bottom: 22px; place-items: center; border-radius: 16px; color: #fff; background: #16834b; font-size: 25px; font-weight: 700; }
+.confirmation-modal .eyebrow { margin-bottom: 8px; }
+.confirmation-modal h2 { margin-bottom: 10px; font-size: 25px; }
+.modal-copy { margin-bottom: 22px; color: #687670; font-size: 14px; line-height: 1.6; }
+.modal-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.modal-cancel, .modal-close { padding: 12px 15px; border-radius: 10px; font: 700 13px 'DM Sans', sans-serif; cursor: pointer; }
+.modal-cancel { border: 1px solid #e3bdb7; color: #9c3e32; background: #fff7f5; }
+.modal-cancel:hover { background: #ffe9e5; }
+.modal-close { border: 1px solid #147747; color: #fff; background: #16834b; }
+.modal-close:hover { background: #0d713b; }
+@keyframes backdrop-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes modal-in { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
 .section-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; }
 h2 { margin-bottom: 0; font-size: 21px; line-height: 1.25; letter-spacing: -.035em; }
 .step-label { padding: 7px 10px; border-radius: 8px; color: #6d7f77; background: #f1f5f0; font-size: 11px; white-space: nowrap; }
@@ -133,6 +148,12 @@ h2 { margin-bottom: 0; font-size: 21px; line-height: 1.25; letter-spacing: -.035
   .assistant-icon { margin-bottom: 22px; }
   .assistant-copy { margin-bottom: 25px; }
   .next-steps { grid-template-columns: 1fr; margin-bottom: 32px; }
+}
+
+@media (max-width: 480px) {
+  .confirmation-modal { padding: 24px; }
+  .modal-actions { flex-direction: column-reverse; }
+  .modal-cancel, .modal-close { width: 100%; }
 }
 
 @media (max-width: 420px) {

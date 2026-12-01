@@ -51,6 +51,9 @@ const claimDescription = document.querySelector('#claim-description');
 const claimSubmit = document.querySelector('#claim-submit');
 const claimMessage = document.querySelector('#claim-message');
 const assistantEyebrow = document.querySelector('#assistant-eyebrow');
+const claimModal = document.querySelector('#claim-modal');
+const cancelClaimButton = document.querySelector('#cancel-claim');
+const closeClaimModalButton = document.querySelector('#close-claim-modal');
 
 const selectedCities = { origin: cities[0], destination: cities[1] };
 const localPolicies = new Map();
@@ -374,5 +377,19 @@ claimSubmit.addEventListener('click', () => {
     claimMessage.textContent = 'Опишите событие, чтобы отправить обращение.';
     return;
   }
-  claimMessage.textContent = 'Форма готова. Обработка обращения появится после подключения части выплат.';
+  claimModal.hidden = false;
+  closeClaimModalButton.focus();
+});
+
+cancelClaimButton.addEventListener('click', () => {
+  claimModal.hidden = true;
+  claimMessage.textContent = 'Обращение отменено. Проверьте описание и отправьте его снова.';
+  claimSubmit.focus();
+});
+
+closeClaimModalButton.addEventListener('click', () => {
+  claimModal.hidden = true;
+  claimMessage.textContent = 'Форма отправлена. Обработка появится после подключения части выплат.';
+  claimSubmit.disabled = true;
+  claimDescription.disabled = true;
 });

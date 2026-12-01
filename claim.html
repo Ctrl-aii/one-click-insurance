@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f6f8f5">
+    <title>Обращение по событию · Страховка в один клик</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="index.html" aria-label="Страховка в один клик - на главную">
+        <span class="brand-mark" aria-hidden="true">в</span>
+        <span>в пути</span>
+      </a>
+      <a class="back-link" href="index.html">← Назад к поездке</a>
+    </header>
+
+    <main>
+      <section class="claim-screen" aria-labelledby="claim-title">
+        <p class="eyebrow">Обращение по событию</p>
+        <h1 id="claim-title">Расскажите, что произошло</h1>
+        <p class="claim-intro">Опишите событие по поездке. Помощник проверит его по условиям полиса.</p>
+
+        <label class="claim-label" for="claim-description">Описание события</label>
+        <textarea id="claim-description" class="claim-input" rows="5" placeholder="Например: рейс задержали на 4 часа, пришлось оплатить гостиницу"></textarea>
+
+        <button id="claim-submit" class="primary-button" type="button">Отправить обращение</button>
+        <p id="claim-message" class="claim-message" role="status" aria-live="polite"></p>
+      </section>
+    </main>
+
+    <footer class="footer"><span>Учебный прототип</span><span>Кейс № 3 · Сбер</span></footer>
+
+    <div id="claim-modal" class="modal-backdrop" hidden>
+      <section class="confirmation-modal" role="dialog" aria-modal="true" aria-labelledby="claim-modal-title" aria-describedby="claim-modal-copy">
+        <span class="modal-check modal-question" aria-hidden="true">?</span>
+        <p class="eyebrow">Проверьте обращение</p>
+        <h2 id="claim-modal-title">Вы уверены, что хотите отправить обращение?</h2>
+        <p id="claim-modal-copy" class="modal-copy">После отправки описание нельзя будет изменить.</p>
+        <div class="modal-actions">
+          <button id="cancel-claim" class="modal-cancel" type="button">Отменить</button>
+          <button id="confirm-claim" class="modal-close" type="button">Отправить обращение</button>
+        </div>
+      </section>
+    </div>
+
+    <script src="claim.js" defer></script>
+  </body>
+</html>

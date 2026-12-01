@@ -165,3 +165,14 @@ h2 { margin-bottom: 0; font-size: 21px; line-height: 1.25; letter-spacing: -.035
   .section-heading { gap: 8px; }
   .step-label { font-size: 10px; }
 }
+
+/* Отдельный экран обращения, доступен из шапки в любой момент */
+.topbar-actions { display: flex; align-items: center; gap: 10px; }
+.header-claim { padding: 8px 14px; border-radius: 999px; color: #fff; background: var(--green); font-size: 12px; font-weight: 600; text-decoration: none; }
+.header-claim:hover { background: var(--green-dark); }
+.back-link { color: var(--green); font-size: 14px; font-weight: 600; text-decoration: none; }
+.claim-screen { max-width: 640px; margin: 36px auto 0; padding: 28px; border: 1px solid var(--line); border-radius: 20px; background: rgba(255,255,255,.88); }
+.claim-screen h1 { font-family: 'Manrope', sans-serif; font-size: clamp(26px, 4vw, 34px); line-height: 1.15; letter-spacing: -.04em; margin: 0 0 12px; }
+.claim-screen .claim-intro { color: #61766c; font-size: 14px; line-height: 1.65; }
+.claim-screen .claim-message { min-height: 1.4em; margin: 12px 0 0; color: var(--green); font-size: 13px; }
+.claim-screen .primary-button { margin-top: 16px; }

@@ -44,11 +44,67 @@ const policyResult = document.querySelector('#policy-result');
 const passengerCount = document.querySelector('#passenger-count');
 const passengerMinus = document.querySelector('#passenger-minus');
 const passengerPlus = document.querySelector('#passenger-plus');
+const stepLabel = document.querySelector('#step-label');
+const tripStep = document.querySelector('#trip-step');
+const claimStep = document.querySelector('#claim-step');
+const claimDescription = document.querySelector('#claim-description');
+const claimSubmit = document.querySelector('#claim-submit');
+const claimMessage = document.querySelector('#claim-message');
+const assistantEyebrow = document.querySelector('#assistant-eyebrow');
 
 const selectedCities = { origin: cities[0], destination: cities[1] };
 const localPolicies = new Map();
 let passengers = 1;
 let currentForecast = null;
+let claimUnlocked = false;
+let policySkipped = false;
+
+function setStep(step) {
+  if (step === 2 && !currentForecast) return;
+  if (step === 3 && !claimUnlocked) return;
+
+  stepLabel.textContent = `Шаг ${step} из 3`;
+  tripStep.hidden = step === 3;
+  claimStep.hidden = step !== 3;
+  policyActions.hidden = step !== 2;
+
+  for (const button of document.querySelectorAll('.next-step')) {
+    const buttonStep = Number(button.dataset.step);
+    button.disabled = buttonStep > 1 && (buttonStep === 2 ? !currentForecast : !claimUnlocked);
+    button.classList.toggle('is-current', buttonStep === step);
+    button.setAttribute('aria-current', buttonStep === step ? 'step' : 'false');
+  }
+
+  if (step === 1) {
+    assistantEyebrow.textContent = 'Страховой помощник';
+    if (!currentForecast) {
+      assistantTitle.textContent = 'Подсказка появится здесь';
+      assistantCopy.textContent = 'Проверь учебный прогноз, чтобы увидеть уровень риска и сигнал, на котором основана рекомендация.';
+    }
+  }
+
+  if (step === 2 && currentForecast) {
+    assistantEyebrow.textContent = 'Шаг 2 · предложение полиса';
+    assistantTitle.textContent = currentForecast.risk_label;
+  }
+
+  if (step === 3) {
+    assistantEyebrow.textContent = 'Шаг 3 · обращение по событию';
+    assistantTitle.textContent = policySkipped ? 'Для обращения нужен полис' : 'Опишите событие по поездке';
+    assistantCopy.textContent = policySkipped
+      ? 'Предложение было пропущено. Вернитесь к шагу 2 и оформите полис, чтобы подать обращение.'
+      : 'Форма готова. Проверка события и расчёт выплаты подключаются отдельной частью проекта.';
+    claimSubmit.disabled = policySkipped;
+    claimDescription.disabled = policySkipped;
+    claimMessage.textContent = policySkipped
+      ? 'Сначала оформите полис на шаге 2.'
+      : 'После подключения обработки здесь появится решение с пунктом полиса.';
+  }
+}
+
+for (const button of document.querySelectorAll('.next-step')) {
+  button.addEventListener('click', () => setStep(Number(button.dataset.step)));
+}
 
 function showMessage(message, informational = false) {
   formMessage.textContent = message;
@@ -57,15 +113,16 @@ function showMessage(message, informational = false) {
 
 function resetForecast() {
   currentForecast = null;
+  claimUnlocked = false;
+  policySkipped = false;
   policyActions.hidden = true;
   policyResult.textContent = '';
-  assistantTitle.textContent = 'Подсказка появится здесь';
-  assistantCopy.textContent = 'Проверь учебный прогноз, чтобы увидеть уровень риска и сигнал, на котором основана рекомендация.';
   assistantFooter.replaceChildren();
   const dot = document.createElement('span');
   dot.className = 'status-dot';
   assistantFooter.append(dot, document.createTextNode(' Ждём данные поездки'));
   showMessage('');
+  setStep(1);
 }
 
 function closeCityPickers() {
@@ -218,6 +275,7 @@ forecastButton.addEventListener('click', async () => {
     policyActions.hidden = false;
     policyConsent.checked = false;
     buyPolicyButton.disabled = true;
+    setStep(2);
     if (result.browser_demo) showMessage('Демо работает в браузере. Полис сохранится только здесь.', true);
   } catch (error) {
     showMessage(error.message || 'Не удалось проверить прогноз.');
@@ -293,6 +351,9 @@ buyPolicyButton.addEventListener('click', async () => {
     const result = await issuePolicy(currentForecast);
     const storage = result.browser_demo ? result.session_only ? 'в этой вкладке' : 'в этом браузере' : 'в реестре демополисов';
     policyResult.textContent = `Учебный полис № ${result.policy_id} сохранён ${storage}. Версия условий: ${result.policy_version}.`;
+    policySkipped = false;
+    claimUnlocked = true;
+    setStep(3);
   } catch (error) {
     policyResult.textContent = error.message || 'Не удалось оформить полис.';
     buyPolicyButton.disabled = false;
@@ -302,4 +363,16 @@ buyPolicyButton.addEventListener('click', async () => {
 skipPolicyButton.addEventListener('click', () => {
   policyActions.hidden = true;
   policyResult.textContent = 'Предложение пропущено. Полис не оформлен.';
+  policySkipped = true;
+  claimUnlocked = true;
+  setStep(3);
+});
+
+claimSubmit.addEventListener('click', () => {
+  if (policySkipped) return;
+  if (!claimDescription.value.trim()) {
+    claimMessage.textContent = 'Опишите событие, чтобы отправить обращение.';
+    return;
+  }
+  claimMessage.textContent = 'Форма готова. Обработка обращения появится после подключения части выплат.';
 });

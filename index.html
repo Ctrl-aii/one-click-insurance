@@ -30,9 +30,10 @@
               <p class="eyebrow">Ваша поездка</p>
               <h2>План путешествия</h2>
             </div>
-            <span class="step-label">Шаг 1 из 3</span>
+            <span id="step-label" class="step-label">Шаг 1 из 3</span>
           </div>
 
+          <div id="trip-step">
           <div class="route">
             <div class="city-picker" data-city-picker="origin">
               <button id="origin-button" class="city-trigger" type="button" aria-expanded="false" aria-controls="origin-popover">
@@ -82,11 +83,22 @@
           </select>
           <button id="forecast-button" class="primary-button" type="button">Проверить прогноз</button>
           <p id="form-message" class="form-message" role="status" aria-live="polite"></p>
+          </div>
+
+          <section id="claim-step" class="claim-step" aria-labelledby="claim-title" hidden>
+            <p class="eyebrow">Шаг 3 · обращение по страховке</p>
+            <h2 id="claim-title">Расскажите, что произошло</h2>
+            <p class="claim-intro">Опишите событие по поездке. Помощник проверит его по условиям полиса.</p>
+            <label class="claim-label" for="claim-description">Описание события</label>
+            <textarea id="claim-description" class="claim-input" rows="5" placeholder="Например: рейс задержали на 4 часа, пришлось оплатить гостиницу"></textarea>
+            <button id="claim-submit" class="primary-button" type="button">Отправить обращение</button>
+            <p id="claim-message" class="claim-message" role="status" aria-live="polite"></p>
+          </section>
         </div>
 
         <aside class="assistant-card" aria-labelledby="assistant-title">
           <div class="assistant-icon" aria-hidden="true">✳</div>
-          <p class="eyebrow">Страховой помощник</p>
+          <p id="assistant-eyebrow" class="eyebrow">Страховой помощник</p>
           <h2 id="assistant-title">Подсказка появится здесь</h2>
           <p id="assistant-copy" class="assistant-copy">Проверь учебный прогноз, чтобы увидеть уровень риска и сигнал, на котором основана рекомендация.</p>
           <div id="assistant-footer" class="assistant-footer"><span class="status-dot"></span> Ждём данные поездки</div>
@@ -103,9 +115,9 @@
       </section>
 
       <section class="next-steps" aria-label="Этапы демо">
-        <div class="next-step is-current"><span>01</span><p>Выбор поездки</p></div>
-        <div class="next-step"><span>02</span><p>Предложение полиса</p></div>
-        <div class="next-step"><span>03</span><p>Обращение по событию</p></div>
+        <button class="next-step is-current" data-step="1" type="button" aria-current="step"><span>01</span><p>Выбор поездки</p></button>
+        <button class="next-step" data-step="2" type="button" aria-current="false" disabled><span>02</span><p>Предложение полиса</p></button>
+        <button class="next-step" data-step="3" type="button" aria-current="false" disabled><span>03</span><p>Обращение по событию</p></button>
       </section>
     </main>
 

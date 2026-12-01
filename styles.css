@@ -43,6 +43,15 @@ h1 { max-width: 720px; margin-bottom: 15px; font-size: clamp(36px, 5vw, 58px); l
 .workspace { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(300px, .85fr); gap: 18px; align-items: stretch; }
 .trip-card, .assistant-card { border: 1px solid var(--line); border-radius: 20px; background: rgba(255,255,255,.88); box-shadow: 0 18px 50px rgba(34, 63, 48, .045); }
 .trip-card { padding: 28px; }
+.claim-step { min-height: 445px; padding-top: 24px; }
+.claim-step[hidden] { display: none; }
+.claim-step h2 { margin-bottom: 12px; font-size: 25px; }
+.claim-intro { max-width: 430px; margin-bottom: 24px; color: #687670; font-size: 14px; line-height: 1.6; }
+.claim-label { display: block; margin-bottom: 8px; color: #345b46; font-size: 12px; font-weight: 700; }
+.claim-input { width: 100%; padding: 14px; resize: vertical; border: 1px solid #b9d8c1; border-radius: 12px; color: var(--ink); background: #fbfffb; font: 14px/1.6 'DM Sans', sans-serif; }
+.claim-input:focus { border-color: #16834b; outline: 3px solid rgba(22, 131, 75, .15); }
+.claim-input::placeholder { color: #8c9a90; }
+.claim-message { min-height: 36px; margin: 12px 0 0; color: #61766c; font-size: 12px; line-height: 1.5; }
 .section-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; }
 h2 { margin-bottom: 0; font-size: 21px; line-height: 1.25; letter-spacing: -.035em; }
 .step-label { padding: 7px 10px; border-radius: 8px; color: #6d7f77; background: #f1f5f0; font-size: 11px; white-space: nowrap; }
@@ -103,7 +112,10 @@ h2 { margin-bottom: 0; font-size: 21px; line-height: 1.25; letter-spacing: -.035
 .policy-result { color: var(--green-dark); font-size: 12px; }
 
 .next-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 20px 0 50px; }
-.next-step { display: flex; align-items: center; gap: 12px; padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: rgba(255,255,255,.48); }
+.next-step { display: flex; align-items: center; gap: 12px; padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: rgba(255,255,255,.48); text-align: left; font-family: inherit; font-size: inherit; cursor: pointer; transition: background .2s, border-color .2s, box-shadow .2s; }
+.next-step:disabled { cursor: not-allowed; opacity: .58; }
+.next-step:not(:disabled):hover { border-color: #84be98; background: #f3fbf4; }
+.next-step:focus-visible { outline: 3px solid #74cf94; outline-offset: 2px; }
 .next-step > span { display: grid; width: 30px; height: 30px; flex: 0 0 auto; place-items: center; border-radius: 10px; color: #87948d; background: #eef2ed; font-size: 10px; font-weight: 700; }
 .next-step p { margin: 0; color: #78857e; font-size: 12px; font-weight: 600; }
 .next-step.is-current { border-color: #c9ded0; background: #fff; }

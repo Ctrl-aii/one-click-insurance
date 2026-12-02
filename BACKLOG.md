@@ -1,4 +1,43 @@
-# Бэклог команды
+# Страховка в один клик · Бэклог команды
+
+**Цель MVP** — помочь пассажиру оценить страховку при покупке авиабилета и понять решение по обращению при задержке рейса.
+
+**5 декабря** — показать один сквозной сценарий в макете. **19 декабря** — представить работающий MVP и результаты проверки на 40 событиях.
+
+[Канбан](#канбан) · [DoR](#definition-of-ready) · [DoD](#definition-of-done) · [Истории и гипотезы](#пользовательские-истории-и-проверка-гипотез) · [RICE](#приоритет-гипотез-по-rice) · [Реестр задач](#задачи-команды)
+
+## Канбан
+
+Рабочая доска в Markdown. Одна карточка соответствует одному Issue. При переходе перенесите ссылку между колонками. Если возникла блокировка, в карточке укажите причину и от кого зависит следующий шаг.
+
+| Бэклог | Готово к работе | В работе | На проверке | Завершено |
+|---|---|---|---|---|
+| [#1](https://github.com/Ctrl-aii/one-click-insurance/issues/1) · [#2](https://github.com/Ctrl-aii/one-click-insurance/issues/2) · [#3](https://github.com/Ctrl-aii/one-click-insurance/issues/3) · [#4](https://github.com/Ctrl-aii/one-click-insurance/issues/4) · [#5](https://github.com/Ctrl-aii/one-click-insurance/issues/5) · [#6](https://github.com/Ctrl-aii/one-click-insurance/issues/6) · [#7](https://github.com/Ctrl-aii/one-click-insurance/issues/7) · [#8](https://github.com/Ctrl-aii/one-click-insurance/issues/8) · [#9](https://github.com/Ctrl-aii/one-click-insurance/issues/9) · [#10](https://github.com/Ctrl-aii/one-click-insurance/issues/10) · [#11](https://github.com/Ctrl-aii/one-click-insurance/issues/11) · [#12](https://github.com/Ctrl-aii/one-click-insurance/issues/12) · [#14](https://github.com/Ctrl-aii/one-click-insurance/issues/14) · [#15](https://github.com/Ctrl-aii/one-click-insurance/issues/15) · [#16](https://github.com/Ctrl-aii/one-click-insurance/issues/16) · [#17](https://github.com/Ctrl-aii/one-click-insurance/issues/17) · [#18](https://github.com/Ctrl-aii/one-click-insurance/issues/18) · [#19](https://github.com/Ctrl-aii/one-click-insurance/issues/19) · [#20](https://github.com/Ctrl-aii/one-click-insurance/issues/20) · [#21](https://github.com/Ctrl-aii/one-click-insurance/issues/21) · [#22](https://github.com/Ctrl-aii/one-click-insurance/issues/22) · [#23](https://github.com/Ctrl-aii/one-click-insurance/issues/23) · [#24](https://github.com/Ctrl-aii/one-click-insurance/issues/24) · [#25](https://github.com/Ctrl-aii/one-click-insurance/issues/25) · [#26](https://github.com/Ctrl-aii/one-click-insurance/issues/26) · [#27](https://github.com/Ctrl-aii/one-click-insurance/issues/27) · [#28](https://github.com/Ctrl-aii/one-click-insurance/issues/28) · [#29](https://github.com/Ctrl-aii/one-click-insurance/issues/29) · [#30](https://github.com/Ctrl-aii/one-click-insurance/issues/30) · [#31](https://github.com/Ctrl-aii/one-click-insurance/issues/31) | — | — | — | [#13](https://github.com/Ctrl-aii/one-click-insurance/issues/13) · [#32](https://github.com/Ctrl-aii/one-click-insurance/issues/32) |
+| Задачи для разбора | Проверен DoR | Исполнитель взял задачу | Результат передан на проверку | Проверен DoD, Issue закрыт |
+
+Начальная раскладка на 2 декабря отражает открытые и закрытые Issues. Промежуточные стадии открытых задач команда уточняет при первом перемещении. Завершённые карточки при инициализации импортированы по статусу GitHub.
+
+## Definition of Ready
+
+Перед переносом в «Готово к работе» исполнитель и тимлид проверяют карточку.
+
+- [ ] Понятно, какой результат нужен и для какой пользовательской истории, проверки или командного этапа.
+- [ ] Указаны границы работы и проверяемые критерии приёмки.
+- [ ] Приложены нужные исходные материалы. Зависимости перечислены, всё необходимое для старта доступно.
+- [ ] Названы исполнитель и срок. Исполнитель оценил трудозатраты в человеко-днях.
+- [ ] Для продуктовой гипотезы указаны RICE и способ проверки.
+
+## Definition of Done
+
+Перед переносом в «Завершено» проверяющий сверяет результат с карточкой.
+
+- [ ] Результат доступен по ссылке из Issue — макет, документ, PR или результаты теста.
+- [ ] Каждый критерий приёмки проверен. В карточке записаны способ проверки и результат.
+- [ ] Для кода пройдены относящиеся к изменению проверки. Для макета пройден целевой путь. Для условий полиса сверены источник и пункт правил.
+- [ ] Проверяющий указан. Критичные замечания устранены, оставшиеся улучшения вынесены в отдельные задачи.
+- [ ] Исполнитель добавил итог в Issue и закрыл карточку.
+
+**Пример для [#16](https://github.com/Ctrl-aii/one-click-insurance/issues/16).** Для старта нужны сценарий рейса, состояния прогноза и выбранные условия полиса. Для приёмки проверяющий сравнивает тексты при двух прогнозах, находит причину изменения рекомендации и сверяет описание покрытия с пунктом правил. В Issue прикладывается ссылка на тексты и результат проверки.
 
 ## Пользовательские истории и проверка гипотез
 
@@ -64,3 +103,5 @@ RICE = Reach × Impact × Confidence / Effort. Плановая база для 
 | 28 | [Подготовить репозиторий для жюри](https://github.com/Ctrl-aii/one-click-insurance/issues/28) | 17 декабря 2026 | Ульяна при поддержке разработчиков |
 | 29 | [Провести генеральную репетицию](https://github.com/Ctrl-aii/one-click-insurance/issues/29) | 18 декабря 2026 | Ульяна и команда |
 | 30 | [Представить MVP](https://github.com/Ctrl-aii/one-click-insurance/issues/30) | 19 декабря 2026 | Ульяна и команда |
+| 31 | [Мемы и вайб команды](https://github.com/Ctrl-aii/one-click-insurance/issues/31) | В течение хакатона | Диана |
+| 32 | [Распространить опрос и собрать первые ответы](https://github.com/Ctrl-aii/one-click-insurance/issues/32) | 1 декабря 2026 | Артём |

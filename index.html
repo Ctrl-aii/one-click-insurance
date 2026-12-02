@@ -3,72 +3,100 @@
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#f6f8f5">
-    <title>Страховка в один клик</title>
+    <meta name="theme-color" content="#ffffff">
+    <title>Страховка в один клик — защита перелёта</title>
     <link rel="stylesheet" href="styles.css">
   </head>
   <body>
     <header class="topbar">
-      <a class="brand" href="#top" aria-label="Страховка в один клик - главная">
-        <span class="brand-mark" aria-hidden="true">в</span>
-        <span>в пути</span>
+      <a class="brand" href="#top" aria-label="Страховка в один клик — главная">
+        <span class="brand-mark" aria-hidden="true"><span>✓</span></span>
+        <span class="brand-name">Страховка в один клик</span>
       </a>
       <div class="topbar-actions">
-        <span class="demo-tag">Демо-проект</span>
-        <a class="link-button link-button-small" href="claim.html">Обращение</a>
+        <span class="demo-tag">Учебный прототип</span>
+        <a class="link-button" href="claim.html">Мои обращения <span aria-hidden="true">↗</span></a>
       </div>
     </header>
 
     <main id="top">
-      <section class="intro" aria-labelledby="page-title">
-        <p class="eyebrow">Путешествуйте спокойнее</p>
-        <h1 id="page-title">Страховка, которая объясняет себя</h1>
-        <p class="intro-copy">Подсказка появится рядом с покупкой, а условия полиса будут изложены простыми словами.</p>
+      <section class="hero" aria-labelledby="page-title">
+        <div class="hero-copy">
+          <p class="hero-kicker"><span class="thanks-mark">✓ Защита поездки</span><span>страховой помощник рядом с покупкой</span></p>
+          <h1 id="page-title">Перелёт<br>под защитой</h1>
+          <p class="hero-description">Выберите маршрут, проверьте учебный прогноз и заранее разберитесь в условиях полиса.</p>
+        </div>
+        <div class="hero-art" aria-hidden="true">
+          <span class="sun-haze"></span>
+          <span class="cloud cloud-one"></span>
+          <span class="cloud cloud-two"></span>
+          <svg class="hero-plane" viewBox="0 0 760 430">
+            <defs>
+              <linearGradient id="fuselage" x1=".2" y1=".1" x2=".8" y2=".9"><stop stop-color="#fff"/><stop offset=".58" stop-color="#f5f7f8"/><stop offset="1" stop-color="#dce5e9"/></linearGradient>
+              <linearGradient id="wing" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fefefe"/><stop offset="1" stop-color="#b9dbe5"/></linearGradient>
+              <linearGradient id="tail" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#39d980"/><stop offset="1" stop-color="#0c9d4c"/></linearGradient>
+            </defs>
+            <g transform="translate(32 52) rotate(-8 370 215)">
+              <path d="M91 245 624 64c33-11 60 17 36 42L454 258l-20 84-49-57-122 43 20-70-182 13Z" fill="url(#wing)" stroke="#d5e0e4" stroke-width="4" stroke-linejoin="round"/>
+              <path d="m94 243 534-179c18-6 28 8 15 21L453 252c-72 24-143 48-217 74l18-68-160-15Z" fill="url(#fuselage)" stroke="#d5e0e4" stroke-width="4" stroke-linejoin="round"/>
+              <path d="m92 243 161 15-18 68-48-47-114-36Z" fill="url(#tail)"/>
+              <path d="m556 95 78-31c19-7 32 6 22 21l-55 54Z" fill="url(#tail)"/>
+              <path d="m298 177 155 79-19 82-49-58-96-103Z" fill="#d5eef1" stroke="#c5d9de" stroke-width="3"/>
+              <path d="m382 285-44 83c-5 10 3 21 14 18l54-15 28-83Z" fill="#e6edf0" stroke="#c5d9de" stroke-width="3"/>
+              <path d="m371 318 46-17 17-28-63-10" fill="#52dc84"/>
+              <path d="m593 135 50-42" stroke="#9fd8e0" stroke-width="6" stroke-linecap="round"/>
+              <g fill="#a8c0c6"><circle cx="489" cy="182" r="5"/><circle cx="516" cy="172" r="5"/><circle cx="543" cy="162" r="5"/><circle cx="570" cy="152" r="5"/></g>
+              <path d="M185 278c54 9 99 6 143-9" fill="none" stroke="#1abf68" stroke-width="9" stroke-linecap="round"/>
+            </g>
+          </svg>
+        </div>
+        <nav class="travel-tabs" aria-label="Разделы путешествий">
+          <button class="travel-tab is-selected" type="button" data-category="Авиа" aria-pressed="true"><span class="tab-icon plane-icon" aria-hidden="true">✈</span><span>Авиа</span></button>
+          <button class="travel-tab" type="button" data-category="ЖД" aria-pressed="false"><span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 18.5h10a2 2 0 0 0 2-2V8a7 7 0 0 0-14 0v8.5a2 2 0 0 0 2 2Z"/><path d="M5.5 12h13M8 21l2-2.5m6 2.5L14 18.5M9 8h.01M15 8h.01"/><path d="M8.5 15.5h7"/></svg></span><span>ЖД</span></button>
+          <button class="travel-tab" type="button" data-category="Отели" aria-pressed="false"><span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 21V5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5V21M2.5 21h19M8 8h2m4 0h2M8 12h2m4 0h2m-5 9v-4h4v4"/></svg></span><span>Отели</span></button>
+          <button class="travel-tab" type="button" data-category="Туры" aria-pressed="false"><span class="tab-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg></span><span>Туры</span></button>
+        </nav>
       </section>
 
-      <section class="workspace" aria-label="Демо оформления страховки">
-        <div class="trip-card">
-          <div class="section-heading">
-            <div>
-              <p class="eyebrow">Ваша поездка</p>
-              <h2>План путешествия</h2>
-            </div>
-            <span id="step-label" class="step-label">Шаг 1 из 2</span>
-          </div>
+      <p id="category-message" class="category-message" role="status" aria-live="polite"></p>
 
-          <div id="trip-step">
-          <div class="route">
-            <div class="city-picker" data-city-picker="origin">
+      <section class="flight-search" aria-labelledby="search-title">
+        <div class="search-heading">
+          <div>
+            <p class="eyebrow">Поиск авиабилетов</p>
+            <h2 id="search-title">Куда отправимся?</h2>
+          </div>
+          <span class="step-label" id="step-label">Шаг 1 из 2</span>
+        </div>
+
+        <div id="trip-step">
+          <div class="search-fields">
+            <div class="city-picker search-field" data-city-picker="origin">
+              <span class="route-caption">Откуда</span>
               <button id="origin-button" class="city-trigger" type="button" aria-expanded="false" aria-controls="origin-popover">
-                <span class="route-caption">Откуда</span>
-                <span id="origin-value" class="route-city">Екатеринбург</span>
-                <span class="field-chevron" aria-hidden="true">⌄</span>
+                <span id="origin-value" class="route-city">Екатеринбург</span><span class="field-chevron" aria-hidden="true">⌄</span>
               </button>
               <div id="origin-popover" class="city-popover" hidden>
                 <input id="origin-search" class="city-search" type="search" placeholder="Найти город" aria-label="Найти город вылета">
                 <div id="origin-options" class="city-options"></div>
               </div>
             </div>
-            <span class="route-line" aria-hidden="true"><span></span></span>
-            <div class="city-picker destination-picker" data-city-picker="destination">
+            <button id="swap-route" class="swap-route" type="button" aria-label="Поменять города местами">⇄</button>
+            <div class="city-picker search-field" data-city-picker="destination">
+              <span class="route-caption">Куда</span>
               <button id="destination-button" class="city-trigger" type="button" aria-expanded="false" aria-controls="destination-popover">
-                <span class="route-caption">Куда</span>
-                <span id="destination-value" class="route-city">Москва</span>
-                <span class="field-chevron" aria-hidden="true">⌄</span>
+                <span id="destination-value" class="route-city">Москва</span><span class="field-chevron" aria-hidden="true">⌄</span>
               </button>
               <div id="destination-popover" class="city-popover" hidden>
                 <input id="destination-search" class="city-search" type="search" placeholder="Найти город" aria-label="Найти город прибытия">
                 <div id="destination-options" class="city-options"></div>
               </div>
             </div>
-          </div>
-
-          <div class="trip-details">
-            <label class="detail-block date-block" for="departure-date">
-              <span class="route-caption">Дата поездки</span>
+            <label class="search-field date-field" for="departure-date">
+              <span class="route-caption">Туда</span>
               <input id="departure-date" class="detail-input" type="date" aria-label="Дата поездки">
             </label>
-            <div class="detail-block">
+            <div class="search-field passengers-field">
               <span class="route-caption">Пассажиры</span>
               <div class="passenger-control">
                 <button id="passenger-minus" type="button" aria-label="Уменьшить число пассажиров">−</button>
@@ -76,45 +104,78 @@
                 <button id="passenger-plus" type="button" aria-label="Увеличить число пассажиров">+</button>
               </div>
             </div>
+            <button id="forecast-button" class="primary-button" type="button"><span aria-hidden="true">⌕</span> Найти билеты</button>
           </div>
 
-          <label class="scenario-label" for="forecast-scenario">Учебный сценарий прогноза</label>
-          <select id="forecast-scenario" class="scenario-select">
-            <option value="low">Задержка маловероятна</option>
-            <option value="medium">Есть риск задержки</option>
-            <option value="high">Высокий риск задержки</option>
-          </select>
-          <button id="forecast-button" class="primary-button" type="button">Проверить прогноз</button>
+          <details class="demo-settings">
+            <summary>Настроить учебный прогноз</summary>
+            <label for="forecast-scenario">Сценарий прогноза</label>
+            <select id="forecast-scenario" class="scenario-select">
+              <option value="low">Задержка маловероятна</option>
+              <option value="medium">Есть риск задержки</option>
+              <option value="high">Высокий риск задержки</option>
+            </select>
+          </details>
           <p id="form-message" class="form-message" role="status" aria-live="polite"></p>
-          </div>
-
+          <article id="flight-result" class="flight-result" hidden aria-live="polite">
+            <span class="result-kicker">Результаты поиска · учебный рейс</span>
+            <div class="result-main"><div><strong id="result-route">Екатеринбург — Москва</strong><span id="result-date">Дата поездки</span></div><div class="result-flight"><span>Прямой рейс</span><span id="result-flight-code">Демо · SVX — MOW</span></div><div class="result-price"><strong>Учебный тариф</strong><span>Бронирование в демо не списывает деньги</span></div></div>
+            <div class="result-insurance"><span class="result-shield" aria-hidden="true">✓</span><span><strong>Добавьте защиту поездки</strong><small>Проверим учебный прогноз и покажем условия полиса до оформления.</small></span><button id="continue-insurance" type="button">Продолжить</button></div>
+          </article>
         </div>
+      </section>
 
-        <aside class="assistant-card" aria-labelledby="assistant-title">
-          <div class="assistant-icon" aria-hidden="true">✳</div>
-          <p id="assistant-eyebrow" class="eyebrow">Страховой помощник</p>
-          <h2 id="assistant-title">Подсказка появится здесь</h2>
-          <p id="assistant-copy" class="assistant-copy">Проверь учебный прогноз, чтобы увидеть уровень риска и сигнал, на котором основана рекомендация.</p>
-          <div id="assistant-footer" class="assistant-footer"><span class="status-dot"></span> Ждём данные поездки</div>
-          <div id="policy-actions" class="policy-actions" hidden>
-            <label class="consent-row"><input id="policy-consent" type="checkbox"><span>Согласен оформить учебный полис</span></label>
-            <div class="action-row">
-              <button id="buy-policy" class="buy-button" type="button">Оформить</button>
-              <button id="skip-policy" class="skip-button" type="button">Пропустить</button>
-            </div>
-            <p class="policy-note">Демо-полис. Условия и страховой продукт уточняются.</p>
+      <section id="assistant-panel" class="assistant-panel" aria-labelledby="assistant-title">
+        <div class="assistant-heading">
+          <span class="assistant-icon" aria-hidden="true">✓</span>
+          <div><p id="assistant-eyebrow" class="eyebrow">Страховой помощник</p><h2 id="assistant-title">Защитите поездку от неожиданностей</h2></div>
+        </div>
+        <div class="assistant-body">
+          <div class="assistant-explanation">
+            <p id="assistant-copy">После поиска билетов покажем учебный прогноз для выбранного города вылета и объясним, когда может помочь полис.</p>
+            <div id="assistant-footer" class="assistant-footer"><span class="status-dot"></span> Ждём данные поездки</div>
           </div>
-          <p id="policy-result" class="policy-result" role="status" aria-live="polite"></p>
-        </aside>
+          <div class="policy-details">
+            <p class="policy-label">Условия демополиса</p>
+            <ul>
+              <li>Рассматривается задержка рейса</li>
+              <li>Выплата зависит от пункта условий и подтверждённых расходов</li>
+              <li>Точная сумма рассчитывается по правилам полиса</li>
+            </ul>
+            <details class="policy-terms">
+              <summary>Посмотреть условия и ограничения</summary>
+              <p>Это учебные условия версии demo-v1. В реальном страховом продукте сроки задержки, лимиты, исключения и список подтверждающих документов задаются страховщиком. В демо решение должно сопровождаться цитатой из условий.</p>
+            </details>
+          </div>
+        </div>
+        <div id="policy-actions" class="policy-actions" hidden>
+          <label class="consent-row"><input id="policy-consent" type="checkbox"><span>Согласен оформить учебный полис</span></label>
+          <div class="action-row"><button id="buy-policy" class="buy-button" type="button">Оформить защиту</button><button id="skip-policy" class="skip-button" type="button">Продолжить без полиса</button></div>
+          <p class="policy-note">Полис сохраняется в демо и станет доступен в разделе «Мои обращения».</p>
+        </div>
+        <p id="policy-result" class="policy-result" role="status" aria-live="polite"></p>
+      </section>
+
+      <section class="destinations" aria-labelledby="destinations-title">
+        <div class="section-title"><div><p class="eyebrow">Вдохновение для поездки</p><h2 id="destinations-title">Популярные направления</h2></div><span class="demo-caption">Примеры направлений</span></div>
+        <div class="destination-grid">
+          <article class="destination-card destination-kazan"><span>город и история</span><h3>Казань</h3><p>На выходные</p></article>
+          <article class="destination-card destination-sochi"><span>море и горы</span><h3>Сочи</h3><p>Смена обстановки</p></article>
+          <article class="destination-card destination-peter"><span>городские маршруты</span><h3>Санкт-Петербург</h3><p>Вдохновение рядом</p></article>
+        </div>
+      </section>
+
+      <section class="protection-banner" aria-label="Страховая защита путешествия">
+        <span class="protection-icon" aria-hidden="true">✓</span><div><p class="eyebrow">Встроенная защита</p><h2>Понятные условия до покупки</h2><p>Помощник объясняет учебный полис рядом с перелётом. Если событие произошло, обращение можно подать отдельно и увидеть основание решения.</p></div><a href="claim.html">Мои обращения <span aria-hidden="true">→</span></a>
       </section>
 
       <section class="next-steps" aria-label="Этапы демо">
-        <button class="next-step is-current" data-step="1" type="button" aria-current="step"><span>01</span><p>Выбор поездки</p></button>
+        <button class="next-step is-current" data-step="1" type="button" aria-current="step"><span>01</span><p>Выбор перелёта</p></button>
         <button class="next-step" data-step="2" type="button" aria-current="false" disabled><span>02</span><p>Предложение полиса</p></button>
       </section>
     </main>
 
-    <footer class="footer"><span>Учебный прототип</span><span>Кейс № 3 · Сбер</span></footer>
+    <footer class="footer"><span>Учебный прототип · данные вымышлены</span><span>Кейс № 3 · Сбер</span></footer>
     <script src="app.js" defer></script>
   </body>
 </html>

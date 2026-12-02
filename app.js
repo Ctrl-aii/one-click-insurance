@@ -47,6 +47,12 @@ const passengerPlus = document.querySelector('#passenger-plus');
 const stepLabel = document.querySelector('#step-label');
 const tripStep = document.querySelector('#trip-step');
 const assistantEyebrow = document.querySelector('#assistant-eyebrow');
+const flightResult = document.querySelector('#flight-result');
+const resultRoute = document.querySelector('#result-route');
+const resultDate = document.querySelector('#result-date');
+const resultFlightCode = document.querySelector('#result-flight-code');
+const continueInsurance = document.querySelector('#continue-insurance');
+const categoryMessage = document.querySelector('#category-message');
 
 const selectedCities = { origin: cities[0], destination: cities[1] };
 const localPolicies = new Map();
@@ -69,14 +75,15 @@ function setStep(step) {
   if (step === 1) {
     assistantEyebrow.textContent = 'Страховой помощник';
     if (!currentForecast) {
-      assistantTitle.textContent = 'Подсказка появится здесь';
-      assistantCopy.textContent = 'Проверь учебный прогноз, чтобы увидеть уровень риска и сигнал, на котором основана рекомендация.';
+      assistantTitle.textContent = 'Защитите поездку от неожиданностей';
+      assistantCopy.textContent = 'После поиска билетов покажем учебный прогноз для выбранного города вылета и объясним, когда может помочь полис.';
     }
   }
 
   if (step === 2 && currentForecast) {
-    assistantEyebrow.textContent = 'Шаг 2 · предложение полиса';
+    assistantEyebrow.textContent = 'Шаг 2 · условия и оформление';
     assistantTitle.textContent = currentForecast.risk_label;
+    document.querySelector('#assistant-panel').scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 
 }
@@ -92,6 +99,7 @@ function showMessage(message, informational = false) {
 
 function resetForecast() {
   currentForecast = null;
+  flightResult.hidden = true;
   policyActions.hidden = true;
   policyResult.textContent = '';
   assistantFooter.replaceChildren();
@@ -158,6 +166,29 @@ for (const kind of ['origin', 'destination']) {
   search.addEventListener('input', () => renderCityOptions(kind, search.value));
 }
 
+document.querySelector('#swap-route').addEventListener('click', () => {
+  [selectedCities.origin, selectedCities.destination] = [selectedCities.destination, selectedCities.origin];
+  document.querySelector('#origin-value').textContent = selectedCities.origin.name;
+  document.querySelector('#destination-value').textContent = selectedCities.destination.name;
+  resetForecast();
+});
+
+for (const tab of document.querySelectorAll('.travel-tab')) {
+  tab.addEventListener('click', () => {
+    const category = tab.dataset.category;
+    if (category !== 'Авиа') {
+      categoryMessage.textContent = `Раздел «${category}» показан для примера. В учебном прототипе работает поиск авиабилетов.`;
+      return;
+    }
+    categoryMessage.textContent = '';
+    for (const item of document.querySelectorAll('.travel-tab')) {
+      const selected = item === tab;
+      item.classList.toggle('is-selected', selected);
+      item.setAttribute('aria-pressed', String(selected));
+    }
+  });
+}
+
 document.addEventListener('click', event => {
   if (!event.target.closest('.city-picker')) closeCityPickers();
 });
@@ -185,6 +216,11 @@ passengerPlus.addEventListener('click', () => {
 
 dateInput.addEventListener('change', resetForecast);
 scenarioInput.addEventListener('change', resetForecast);
+const tomorrow = new Date();
+tomorrow.setDate(tomorrow.getDate() + 1);
+const localDate = new Date(tomorrow.getTime() - tomorrow.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+dateInput.min = localDate;
+dateInput.value = localDate;
 updatePassengers();
 
 function browserForecast(details) {
@@ -240,7 +276,7 @@ forecastButton.addEventListener('click', async () => {
   try {
     const result = await loadForecast(details);
     currentForecast = result;
-    assistantTitle.textContent = result.risk_label;
+    assistantTitle.textContent = 'Прогноз готов';
     assistantCopy.textContent = result.recommendation;
     assistantFooter.replaceChildren();
     const dot = document.createElement('span');
@@ -249,17 +285,26 @@ forecastButton.addEventListener('click', async () => {
       dot,
       document.createTextNode(` ${result.signal} · ${result.forecast_place} · ${new Date(result.forecasted_at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}`)
     );
-    policyActions.hidden = false;
+    resultRoute.textContent = `${result.origin} — ${result.destination}`;
+    resultDate.textContent = new Date(`${result.departure_date}T12:00:00`).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' });
+    resultFlightCode.textContent = `Демо · ${selectedCities.origin.code} — ${selectedCities.destination.code}`;
+    flightResult.hidden = false;
+    policyActions.hidden = true;
     policyConsent.checked = false;
     buyPolicyButton.disabled = true;
-    setStep(2);
+    setStep(1);
+    flightResult.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     if (result.browser_demo) showMessage('Демо работает в браузере. Полис сохранится только здесь.', true);
   } catch (error) {
     showMessage(error.message || 'Не удалось проверить прогноз.');
   } finally {
     forecastButton.disabled = false;
-    forecastButton.textContent = 'Проверить прогноз';
+    forecastButton.innerHTML = '<span aria-hidden="true">⌕</span> Найти билеты';
   }
+});
+
+continueInsurance.addEventListener('click', () => {
+  setStep(2);
 });
 
 policyConsent.addEventListener('change', () => {

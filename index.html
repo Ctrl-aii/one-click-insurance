@@ -13,7 +13,10 @@
         <span class="brand-mark" aria-hidden="true">в</span>
         <span>в пути</span>
       </a>
-      <span class="demo-tag">Демо-проект</span>
+      <div class="topbar-actions">
+        <span class="demo-tag">Демо-проект</span>
+        <a class="link-button link-button-small" href="claim.html">Обращение</a>
+      </div>
     </header>
 
     <main id="top">
@@ -30,7 +33,7 @@
               <p class="eyebrow">Ваша поездка</p>
               <h2>План путешествия</h2>
             </div>
-            <span id="step-label" class="step-label">Шаг 1 из 3</span>
+            <span id="step-label" class="step-label">Шаг 1 из 2</span>
           </div>
 
           <div id="trip-step">
@@ -85,15 +88,6 @@
           <p id="form-message" class="form-message" role="status" aria-live="polite"></p>
           </div>
 
-          <section id="claim-step" class="claim-step" aria-labelledby="claim-title" hidden>
-            <p class="eyebrow">Шаг 3 · обращение по страховке</p>
-            <h2 id="claim-title">Расскажите, что произошло</h2>
-            <p class="claim-intro">Опишите событие по поездке. Помощник проверит его по условиям полиса.</p>
-            <label class="claim-label" for="claim-description">Описание события</label>
-            <textarea id="claim-description" class="claim-input" rows="5" placeholder="Например: рейс задержали на 4 часа, пришлось оплатить гостиницу"></textarea>
-            <button id="claim-submit" class="primary-button" type="button">Отправить обращение</button>
-            <p id="claim-message" class="claim-message" role="status" aria-live="polite"></p>
-          </section>
         </div>
 
         <aside class="assistant-card" aria-labelledby="assistant-title">
@@ -117,23 +111,10 @@
       <section class="next-steps" aria-label="Этапы демо">
         <button class="next-step is-current" data-step="1" type="button" aria-current="step"><span>01</span><p>Выбор поездки</p></button>
         <button class="next-step" data-step="2" type="button" aria-current="false" disabled><span>02</span><p>Предложение полиса</p></button>
-        <button class="next-step" data-step="3" type="button" aria-current="false" disabled><span>03</span><p>Обращение по событию</p></button>
       </section>
     </main>
 
     <footer class="footer"><span>Учебный прототип</span><span>Кейс № 3 · Сбер</span></footer>
-    <div id="claim-modal" class="modal-backdrop" hidden>
-      <section class="confirmation-modal" role="dialog" aria-modal="true" aria-labelledby="claim-modal-title" aria-describedby="claim-modal-copy">
-        <span class="modal-check modal-question" aria-hidden="true">?</span>
-        <p class="eyebrow">Проверьте обращение</p>
-        <h2 id="claim-modal-title">Вы уверены, что хотите отправить обращение?</h2>
-        <p id="claim-modal-copy" class="modal-copy">После отправки описание нельзя будет изменить.</p>
-        <div class="modal-actions">
-          <button id="cancel-claim" class="modal-cancel" type="button">Отменить</button>
-          <button id="confirm-claim" class="modal-close" type="button">Отправить обращение</button>
-        </div>
-      </section>
-    </div>
     <script src="app.js" defer></script>
   </body>
 </html>

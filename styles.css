@@ -28,10 +28,13 @@ body {
 .topbar, main, .footer { width: min(1120px, calc(100% - 48px)); margin-inline: auto; }
 
 .topbar { height: 88px; display: flex; align-items: center; justify-content: space-between; }
+.topbar-actions { display: flex; align-items: center; gap: 10px; }
 
 .brand { display: inline-flex; align-items: center; gap: 10px; color: var(--green-dark); text-decoration: none; font-weight: 700; font-size: 19px; letter-spacing: -.04em; }
 .brand-mark { display: grid; width: 34px; height: 34px; place-items: center; border-radius: 12px; color: #fff; background: var(--green); font: 800 21px 'Manrope', sans-serif; }
 .demo-tag { padding: 8px 13px; border: 1px solid #d6e5d9; border-radius: 999px; color: var(--green); background: rgba(255,255,255,.55); font-size: 12px; font-weight: 600; }
+.link-button { padding: 10px 15px; border-radius: 999px; color: #fff; background: var(--green); font-size: 12px; font-weight: 700; text-decoration: none; }
+.link-button:hover { background: var(--green-dark); }
 
 .intro { padding: 48px 0 38px; max-width: 730px; }
 .eyebrow { margin: 0 0 12px; color: var(--green); font-size: 11px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
@@ -43,15 +46,23 @@ h1 { max-width: 720px; margin-bottom: 15px; font-size: clamp(36px, 5vw, 58px); l
 .workspace { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(300px, .85fr); gap: 18px; align-items: stretch; }
 .trip-card, .assistant-card { border: 1px solid var(--line); border-radius: 20px; background: rgba(255,255,255,.88); box-shadow: 0 18px 50px rgba(34, 63, 48, .045); }
 .trip-card { padding: 28px; }
+.claim-page { max-width: 760px; margin: 20px auto 50px; }
+.claim-page .trip-card { min-height: 430px; }
+.claim-page h1 { margin-bottom: 12px; font-size: clamp(30px, 4vw, 42px); }
+.claim-form { display: grid; gap: 16px; max-width: 620px; margin-top: 26px; }
+.claim-field { display: grid; gap: 7px; color: var(--ink); font-size: 13px; font-weight: 600; }
+.claim-input, .claim-date { width: 100%; padding: 13px; border: 1px solid #b9d8c1; border-radius: 12px; color: var(--ink); background: #fbfffb; font: 14px/1.6 'DM Sans', sans-serif; }
+.claim-input { resize: vertical; }
+.claim-input:focus, .claim-date:focus { border-color: #16834b; outline: 3px solid rgba(22, 131, 75, .15); }
+.claim-message { min-height: 24px; margin: 0; color: #61766c; font-size: 12px; line-height: 1.5; }
+.claim-policy { margin-top: 8px; color: var(--green-dark); font-size: 13px; }
+.claim-missing { padding: 12px 14px; border-radius: 10px; color: #715835; background: #fff6e6; font-size: 13px; line-height: 1.5; }
 .claim-step { min-height: 445px; padding-top: 24px; }
 .claim-step[hidden] { display: none; }
 .claim-step h2 { margin-bottom: 12px; font-size: 25px; }
 .claim-intro { max-width: 430px; margin-bottom: 24px; color: #687670; font-size: 14px; line-height: 1.6; }
 .claim-label { display: block; margin-bottom: 8px; color: #345b46; font-size: 12px; font-weight: 700; }
-.claim-input { width: 100%; padding: 14px; resize: vertical; border: 1px solid #b9d8c1; border-radius: 12px; color: var(--ink); background: #fbfffb; font: 14px/1.6 'DM Sans', sans-serif; }
-.claim-input:focus { border-color: #16834b; outline: 3px solid rgba(22, 131, 75, .15); }
 .claim-input::placeholder { color: #8c9a90; }
-.claim-message { min-height: 36px; margin: 12px 0 0; color: #61766c; font-size: 12px; line-height: 1.5; }
 .modal-backdrop { position: fixed; z-index: 100; inset: 0; display: grid; place-items: center; padding: 22px; background: rgba(15, 32, 25, .56); backdrop-filter: blur(4px); animation: backdrop-in .18s ease-out; }
 .modal-backdrop[hidden] { display: none; }
 .confirmation-modal { width: min(100%, 430px); padding: 30px; border: 1px solid #dfe9df; border-radius: 22px; background: #fff; box-shadow: 0 28px 80px rgba(11, 40, 25, .28); animation: modal-in .22s ease-out; }
@@ -127,7 +138,7 @@ h2 { margin-bottom: 0; font-size: 21px; line-height: 1.25; letter-spacing: -.035
 .policy-note, .policy-result { margin: 10px 0 0; color: #718078; font-size: 10px; line-height: 1.5; }
 .policy-result { color: var(--green-dark); font-size: 12px; }
 
-.next-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 20px 0 50px; }
+.next-steps { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin: 20px 0 50px; }
 .next-step { display: flex; align-items: center; gap: 12px; padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: rgba(255,255,255,.48); text-align: left; font-family: inherit; font-size: inherit; cursor: pointer; transition: background .2s, border-color .2s, box-shadow .2s; }
 .next-step:disabled { cursor: not-allowed; opacity: .58; }
 .next-step:not(:disabled):hover { border-color: #84be98; background: #f3fbf4; }

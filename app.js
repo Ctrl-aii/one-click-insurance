@@ -46,34 +46,22 @@ const passengerMinus = document.querySelector('#passenger-minus');
 const passengerPlus = document.querySelector('#passenger-plus');
 const stepLabel = document.querySelector('#step-label');
 const tripStep = document.querySelector('#trip-step');
-const claimStep = document.querySelector('#claim-step');
-const claimDescription = document.querySelector('#claim-description');
-const claimSubmit = document.querySelector('#claim-submit');
-const claimMessage = document.querySelector('#claim-message');
 const assistantEyebrow = document.querySelector('#assistant-eyebrow');
-const claimModal = document.querySelector('#claim-modal');
-const cancelClaimButton = document.querySelector('#cancel-claim');
-const confirmClaimButton = document.querySelector('#confirm-claim');
 
 const selectedCities = { origin: cities[0], destination: cities[1] };
 const localPolicies = new Map();
 let passengers = 1;
 let currentForecast = null;
-let claimUnlocked = false;
-let policySkipped = false;
-
 function setStep(step) {
   if (step === 2 && !currentForecast) return;
-  if (step === 3 && !claimUnlocked) return;
 
-  stepLabel.textContent = `Шаг ${step} из 3`;
-  tripStep.hidden = step === 3;
-  claimStep.hidden = step !== 3;
+  stepLabel.textContent = `Шаг ${step} из 2`;
+  tripStep.hidden = false;
   policyActions.hidden = step !== 2;
 
   for (const button of document.querySelectorAll('.next-step')) {
     const buttonStep = Number(button.dataset.step);
-    button.disabled = buttonStep > 1 && (buttonStep === 2 ? !currentForecast : !claimUnlocked);
+    button.disabled = buttonStep === 2 && !currentForecast;
     button.classList.toggle('is-current', buttonStep === step);
     button.setAttribute('aria-current', buttonStep === step ? 'step' : 'false');
   }
@@ -91,18 +79,6 @@ function setStep(step) {
     assistantTitle.textContent = currentForecast.risk_label;
   }
 
-  if (step === 3) {
-    assistantEyebrow.textContent = 'Шаг 3 · обращение по событию';
-    assistantTitle.textContent = policySkipped ? 'Для обращения нужен полис' : 'Опишите событие по поездке';
-    assistantCopy.textContent = policySkipped
-      ? 'Предложение было пропущено. Вернитесь к шагу 2 и оформите полис, чтобы подать обращение.'
-      : 'Форма готова. Проверка события и расчёт выплаты подключаются отдельной частью проекта.';
-    claimSubmit.disabled = policySkipped;
-    claimDescription.disabled = policySkipped;
-    claimMessage.textContent = policySkipped
-      ? 'Сначала оформите полис на шаге 2.'
-      : 'После подключения обработки здесь появится решение с пунктом полиса.';
-  }
 }
 
 for (const button of document.querySelectorAll('.next-step')) {
@@ -116,8 +92,6 @@ function showMessage(message, informational = false) {
 
 function resetForecast() {
   currentForecast = null;
-  claimUnlocked = false;
-  policySkipped = false;
   policyActions.hidden = true;
   policyResult.textContent = '';
   assistantFooter.replaceChildren();
@@ -354,9 +328,23 @@ buyPolicyButton.addEventListener('click', async () => {
     const result = await issuePolicy(currentForecast);
     const storage = result.browser_demo ? result.session_only ? 'в этой вкладке' : 'в этом браузере' : 'в реестре демополисов';
     policyResult.textContent = `Учебный полис № ${result.policy_id} сохранён ${storage}. Версия условий: ${result.policy_version}.`;
-    policySkipped = false;
-    claimUnlocked = true;
-    setStep(3);
+    const policy = {
+      ...result,
+      flight_id: currentForecast.flight_id,
+      departure_date: currentForecast.departure_date,
+      origin: currentForecast.origin,
+      destination: currentForecast.destination,
+      issued_at: new Date().toISOString()
+    };
+    try {
+      const storedPolicies = JSON.parse(localStorage.getItem('demo-issued-policies') || '[]');
+      localStorage.setItem('demo-issued-policies', JSON.stringify([
+        ...storedPolicies.filter(item => item.flight_id !== policy.flight_id),
+        policy
+      ]));
+    } catch {
+      policyResult.textContent += ' Перейдите к обращениям в этой вкладке браузера.';
+    }
   } catch (error) {
     policyResult.textContent = error.message || 'Не удалось оформить полис.';
     buyPolicyButton.disabled = false;
@@ -366,30 +354,4 @@ buyPolicyButton.addEventListener('click', async () => {
 skipPolicyButton.addEventListener('click', () => {
   policyActions.hidden = true;
   policyResult.textContent = 'Предложение пропущено. Полис не оформлен.';
-  policySkipped = true;
-  claimUnlocked = true;
-  setStep(3);
-});
-
-claimSubmit.addEventListener('click', () => {
-  if (policySkipped) return;
-  if (!claimDescription.value.trim()) {
-    claimMessage.textContent = 'Опишите событие, чтобы отправить обращение.';
-    return;
-  }
-  claimModal.hidden = false;
-  cancelClaimButton.focus();
-});
-
-cancelClaimButton.addEventListener('click', () => {
-  claimModal.hidden = true;
-  claimMessage.textContent = 'Отправка отменена. Можно продолжить редактирование.';
-  claimSubmit.focus();
-});
-
-confirmClaimButton.addEventListener('click', () => {
-  claimModal.hidden = true;
-  claimMessage.textContent = 'Обращение отправлено. Обработка появится после подключения части выплат.';
-  claimSubmit.disabled = true;
-  claimDescription.disabled = true;
 });

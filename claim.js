@@ -12,10 +12,16 @@ const confirmClaimButton = document.querySelector('#confirm-claim');
 let policy = null;
 
 try {
-  const policies = JSON.parse(localStorage.getItem('demo-issued-policies') || '[]');
+  let policies = JSON.parse(localStorage.getItem('demo-issued-policies') || '[]');
+  if (!policies.length) policies = JSON.parse(sessionStorage.getItem('demo-issued-policies') || '[]');
   policy = policies[policies.length - 1] || null;
 } catch {
-  policy = null;
+  try {
+    const policies = JSON.parse(sessionStorage.getItem('demo-issued-policies') || '[]');
+    policy = policies[policies.length - 1] || null;
+  } catch {
+    policy = null;
+  }
 }
 
 if (policy) {

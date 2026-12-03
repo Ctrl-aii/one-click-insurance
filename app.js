@@ -46,10 +46,14 @@ const buyPolicyButton = document.querySelector('#buy-policy');
 const skipPolicyButton = document.querySelector('#skip-policy');
 const formMessage = document.querySelector('#form-message');
 const policyResult = document.querySelector('#policy-result');
+const policySuccess = document.querySelector('#policy-success');
+const policySuccessIcon = document.querySelector('#policy-success-icon');
+const policySuccessEyebrow = document.querySelector('#policy-success-eyebrow');
+const policySuccessTitle = document.querySelector('#policy-success-title');
+const policySuccessCopy = document.querySelector('#policy-success-copy');
 const passengerCount = document.querySelector('#passenger-count');
 const passengerMinus = document.querySelector('#passenger-minus');
 const passengerPlus = document.querySelector('#passenger-plus');
-const stepLabel = document.querySelector('#step-label');
 const tripStep = document.querySelector('#trip-step');
 const assistantEyebrow = document.querySelector('#assistant-eyebrow');
 const flightResult = document.querySelector('#flight-result');
@@ -58,26 +62,41 @@ const resultDate = document.querySelector('#result-date');
 const resultFlightCode = document.querySelector('#result-flight-code');
 const continueInsurance = document.querySelector('#continue-insurance');
 const categoryMessage = document.querySelector('#category-message');
+const insuranceModal = document.querySelector('#insurance-modal');
+const insuranceModalClose = document.querySelector('#insurance-modal-close');
+const policyOfferRoute = document.querySelector('#policy-offer-route');
+const policyOfferRisk = document.querySelector('#policy-offer-risk');
+const policyOfferSignal = document.querySelector('#policy-offer-signal');
 
 const selectedCities = { origin: cities[0], destination: cities[4] };
 const localPolicies = new Map();
 let passengers = 1;
 let currentForecast = null;
+let policyDecision = null;
+
+function openInsuranceModal() {
+  if (!currentForecast) return;
+  insuranceModal.hidden = false;
+  document.body.classList.add('has-open-modal');
+  insuranceModalClose.focus();
+}
+
+function closeInsuranceModal() {
+  if (insuranceModal.hidden) return;
+  insuranceModal.hidden = true;
+  document.body.classList.remove('has-open-modal');
+  continueInsurance.focus();
+}
+
 function setStep(step) {
   if (step === 2 && !currentForecast) return;
 
-  stepLabel.textContent = `Шаг ${step} из 2`;
   tripStep.hidden = false;
-  policyActions.hidden = step !== 2;
-
-  for (const button of document.querySelectorAll('.next-step')) {
-    const buttonStep = Number(button.dataset.step);
-    button.disabled = buttonStep === 2 && !currentForecast;
-    button.classList.toggle('is-current', buttonStep === step);
-    button.setAttribute('aria-current', buttonStep === step ? 'step' : 'false');
-  }
+  policyActions.hidden = step !== 2 || policyDecision !== null;
+  policySuccess.hidden = step !== 2 || policyDecision === null;
 
   if (step === 1) {
+    closeInsuranceModal();
     assistantEyebrow.textContent = 'Страховой помощник';
     if (!currentForecast) {
       assistantTitle.textContent = 'Защитите поездку от неожиданностей';
@@ -86,15 +105,11 @@ function setStep(step) {
   }
 
   if (step === 2 && currentForecast) {
-    assistantEyebrow.textContent = 'Шаг 2 · условия и оформление';
+    assistantEyebrow.textContent = 'Предложение полиса';
     assistantTitle.textContent = currentForecast.risk_label;
-    document.querySelector('#assistant-panel').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    openInsuranceModal();
   }
 
-}
-
-for (const button of document.querySelectorAll('.next-step')) {
-  button.addEventListener('click', () => setStep(Number(button.dataset.step)));
 }
 
 function showMessage(message, informational = false) {
@@ -104,9 +119,15 @@ function showMessage(message, informational = false) {
 
 function resetForecast() {
   currentForecast = null;
+  policyDecision = null;
   flightResult.hidden = true;
   policyActions.hidden = true;
+  policySuccess.hidden = true;
   policyResult.textContent = '';
+  policyResult.hidden = true;
+  policyConsent.checked = false;
+  buyPolicyButton.disabled = true;
+  continueInsurance.textContent = 'Продолжить';
   assistantFooter.replaceChildren();
   const dot = document.createElement('span');
   dot.className = 'status-dot';
@@ -199,8 +220,17 @@ document.addEventListener('click', event => {
 });
 
 document.addEventListener('keydown', event => {
-  if (event.key === 'Escape') closeCityPickers();
+  if (event.key === 'Escape') {
+    closeCityPickers();
+    closeInsuranceModal();
+  }
 });
+
+insuranceModal.addEventListener('click', event => {
+  if (event.target === insuranceModal) closeInsuranceModal();
+});
+
+insuranceModalClose.addEventListener('click', closeInsuranceModal);
 
 function updatePassengers() {
   passengerCount.textContent = `${passengers} ${passengers === 1 ? 'пассажир' : passengers < 5 ? 'пассажира' : 'пассажиров'}`;
@@ -295,8 +325,16 @@ forecastButton.addEventListener('click', async () => {
     resultFlightCode.textContent = `Демо · ${selectedCities.origin.code} — ${selectedCities.destination.code}`;
     flightResult.hidden = false;
     policyActions.hidden = true;
+    policyDecision = null;
+    policySuccess.hidden = true;
+    policyResult.hidden = true;
+    policyResult.textContent = '';
     policyConsent.checked = false;
     buyPolicyButton.disabled = true;
+    continueInsurance.textContent = 'Продолжить';
+    policyOfferRoute.textContent = `${result.origin} — ${result.destination}`;
+    policyOfferRisk.textContent = result.risk_label;
+    policyOfferSignal.textContent = result.signal;
     setStep(1);
     flightResult.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     if (result.browser_demo) showMessage('Демо работает в браузере. Полис сохранится только здесь.', true);
@@ -309,6 +347,14 @@ forecastButton.addEventListener('click', async () => {
 });
 
 continueInsurance.addEventListener('click', () => {
+  if (policyDecision === 'skipped') {
+    policyDecision = null;
+    policySuccess.hidden = true;
+    policyActions.hidden = false;
+    policyConsent.checked = false;
+    buyPolicyButton.disabled = true;
+    continueInsurance.textContent = 'Продолжить';
+  }
   setStep(2);
 });
 
@@ -368,40 +414,78 @@ async function issuePolicy(forecast) {
   }
 }
 
+function savePolicyRecord(policy) {
+  const save = storage => {
+    const stored = JSON.parse(storage.getItem('demo-issued-policies') || '[]');
+    const records = Array.isArray(stored) ? stored : [];
+    const existingIndex = records.findIndex(item => item.policy_id === policy.policy_id);
+    if (existingIndex === -1) records.push(policy);
+    else records[existingIndex] = { ...records[existingIndex], ...policy };
+    storage.setItem('demo-issued-policies', JSON.stringify(records));
+  };
+
+  try {
+    save(localStorage);
+    return true;
+  } catch {
+    try {
+      save(sessionStorage);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+}
+
 buyPolicyButton.addEventListener('click', async () => {
   if (!currentForecast || !policyConsent.checked) return;
 
   buyPolicyButton.disabled = true;
   policyResult.textContent = 'Оформляем учебный полис…';
+  policyResult.hidden = false;
 
   try {
     const result = await issuePolicy(currentForecast);
     const storage = result.browser_demo ? result.session_only ? 'в этой вкладке' : 'в этом браузере' : 'в реестре демополисов';
-    policyResult.textContent = `Учебный полис № ${result.policy_id} сохранён ${storage}. Версия условий: ${result.policy_version}.`;
+    policyDecision = 'issued';
+    policySuccessIcon.textContent = '✓';
+    policySuccessEyebrow.textContent = 'ПОЛИС СОХРАНЁН';
+    policySuccessTitle.textContent = 'Учебный полис оформлен';
+    policySuccessCopy.textContent = `Полис № ${result.policy_id} сохранён ${storage}. Версия условий: ${result.policy_version}.`;
+    policyActions.hidden = true;
+    policySuccess.hidden = false;
+    policyResult.hidden = true;
+    continueInsurance.textContent = 'Посмотреть полис';
     const policy = {
       ...result,
       flight_id: currentForecast.flight_id,
       departure_date: currentForecast.departure_date,
       origin: currentForecast.origin,
       destination: currentForecast.destination,
-      issued_at: new Date().toISOString()
+      passenger_count: passengers,
+      risk_label: currentForecast.risk_label,
+      forecast_signal: currentForecast.signal,
+      forecast_scenario: currentForecast.scenario,
+      issued_at: result.created_at || new Date().toISOString()
     };
-    try {
-      const storedPolicies = JSON.parse(localStorage.getItem('demo-issued-policies') || '[]');
-      localStorage.setItem('demo-issued-policies', JSON.stringify([
-        ...storedPolicies.filter(item => item.flight_id !== policy.flight_id),
-        policy
-      ]));
-    } catch {
-      policyResult.textContent += ' Перейдите к обращениям в этой вкладке браузера.';
-    }
+    if (!savePolicyRecord(policy)) policySuccessCopy.textContent += ' Информация останется доступна только до закрытия этой вкладки.';
+    policySuccessTitle.focus();
   } catch (error) {
     policyResult.textContent = error.message || 'Не удалось оформить полис.';
+    policyResult.hidden = false;
     buyPolicyButton.disabled = false;
   }
 });
 
 skipPolicyButton.addEventListener('click', () => {
+  policyDecision = 'skipped';
+  policySuccessIcon.textContent = '–';
+  policySuccessEyebrow.textContent = 'СТРАХОВКА НЕ ОФОРМЛЕНА';
+  policySuccessTitle.textContent = 'Вы продолжаете без страховки';
+  policySuccessCopy.textContent = 'Демополис не оформлен. Если передумаете, вернитесь к предложению в карточке рейса.';
   policyActions.hidden = true;
-  policyResult.textContent = 'Предложение пропущено. Полис не оформлен.';
+  policySuccess.hidden = false;
+  policyResult.hidden = true;
+  continueInsurance.textContent = 'Вернуться к предложению';
+  policySuccessTitle.focus();
 });

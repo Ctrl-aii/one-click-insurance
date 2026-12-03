@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#ffffff">
     <title>Страховка в один клик — защита перелёта</title>
-    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="styles.css?v=nav-v2">
   </head>
   <body>
     <header class="topbar">
@@ -15,7 +15,10 @@
       </a>
       <div class="topbar-actions">
         <span class="demo-tag">Учебный прототип</span>
-        <a class="link-button" href="claim.html">Мои обращения <span aria-hidden="true">↗</span></a>
+        <nav class="header-nav" aria-label="Разделы сайта">
+          <a class="header-nav-link" href="claim.html">Обращение</a>
+          <a class="header-nav-link header-nav-link-primary" href="policies.html">Мои полисы</a>
+        </nav>
       </div>
     </header>
 
@@ -66,7 +69,6 @@
             <p class="eyebrow">Поиск авиабилетов</p>
             <h2 id="search-title">Куда отправимся?</h2>
           </div>
-          <span class="step-label" id="step-label">Шаг 1 из 2</span>
         </div>
 
         <div id="trip-step">
@@ -121,7 +123,7 @@
           <article id="flight-result" class="flight-result" hidden aria-live="polite">
             <span class="result-kicker">Результаты поиска · учебный рейс</span>
             <div class="result-main"><div><strong id="result-route">Екатеринбург — Сочи</strong><span id="result-date">Дата поездки</span></div><div class="result-flight"><span>Прямой рейс</span><span id="result-flight-code">Демо · SVX — AER</span></div><div class="result-price"><strong>Учебный тариф</strong><span>Бронирование в демо не списывает деньги</span></div></div>
-            <div class="result-insurance"><span class="result-shield" aria-hidden="true">✓</span><span><strong>Добавьте защиту поездки</strong><small>Проверим учебный прогноз и покажем условия полиса до оформления.</small></span><button id="continue-insurance" type="button">Продолжить</button></div>
+            <div class="result-insurance"><span class="result-shield" aria-hidden="true">✓</span><span><strong>Добавьте защиту поездки</strong><small>Посмотрите, что покрывает демополис и как работает оформление.</small></span><button id="continue-insurance" type="button">Продолжить</button></div>
           </article>
         </div>
       </section>
@@ -149,20 +151,43 @@
             </details>
           </div>
         </div>
-        <div id="policy-actions" class="policy-actions" hidden>
-          <label class="consent-row"><input id="policy-consent" type="checkbox"><span>Согласен оформить учебный полис</span></label>
-          <div class="action-row"><button id="buy-policy" class="buy-button" type="button">Оформить защиту</button><button id="skip-policy" class="skip-button" type="button">Продолжить без полиса</button></div>
-          <p class="policy-note">Полис сохраняется в демо и станет доступен в разделе «Мои обращения».</p>
+      </section>
+
+      <section id="policy-chat" class="policy-chat" aria-labelledby="policy-chat-title" role="dialog" aria-modal="false" hidden>
+        <div class="chat-heading">
+          <span class="chat-avatar" aria-hidden="true">?</span>
+          <div>
+            <p class="eyebrow">Ответы по демополису</p>
+            <h2 id="policy-chat-title">Спросите про страховку</h2>
+            <p>Помощник ищет ответ в учебной базе. Если условие ещё не согласовано, он так и скажет.</p>
+          </div>
+          <button id="chat-close" class="chat-close" type="button" aria-label="Закрыть чат">×</button>
         </div>
-        <p id="policy-result" class="policy-result" role="status" aria-live="polite"></p>
+        <div id="chat-messages" class="chat-messages" role="log" aria-live="polite" aria-relevant="additions">
+          <article class="chat-message assistant-message">
+            <p>Здравствуйте! Могу объяснить, что уже известно о демополисе, и отметить, какие условия пока не заданы.</p>
+            <small>Учебная база условий · demo-v1</small>
+          </article>
+        </div>
+        <div class="chat-suggestions" aria-label="Примеры вопросов">
+          <button type="button" data-question="Что покрывает демополис?">Что покрывает?</button>
+          <button type="button" data-question="Как рассчитывается выплата?">Как считают выплату?</button>
+          <button type="button" data-question="Какие документы нужны для обращения?">Какие нужны документы?</button>
+        </div>
+        <form id="chat-form" class="chat-form">
+          <label class="visually-hidden" for="chat-input">Ваш вопрос о страховке</label>
+          <input id="chat-input" type="text" maxlength="1000" placeholder="Напишите вопрос о страховке" autocomplete="off" required>
+          <button id="chat-send" type="submit" aria-label="Отправить вопрос">Отправить</button>
+        </form>
+        <p id="chat-status" class="chat-status" role="status" aria-live="polite"></p>
       </section>
 
       <section class="destinations" aria-labelledby="destinations-title">
         <div class="section-title"><div><p class="eyebrow">Вдохновение для поездки</p><h2 id="destinations-title">Популярные направления</h2></div><span class="demo-caption">Примеры направлений</span></div>
         <div class="destination-grid">
-          <article class="destination-card destination-kazan"><span>город и история</span><h3>Казань</h3><p>На выходные</p></article>
-          <article class="destination-card destination-sochi"><span>море и горы</span><h3>Сочи</h3><p>Смена обстановки</p></article>
-          <article class="destination-card destination-peter"><span>городские маршруты</span><h3>Санкт-Петербург</h3><p>Вдохновение рядом</p></article>
+          <article class="destination-card destination-kazan"><img src="https://images.unsplash.com/photo-1628066068625-015ea7bcc21a?auto=format&amp;fit=crop&amp;w=1200&amp;q=80" alt="Мечеть Кул-Шариф в Казани" loading="lazy"><span>город и история</span><h3>Казань</h3><p>На выходные</p></article>
+          <article class="destination-card destination-sochi"><img src="https://upload.wikimedia.org/wikipedia/commons/6/66/Sochi_sea_port.jpg" alt="Морской вокзал и порт Сочи" loading="lazy"><span>море и горы</span><h3>Сочи</h3><p>Смена обстановки</p></article>
+          <article class="destination-card destination-peter"><img src="https://images.unsplash.com/photo-1655802232153-f57dc1b4887a?auto=format&amp;fit=crop&amp;w=1200&amp;q=80" alt="Дворцовый мост и набережная Санкт-Петербурга" loading="lazy"><span>городские маршруты</span><h3>Санкт-Петербург</h3><p>Вдохновение рядом</p></article>
         </div>
       </section>
 
@@ -170,13 +195,48 @@
         <span class="protection-icon" aria-hidden="true">✓</span><div><p class="eyebrow">Встроенная защита</p><h2>Понятные условия до покупки</h2><p>Помощник объясняет учебный полис рядом с перелётом. Если событие произошло, обращение можно подать отдельно и увидеть основание решения.</p></div><a href="claim.html">Мои обращения <span aria-hidden="true">→</span></a>
       </section>
 
-      <section class="next-steps" aria-label="Этапы демо">
-        <button class="next-step is-current" data-step="1" type="button" aria-current="step"><span>01</span><p>Выбор перелёта</p></button>
-        <button class="next-step" data-step="2" type="button" aria-current="false" disabled><span>02</span><p>Предложение полиса</p></button>
-      </section>
     </main>
 
     <footer class="footer"><span>Учебный прототип · данные вымышлены</span><span>Кейс № 3 · Сбер</span></footer>
+    <div id="insurance-modal" class="modal-backdrop insurance-backdrop" hidden>
+      <section class="insurance-modal" role="dialog" aria-modal="true" aria-labelledby="insurance-modal-title" aria-describedby="insurance-modal-copy">
+        <button id="insurance-modal-close" class="insurance-modal-close" type="button" aria-label="Закрыть окно">×</button>
+        <div class="insurance-modal-heading">
+          <span class="insurance-modal-icon" aria-hidden="true">✓</span>
+          <div><p class="eyebrow">Предложение по вашему перелёту</p><h2 id="insurance-modal-title">Что даёт демополис</h2></div>
+        </div>
+        <p id="insurance-modal-copy" class="insurance-modal-lead">Это учебный полис на случай задержки авиарейса. Если событие произойдёт, обращение сверят с условиями полиса и объяснят решение. Сам прогноз выплату не гарантирует.</p>
+        <div class="insurance-offer-summary">
+          <div><span>Ваш маршрут</span><strong id="policy-offer-route">Екатеринбург — Сочи</strong></div>
+          <div><span>Прогноз</span><strong id="policy-offer-risk">Ожидает проверки</strong></div>
+          <p id="policy-offer-signal">Учебный сигнал появится после поиска билета.</p>
+        </div>
+        <div class="insurance-modal-grid">
+          <article class="insurance-info-card"><span class="insurance-info-icon" aria-hidden="true">✓</span><div><h3>Для чего нужен</h3><p>Чтобы заранее понять, на какой случай рассчитана защита и как подать обращение, если поездка нарушится.</p></div></article>
+          <article class="insurance-info-card"><span class="insurance-info-icon" aria-hidden="true">✓</span><div><h3>Что рассматриваем</h3><p>В этом демо - задержку рейса. Выплата зависит от условий и подтверждения события.</p></div></article>
+        </div>
+        <p class="insurance-howto">Если условия подходят, отметьте согласие и оформите учебный полис кнопкой ниже.</p>
+        <p class="insurance-limit-note">Цена, порог задержки, лимит выплаты, исключения и список документов пока не согласованы. Это учебная версия.</p>
+        <details class="policy-terms insurance-full-terms">
+          <summary>Посмотреть условия и ограничения</summary>
+          <p>Условия demo-v1 рассматривают задержку рейса. Точные сроки, лимиты, исключения и подтверждающие документы должны быть заданы страховщиком. Если произойдёт событие, решение в прототипе должно сопровождаться цитатой из условий.</p>
+        </details>
+        <div id="policy-actions" class="policy-actions" hidden>
+          <label class="consent-row"><input id="policy-consent" type="checkbox"><span>Согласен оформить учебный полис</span></label>
+          <div class="action-row"><button id="buy-policy" class="buy-button" type="button">Оформить учебный полис</button><button id="skip-policy" class="skip-button" type="button">Продолжить без страховки</button></div>
+          <p class="policy-note">Оформление учебное, деньги не списываются. Полис сохранится в демо.</p>
+          <p id="policy-result" class="policy-result" role="status" aria-live="polite" hidden></p>
+        </div>
+        <div id="policy-success" class="policy-success" hidden>
+          <span id="policy-success-icon" class="policy-success-icon" aria-hidden="true">✓</span>
+          <p id="policy-success-eyebrow" class="eyebrow">РЕШЕНИЕ</p>
+          <h3 id="policy-success-title" tabindex="-1">Учебный полис оформлен</h3>
+          <p id="policy-success-copy" class="policy-success-copy"></p>
+        </div>
+      </section>
+    </div>
+    <button id="chat-toggle" class="chat-toggle" type="button" aria-label="Открыть чат со страховым помощником" aria-controls="policy-chat" aria-expanded="false"><span aria-hidden="true">?</span></button>
+    <script src="assistant.js" defer></script>
     <script src="app.js" defer></script>
   </body>
 </html>

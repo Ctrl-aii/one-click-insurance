@@ -9,6 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from claims import load_models, service as claim_service
+from static_rules import is_public_path
 
 
 ROOT = Path(__file__).resolve().parent
@@ -61,6 +62,15 @@ TOPIC_KEYWORDS = {
 KNOWLEDGE_BY_TOPIC = {item[0]: item for item in KNOWLEDGE_BASE}
 
 app = FastAPI(title="Страховка в один клик")
+
+
+class SiteFiles(StaticFiles):
+    """Статика сайта без базы данных, кода и служебных папок."""
+
+    async def get_response(self, path, scope):
+        if not is_public_path(path):
+            raise HTTPException(status_code=404)
+        return await super().get_response(path, scope)
 
 
 class PolicyRequest(BaseModel):
@@ -127,6 +137,11 @@ def initialize_database():
 @app.on_event("startup")
 def startup():
     initialize_database()
+
+
+@app.get("/api/status")
+def status():
+    return {"server": True, "policy_version": POLICY_VERSION, "claims": True}
 
 
 @app.get("/api/forecast")
@@ -212,6 +227,20 @@ def create_policy(request: PolicyRequest):
     return {**dict(policy), "created": created}
 
 
+@app.get("/api/policies")
+def list_policies(ids: str = ""):
+    wanted = [item.strip() for item in ids.split(",") if item.strip()][:50]
+    if not wanted:
+        return []
+    marks = ",".join("?" for _ in wanted)
+    with connect_database() as connection:
+        rows = connection.execute(
+            f"SELECT * FROM policies WHERE policy_id IN ({marks}) ORDER BY created_at DESC",
+            wanted,
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
 @app.get("/api/policies/{policy_id}")
 def get_policy(policy_id: str):
     with connect_database() as connection:
@@ -242,6 +271,12 @@ def create_claim(request: ClaimRequest):
         )
 
 
+@app.get("/api/claims")
+def list_claims(policy_id: str):
+    with connect_database() as connection:
+        return claim_service.list_claims(connection, policy_id)
+
+
 @app.get("/api/claims/{claim_id}")
 def get_claim(claim_id: str):
     with connect_database() as connection:
@@ -256,4 +291,4 @@ def index():
     return FileResponse(ROOT / "index.html")
 
 
-app.mount("/", StaticFiles(directory=ROOT), name="assets")
+app.mount("/", SiteFiles(directory=ROOT), name="assets")

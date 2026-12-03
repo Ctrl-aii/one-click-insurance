@@ -46,6 +46,15 @@ class ClaimService(unittest.TestCase):
         self.assertNotEqual(first["claim_id"], second["claim_id"])
         self.assertEqual(self.db.execute("SELECT COUNT(*) FROM claims").fetchone()[0], 2)
 
+    def test_list_claims_returns_only_this_policy_newest_first(self):
+        first = self.submit(policy_id="p-1", delay_minutes=180)
+        second = self.submit(policy_id="p-1", delay_minutes=360)
+        self.submit(policy_id="p-2")
+        listed = service.list_claims(self.db, "p-1")
+        self.assertEqual([item["claim_id"] for item in listed], [second["claim_id"], first["claim_id"]])
+        self.assertEqual(listed[0]["result"]["amount"], 3750)
+        self.assertEqual(service.list_claims(self.db, "none"), [])
+
     def test_unknown_claim_is_none(self):
         self.assertIsNone(service.load_claim(self.db, "nope"))
 

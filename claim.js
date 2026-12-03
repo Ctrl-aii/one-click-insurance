@@ -119,15 +119,29 @@ async function calculateInBrowser(payload) {
   };
 }
 
-function rememberClaim(claim) {
-  try {
-    const stored = JSON.parse(localStorage.getItem('demo-claims') || '[]');
-    stored.push(claim);
-    localStorage.setItem('demo-claims', JSON.stringify(stored));
-  } catch {
-    /* хранилище недоступно, ответ уже показан */
+const claimHistory = document.querySelector('#claim-history');
+
+async function renderHistory() {
+  if (!policy) return;
+  const claims = await Api.claimsFor(policy.policy_id);
+  claimHistory.replaceChildren();
+  if (!claims.length) {
+    claimHistory.hidden = true;
+    return;
   }
+  claimHistory.append(element('h2', 'Ваши обращения по этому полису'));
+  const list = element('ul');
+  claims.forEach(claim => {
+    const view = DECISIONS[claim.result.decision] || DECISIONS.MANUAL_REVIEW;
+    const amount = claim.result.decision === 'APPROVE_CONDITIONAL' && claim.result.amount != null
+      ? ` · ${claim.result.amount} ${CURRENCY[claim.result.currency] || claim.result.currency}` : '';
+    list.append(element('li', `${claim.event_date}: ${view.title}${amount}`));
+  });
+  claimHistory.append(list);
+  claimHistory.hidden = false;
 }
+
+renderHistory();
 
 confirmClaimButton.addEventListener('click', async () => {
   claimModal.hidden = true;
@@ -162,8 +176,9 @@ confirmClaimButton.addEventListener('click', async () => {
     }
   }
 
-  rememberClaim(claim);
+  Api.rememberClaim(claim);
   renderResult(claim, where);
+  renderHistory();
   claimMessage.textContent = 'Обращение сохранено в демо.';
   [claimDescription, claimDate, claimHours, claimMinutes, claimCarrier].forEach(field => { field.disabled = true; });
 });

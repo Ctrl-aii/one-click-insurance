@@ -83,3 +83,23 @@ def load_claim(connection, claim_id):
         "created_at": row["created_at"],
         "result": json.loads(row["result_json"]),
     }
+
+
+def list_claims(connection, policy_id, limit=50):
+    """Обращения по одному полису, новые первыми."""
+    rows = connection.execute(
+        "SELECT * FROM claims WHERE policy_id = ? ORDER BY created_at DESC LIMIT ?",
+        (policy_id, limit),
+    ).fetchall()
+    return [
+        {
+            "claim_id": row["claim_id"],
+            "policy_id": row["policy_id"],
+            "policy_version": row["policy_version"],
+            "event_date": row["event_date"],
+            "description": row["description"],
+            "created_at": row["created_at"],
+            "result": json.loads(row["result_json"]),
+        }
+        for row in rows
+    ]

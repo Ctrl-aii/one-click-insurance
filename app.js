@@ -14,18 +14,23 @@ const cities = [
 const demoForecasts = {
   low: {
     risk_label: 'Низкий риск задержки',
-    signal: 'Учебный сигнал: заметных факторов задержки нет',
-    recommendation: 'По учебному прогнозу риск задержки низкий. Можно продолжить оформление поездки и посмотреть условия учебного полиса.'
+    signal: 'Учебный погодный сигнал: существенных факторов для аэропорта Кольцово не выявлено',
+    recommendation: 'По учебному прогнозу погодных причин для задержки не видно. Это не гарантия вылета по расписанию. Если хотите, перед оформлением билета можно посмотреть условия демополиса.'
   },
   medium: {
     risk_label: 'Есть риск задержки',
-    signal: 'Учебный сигнал: возможны ограничения в аэропорту вылета',
-    recommendation: 'Учебный прогноз отмечает возможные ограничения в аэропорту. Перед решением посмотрите условия полиса и уточните, какие события он покрывает.'
+    signal: 'Учебный погодный сигнал: порывы ветра в районе аэропорта Кольцово могут вызвать ограничения',
+    recommendation: 'Порывистый ветер может повлиять на работу аэропорта и расписание рейса. Это предупреждение, а не подтверждение задержки. До покупки билета проверьте, какие задержки и расходы покрывает демополис.'
   },
   high: {
     risk_label: 'Высокий риск задержки',
-    signal: 'Учебный сигнал: неблагоприятные условия могут повлиять на рейс',
-    recommendation: 'Учебный прогноз показывает высокий риск задержки. Проверьте условия полиса до покупки билета: выплата зависит от правил и подтверждённых расходов.'
+    signal: 'Учебный погодный сигнал: сильный боковой ветер и низкая видимость могут ограничить работу аэропорта Кольцово',
+    recommendation: 'Сочетание сильного бокового ветра и низкой видимости может привести к ограничениям и задержке рейса. Точный исход неизвестен. Сравните это событие с условиями демополиса до покупки.'
+  },
+  unavailable: {
+    risk_label: 'Нет данных о погоде',
+    signal: 'Учебный источник не вернул погодные данные для аэропорта Кольцово',
+    recommendation: 'Сейчас нельзя оценить погодный риск. Отсутствие данных не означает, что риск низкий. Попробуйте проверить прогноз позже; условия демополиса можно посмотреть отдельно.'
   }
 };
 
@@ -54,7 +59,7 @@ const resultFlightCode = document.querySelector('#result-flight-code');
 const continueInsurance = document.querySelector('#continue-insurance');
 const categoryMessage = document.querySelector('#category-message');
 
-const selectedCities = { origin: cities[0], destination: cities[1] };
+const selectedCities = { origin: cities[0], destination: cities[4] };
 const localPolicies = new Map();
 let passengers = 1;
 let currentForecast = null;
@@ -220,7 +225,7 @@ const tomorrow = new Date();
 tomorrow.setDate(tomorrow.getDate() + 1);
 const localDate = new Date(tomorrow.getTime() - tomorrow.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 dateInput.min = localDate;
-dateInput.value = localDate;
+dateInput.value = '2026-12-05';
 updatePassengers();
 
 function browserForecast(details) {
@@ -263,7 +268,7 @@ forecastButton.addEventListener('click', async () => {
   }
 
   const details = {
-    flight_id: `DEMO-${selectedCities.origin.code}-${selectedCities.destination.code}-${dateInput.value}-${passengers}`,
+    flight_id: `DEMO-${selectedCities.origin.code}-${selectedCities.destination.code}`,
     departure_date: dateInput.value,
     origin: selectedCities.origin.name,
     destination: selectedCities.destination.name,

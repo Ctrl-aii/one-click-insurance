@@ -85,7 +85,7 @@
             <div class="city-picker search-field" data-city-picker="destination">
               <span class="route-caption">Куда</span>
               <button id="destination-button" class="city-trigger" type="button" aria-expanded="false" aria-controls="destination-popover">
-                <span id="destination-value" class="route-city">Москва</span><span class="field-chevron" aria-hidden="true">⌄</span>
+                <span id="destination-value" class="route-city">Сочи</span><span class="field-chevron" aria-hidden="true">⌄</span>
               </button>
               <div id="destination-popover" class="city-popover" hidden>
                 <input id="destination-search" class="city-search" type="search" placeholder="Найти город" aria-label="Найти город прибытия">
@@ -114,12 +114,13 @@
               <option value="low">Задержка маловероятна</option>
               <option value="medium">Есть риск задержки</option>
               <option value="high">Высокий риск задержки</option>
+              <option value="unavailable">Нет погодных данных</option>
             </select>
           </details>
           <p id="form-message" class="form-message" role="status" aria-live="polite"></p>
           <article id="flight-result" class="flight-result" hidden aria-live="polite">
             <span class="result-kicker">Результаты поиска · учебный рейс</span>
-            <div class="result-main"><div><strong id="result-route">Екатеринбург — Москва</strong><span id="result-date">Дата поездки</span></div><div class="result-flight"><span>Прямой рейс</span><span id="result-flight-code">Демо · SVX — MOW</span></div><div class="result-price"><strong>Учебный тариф</strong><span>Бронирование в демо не списывает деньги</span></div></div>
+            <div class="result-main"><div><strong id="result-route">Екатеринбург — Сочи</strong><span id="result-date">Дата поездки</span></div><div class="result-flight"><span>Прямой рейс</span><span id="result-flight-code">Демо · SVX — AER</span></div><div class="result-price"><strong>Учебный тариф</strong><span>Бронирование в демо не списывает деньги</span></div></div>
             <div class="result-insurance"><span class="result-shield" aria-hidden="true">✓</span><span><strong>Добавьте защиту поездки</strong><small>Проверим учебный прогноз и покажем условия полиса до оформления.</small></span><button id="continue-insurance" type="button">Продолжить</button></div>
           </article>
         </div>

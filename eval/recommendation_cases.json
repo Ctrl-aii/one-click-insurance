@@ -1,0 +1,601 @@
+{
+  "source": "docs/policy-calc-workbook.xlsx, лист «Тесты рекомендаций»",
+  "status": "PROPOSED",
+  "cases": [
+    {
+      "id": "R01",
+      "forecast": "low",
+      "mode": "DEMO",
+      "candidates": [
+        {
+          "policy_id": "demo-v1",
+          "checkout_available": true,
+          "delay_included": true,
+          "event_known": false,
+          "territory_eligible": true,
+          "period_eligible": true,
+          "flight_eligible": true,
+          "reason_covered": true,
+          "contract_conflict": false,
+          "price_rub": 67.26,
+          "budget_rub": 250,
+          "live_recommendation_enabled": false,
+          "preference": "NONE",
+          "receipts_required": null,
+          "payout_type": "HOURLY"
+        }
+      ],
+      "stage": "OUTPUT",
+      "expected": {
+        "action": "NEUTRAL",
+        "policy_id": "demo-v1"
+      }
+    },
+    {
+      "id": "R02",
+      "forecast": "medium",
+      "mode": "DEMO",
+      "candidates": [
+        {
+          "policy_id": "demo-v1",
+          "checkout_available": true,
+          "delay_included": true,
+          "event_known": false,
+          "territory_eligible": true,
+          "period_eligible": true,
+          "flight_eligible": true,
+          "reason_covered": true,
+          "contract_conflict": false,
+          "price_rub": 67.26,
+          "budget_rub": 250,
+          "live_recommendation_enabled": false,
+          "preference": "NONE",
+          "receipts_required": null,
+          "payout_type": "HOURLY"
+        }
+      ],
+      "stage": "OUTPUT",
+      "expected": {
+        "action": "CHECK_COVER",
+        "policy_id": "demo-v1"
+      }
+    },
+    {
+      "id": "R03",
+      "forecast": "high",
+      "mode": "DEMO",
+      "candidates": [
+        {
+          "policy_id": "demo-v1",
+          "checkout_available": true,
+          "delay_included": true,
+          "event_known": false,
+          "territory_eligible": true,
+          "period_eligible": true,
+          "flight_eligible": true,
+          "reason_covered": true,
+          "contract_conflict": false,
+          "price_rub": 67.26,
+          "budget_rub": 250,
+          "live_recommendation_enabled": false,
+          "preference": "NONE",
+          "receipts_required": null,
+          "payout_type": "HOURLY"
+        }
+      ],
+      "stage": "OUTPUT",
+      "expected": {
+        "action": "RECOMMEND_IF_ELIGIBLE",
+        "policy_id": "demo-v1"
+      }
+    },
+    {
+      "id": "R04",
+      "forecast": "unavailable",
+      "mode": "DEMO",
+      "candidates": [
+        {
+          "policy_id": "demo-v1",
+          "checkout_available": true,
+          "delay_included": true,
+          "event_known": false,
+          "territory_eligible": true,
+          "period_eligible": true,
+          "flight_eligible": true,
+          "reason_covered": true,
+          "contract_conflict": false,
+          "price_rub": 67.26,
+          "budget_rub": 250,
+          "live_recommendation_enabled": false,
+          "preference": "NONE",
+          "receipts_required": null,
+          "payout_type": "HOURLY"
+        }
+      ],
+      "stage": "OUTPUT",
+      "expected": {
+        "action": "NO_ASSESSMENT",
+        "policy_id": null
+      }
+    },
+    {
+      "id": "R05",
+      "forecast": "high",
+      "mode": "DEMO",
+      "candidates": [
+        {
+          "policy_id": "demo-v1",
+          "checkout_available": true,
+          "delay_included": false,
+          "event_known": false,
+          "territory_eligible": true,
+          "period_eligible": true,
+          "flight_eligible": true,
+          "reason_covered": true,
+          "contract_conflict": false,
+          "price_rub": 67.26,
+          "budget_rub": 250,
+          "live_recommendation_enabled": false,
+          "preference": "NONE",
+          "receipts_required": null,
+          "payout_type": "HOURLY"
+        }
+      ],
+      "stage": "FILTER",
+      "expected": {
+        "action": "EXCLUDE",
+        "policy_id": null
+      }
+    },
+    {
+      "id": "R06",
+      "forecast": "high",
+      "mode": "LIVE",
+      "candidates": [
+        {
+          "policy_id": "ALFA-SR",
+          "checkout_available": true,
+          "delay_included": true,
+          "event_known": false,
+          "territory_eligible": true,
+          "period_eligible": true,
+          "flight_eligible": true,
+          "reason_covered": true,
+          "contract_conflict": true,
+          "price_rub": 67.26,
+          "budget_rub": 250,
+          "live_recommendation_enabled": false,
+          "preference": "NONE",
+          "receipts_required": null,
+          "payout_type": "HOURLY"
+        }
+      ],
+      "stage": "FILTER",
+      "expected": {
+        "action": "BLOCK",
+        "policy_id": null
+      }
+    },
+    {
+      "id": "R07",
+      "forecast": "high",
+      "mode": "LIVE",
+      "candidates": [
+        {
+          "policy_id": "EVRO-SR",
+          "checkout_available": true,
+          "delay_included": true,
+          "event_known": false,
+          "territory_eligible": true,
+          "period_eligible": true,
+          "flight_eligible": true,
+          "reason_covered": true,
+          "contract_conflict": true,
+          "price_rub": 215.57,
+          "budget_rub": 250,
+          "live_recommendation_enabled": false,
+          "preference": "NONE",
+          "receipts_required": null,
+          "payout_type": "FIXED"
+        }
+      ],
+      "stage": "FILTER",
+      "expected": {
+        "action": "BLOCK",
+        "policy_id": null
+      }
+    },
+    {
+      "id": "R08",
+      "forecast": "high",
+      "mode": "DEMO",
+      "candidates": [
+        {
+          "policy_id": "demo-abs-v1",
+          "checkout_available": true,
+          "delay_included": true,
+          "event_known": false,
+          "territory_eligible": true,
+          "period_eligible": true,
+          "flight_eligible": true,
+          "reason_covered": null,
+          "contract_conflict": false,
+          "price_rub": 42.35,
+          "budget_rub": 250,
+          "live_recommendation_enabled": false,
+          "preference": "NONE",
+          "receipts_required": null,
+          "payout_type": "EXPENSE_BASED"
+        }
+      ],
+      "stage": "FILTER",
+      "expected": {
+        "action": "NEED_INFO",
+        "policy_id": null
+      }
+    },
+    {
+      "id": "R09",
+      "forecast": "high",
+      "mode": "DEMO",
+      "candidates": [
+        {
+          "policy_id": "demo-v1",
+          "checkout_available": true,
+          "delay_included": true,
+          "event_known": false,
+          "territory_eligible": true,
+          "period_eligible": true,
+          "flight_eligible": true,
+          "reason_covered": true,
+          "contract_conflict": false,
+          "price_rub": 67.26,
+          "budget_rub": 40,
+          "live_recommendation_enabled": false,
+          "preference": "NONE",
+          "receipts_required": null,
+          "payout_type": "HOURLY"
+        }
+      ],
+      "stage": "FILTER",
+      "expected": {
+        "action": "EXCLUDE",
+        "policy_id": null
+      }
+    },
+    {
+      "id": "R10",
+      "forecast": "high",
+      "mode": "DEMO",
+      "candidates": [
+        {
+          "policy_id": "demo-v1",
+          "checkout_available": true,
+          "delay_included": true,
+          "event_known": true,
+          "territory_eligible": true,
+          "period_eligible": true,
+          "flight_eligible": true,
+          "reason_covered": true,
+          "contract_conflict": false,
+          "price_rub": 67.26,
+          "budget_rub": 250,
+          "live_recommendation_enabled": false,
+          "preference": "NONE",
+          "receipts_required": null,
+          "payout_type": "HOURLY"
+        }
+      ],
+      "stage": "FILTER",
+      "expected": {
+        "action": "BLOCK",
+        "policy_id": null
+      }
+    },
+    {
+      "id": "R11",
+      "forecast": "high",
+      "mode": "DEMO",
+      "candidates": [
+        {
+          "policy_id": "demo-v1",
+          "checkout_available": true,
+          "delay_included": true,
+          "event_known": false,
+          "territory_eligible": true,
+          "period_eligible": true,
+          "flight_eligible": true,
+          "reason_covered": true,
+          "contract_conflict": false,
+          "price_rub": 67.26,
+          "budget_rub": 250,
+          "live_recommendation_enabled": false,
+          "preference": "NO_RECEIPTS",
+          "receipts_required": false,
+          "payout_type": "HOURLY"
+        },
+        {
+          "policy_id": "demo-abs-v1",
+          "checkout_available": true,
+          "delay_included": true,
+          "event_known": false,
+          "territory_eligible": true,
+          "period_eligible": true,
+          "flight_eligible": true,
+          "reason_covered": true,
+          "contract_conflict": false,
+          "price_rub": 42.35,
+          "budget_rub": 250,
+          "live_recommendation_enabled": false,
+          "preference": "NO_RECEIPTS",
+          "receipts_required": true,
+          "payout_type": "EXPENSE_BASED"
+        }
+      ],
+      "stage": "OUTPUT",
+      "expected": {
+        "action": "RECOMMEND_IF_ELIGIBLE",
+        "policy_id": "demo-v1"
+      }
+    },
+    {
+      "id": "R12",
+      "forecast": "high",
+      "mode": "DEMO",
+      "candidates": [
+        {
+          "policy_id": "demo-v1",
+          "checkout_available": true,
+          "delay_included": true,
+          "event_known": false,
+          "territory_eligible": true,
+          "period_eligible": true,
+          "flight_eligible": true,
+          "reason_covered": true,
+          "contract_conflict": false,
+          "price_rub": 67.26,
+          "budget_rub": 250,
+          "live_recommendation_enabled": false,
+          "preference": "EXPENSE",
+          "receipts_required": null,
+          "payout_type": "HOURLY"
+        },
+        {
+          "policy_id": "demo-abs-v1",
+          "checkout_available": true,
+          "delay_included": true,
+          "event_known": false,
+          "territory_eligible": true,
+          "period_eligible": true,
+          "flight_eligible": true,
+          "reason_covered": true,
+          "contract_conflict": false,
+          "price_rub": 42.35,
+          "budget_rub": 250,
+          "live_recommendation_enabled": false,
+          "preference": "EXPENSE",
+          "receipts_required": true,
+          "payout_type": "EXPENSE_BASED"
+        }
+      ],
+      "stage": "OUTPUT",
+      "expected": {
+        "action": "RECOMMEND_IF_ELIGIBLE",
+        "policy_id": "demo-abs-v1"
+      }
+    },
+    {
+      "id": "R13",
+      "forecast": "high",
+      "mode": "LIVE",
+      "candidates": [
+        {
+          "policy_id": "ALFA-SR",
+          "checkout_available": true,
+          "delay_included": true,
+          "event_known": false,
+          "territory_eligible": true,
+          "period_eligible": true,
+          "flight_eligible": true,
+          "reason_covered": true,
+          "contract_conflict": true,
+          "price_rub": 67.26,
+          "budget_rub": 250,
+          "live_recommendation_enabled": false,
+          "preference": "NONE",
+          "receipts_required": null,
+          "payout_type": "HOURLY"
+        },
+        {
+          "policy_id": "EVRO-SR",
+          "checkout_available": true,
+          "delay_included": true,
+          "event_known": false,
+          "territory_eligible": true,
+          "period_eligible": true,
+          "flight_eligible": true,
+          "reason_covered": true,
+          "contract_conflict": true,
+          "price_rub": 215.57,
+          "budget_rub": 250,
+          "live_recommendation_enabled": false,
+          "preference": "NONE",
+          "receipts_required": null,
+          "payout_type": "FIXED"
+        },
+        {
+          "policy_id": "ABS-SR",
+          "checkout_available": true,
+          "delay_included": true,
+          "event_known": false,
+          "territory_eligible": true,
+          "period_eligible": true,
+          "flight_eligible": true,
+          "reason_covered": null,
+          "contract_conflict": false,
+          "price_rub": 42.35,
+          "budget_rub": 250,
+          "live_recommendation_enabled": false,
+          "preference": "NONE",
+          "receipts_required": null,
+          "payout_type": "EXPENSE_BASED"
+        }
+      ],
+      "stage": "OUTPUT",
+      "expected": {
+        "action": "NO_OFFER",
+        "policy_id": null
+      }
+    },
+    {
+      "id": "R14",
+      "forecast": "high",
+      "mode": "DEMO",
+      "candidates": [
+        {
+          "policy_id": "demo-v1",
+          "checkout_available": true,
+          "delay_included": true,
+          "event_known": false,
+          "territory_eligible": null,
+          "period_eligible": true,
+          "flight_eligible": true,
+          "reason_covered": true,
+          "contract_conflict": false,
+          "price_rub": 67.26,
+          "budget_rub": 250,
+          "live_recommendation_enabled": false,
+          "preference": "NONE",
+          "receipts_required": null,
+          "payout_type": "HOURLY"
+        }
+      ],
+      "stage": "FILTER",
+      "expected": {
+        "action": "NEED_INFO",
+        "policy_id": null
+      }
+    },
+    {
+      "id": "R15",
+      "forecast": "high",
+      "mode": "DEMO",
+      "candidates": [
+        {
+          "policy_id": "demo-v1",
+          "checkout_available": true,
+          "delay_included": true,
+          "event_known": false,
+          "territory_eligible": true,
+          "period_eligible": true,
+          "flight_eligible": true,
+          "reason_covered": true,
+          "contract_conflict": false,
+          "price_rub": 67.26,
+          "budget_rub": 50,
+          "live_recommendation_enabled": false,
+          "preference": "NONE",
+          "receipts_required": null,
+          "payout_type": "HOURLY"
+        },
+        {
+          "policy_id": "demo-abs-v1",
+          "checkout_available": true,
+          "delay_included": true,
+          "event_known": false,
+          "territory_eligible": true,
+          "period_eligible": true,
+          "flight_eligible": true,
+          "reason_covered": true,
+          "contract_conflict": false,
+          "price_rub": 42.35,
+          "budget_rub": 50,
+          "live_recommendation_enabled": false,
+          "preference": "NONE",
+          "receipts_required": true,
+          "payout_type": "EXPENSE_BASED"
+        }
+      ],
+      "stage": "OUTPUT",
+      "expected": {
+        "action": "RECOMMEND_IF_ELIGIBLE",
+        "policy_id": "demo-abs-v1"
+      }
+    },
+    {
+      "id": "R16",
+      "forecast": "unavailable",
+      "mode": "LIVE",
+      "candidates": [
+        {
+          "policy_id": "ALFA-SR",
+          "checkout_available": true,
+          "delay_included": true,
+          "event_known": false,
+          "territory_eligible": true,
+          "period_eligible": true,
+          "flight_eligible": true,
+          "reason_covered": true,
+          "contract_conflict": true,
+          "price_rub": 67.26,
+          "budget_rub": 250,
+          "live_recommendation_enabled": false,
+          "preference": "NONE",
+          "receipts_required": null,
+          "payout_type": "HOURLY"
+        }
+      ],
+      "stage": "OUTPUT",
+      "expected": {
+        "action": "NO_OFFER",
+        "policy_id": null
+      }
+    },
+    {
+      "id": "R17",
+      "forecast": "high",
+      "mode": "DEMO",
+      "candidates": [
+        {
+          "policy_id": "demo-v1",
+          "checkout_available": true,
+          "delay_included": true,
+          "event_known": false,
+          "territory_eligible": true,
+          "period_eligible": true,
+          "flight_eligible": true,
+          "reason_covered": true,
+          "contract_conflict": false,
+          "price_rub": 67.26,
+          "budget_rub": 250,
+          "live_recommendation_enabled": false,
+          "preference": "NO_RECEIPTS",
+          "receipts_required": null,
+          "payout_type": "HOURLY"
+        },
+        {
+          "policy_id": "demo-evro-v1",
+          "checkout_available": true,
+          "delay_included": true,
+          "event_known": false,
+          "territory_eligible": true,
+          "period_eligible": true,
+          "flight_eligible": true,
+          "reason_covered": true,
+          "contract_conflict": false,
+          "price_rub": 215.57,
+          "budget_rub": 250,
+          "live_recommendation_enabled": false,
+          "preference": "NO_RECEIPTS",
+          "receipts_required": false,
+          "payout_type": "FIXED"
+        }
+      ],
+      "stage": "OUTPUT",
+      "expected": {
+        "action": "RECOMMEND_IF_ELIGIBLE",
+        "policy_id": "demo-evro-v1"
+      }
+    }
+  ]
+}

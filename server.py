@@ -8,6 +8,9 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from claims import load_models, service as claim_service
+from static_rules import is_public_path
+
 
 ROOT = Path(__file__).resolve().parent
 DATABASE = ROOT / "data" / "policies.sqlite3"
@@ -61,11 +64,29 @@ KNOWLEDGE_BY_TOPIC = {item[0]: item for item in KNOWLEDGE_BASE}
 app = FastAPI(title="Страховка в один клик")
 
 
+class SiteFiles(StaticFiles):
+    """Статика сайта без базы данных, кода и служебных папок."""
+
+    async def get_response(self, path, scope):
+        if not is_public_path(path):
+            raise HTTPException(status_code=404)
+        return await super().get_response(path, scope)
+
+
 class PolicyRequest(BaseModel):
     flight_id: str = Field(min_length=1, max_length=80)
     departure_date: str = Field(min_length=10, max_length=10)
     policy_version: str = Field(default=POLICY_VERSION, min_length=1, max_length=40)
     consent: bool
+
+
+class ClaimRequest(BaseModel):
+    policy_id: str = Field(min_length=1, max_length=80)
+    policy_version: str = Field(default=POLICY_VERSION, min_length=1, max_length=40)
+    event_date: str = Field(min_length=10, max_length=10)
+    description: str = Field(min_length=1, max_length=2000)
+    delay_minutes: int | None = Field(default=None, ge=0, le=20000)
+    carrier_confirmation: bool = False
 
 
 class AssistantTurn(BaseModel):
@@ -98,6 +119,7 @@ def initialize_database():
                 UNIQUE (flight_id, departure_date, policy_version)
             )"""
         )
+        claim_service.initialize(connection)
         connection.execute(
             """CREATE TABLE IF NOT EXISTS policy_knowledge (
                 topic TEXT PRIMARY KEY,
@@ -115,6 +137,11 @@ def initialize_database():
 @app.on_event("startup")
 def startup():
     initialize_database()
+
+
+@app.get("/api/status")
+def status():
+    return {"server": True, "policy_version": POLICY_VERSION, "claims": True}
 
 
 @app.get("/api/forecast")
@@ -200,6 +227,20 @@ def create_policy(request: PolicyRequest):
     return {**dict(policy), "created": created}
 
 
+@app.get("/api/policies")
+def list_policies(ids: str = ""):
+    wanted = [item.strip() for item in ids.split(",") if item.strip()][:50]
+    if not wanted:
+        return []
+    marks = ",".join("?" for _ in wanted)
+    with connect_database() as connection:
+        rows = connection.execute(
+            f"SELECT * FROM policies WHERE policy_id IN ({marks}) ORDER BY created_at DESC",
+            wanted,
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
 @app.get("/api/policies/{policy_id}")
 def get_policy(policy_id: str):
     with connect_database() as connection:
@@ -214,9 +255,40 @@ def get_policy(policy_id: str):
     return dict(policy)
 
 
+@app.post("/api/claims")
+def create_claim(request: ClaimRequest):
+    if request.policy_version not in load_models():
+        raise HTTPException(status_code=422, detail="Для этой версии условий расчёт недоступен.")
+    try:
+        datetime.strptime(request.event_date, "%Y-%m-%d")
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail="Укажите дату в формате ГГГГ-ММ-ДД.") from error
+
+    with connect_database() as connection:
+        return claim_service.submit_claim(
+            connection, request.policy_id, request.policy_version, request.event_date,
+            request.description, request.delay_minutes, request.carrier_confirmation,
+        )
+
+
+@app.get("/api/claims")
+def list_claims(policy_id: str):
+    with connect_database() as connection:
+        return claim_service.list_claims(connection, policy_id)
+
+
+@app.get("/api/claims/{claim_id}")
+def get_claim(claim_id: str):
+    with connect_database() as connection:
+        claim = claim_service.load_claim(connection, claim_id)
+    if not claim:
+        raise HTTPException(status_code=404, detail="Обращение не найдено.")
+    return claim
+
+
 @app.get("/")
 def index():
     return FileResponse(ROOT / "index.html")
 
 
-app.mount("/", StaticFiles(directory=ROOT), name="assets")
+app.mount("/", SiteFiles(directory=ROOT), name="assets")

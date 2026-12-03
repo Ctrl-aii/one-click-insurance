@@ -1,26 +1,6 @@
 const policyList = document.querySelector('#policy-list');
 const emptyState = document.querySelector('#policies-empty');
 
-function readPolicies() {
-  try {
-    const records = JSON.parse(localStorage.getItem('demo-issued-policies') || '[]');
-    if (Array.isArray(records) && records.length) return records;
-  } catch {
-    try {
-      const records = JSON.parse(sessionStorage.getItem('demo-issued-policies') || '[]');
-      return Array.isArray(records) ? records : [];
-    } catch {
-      return [];
-    }
-  }
-  try {
-    const records = JSON.parse(sessionStorage.getItem('demo-issued-policies') || '[]');
-    return Array.isArray(records) ? records : [];
-  } catch {
-    return [];
-  }
-}
-
 function dateLabel(value) {
   if (!value) return 'Не указана';
   const date = /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T12:00:00`) : new Date(value);
@@ -83,10 +63,46 @@ function createPolicyCard(policy) {
   return card;
 }
 
-const policies = readPolicies().sort((first, second) => new Date(second.issued_at || second.created_at || 0) - new Date(first.issued_at || first.created_at || 0));
+const CLAIM_LABELS = {
+  APPROVE_CONDITIONAL: 'предварительно положена выплата',
+  DENY: 'выплата не положена',
+  NEED_INFO: 'нужно больше данных',
+  MANUAL_REVIEW: 'нужна проверка специалистом'
+};
+const CURRENCY = { RUB: '₽', EUR: '€', USD: '$' };
 
-if (policies.length) {
-  for (const policy of policies) policyList.append(createPolicyCard(policy));
-} else {
-  emptyState.hidden = false;
+function claimLine(claim) {
+  const result = claim.result;
+  const amount = result.decision === 'APPROVE_CONDITIONAL' && result.amount != null ? ` · ${result.amount} ${CURRENCY[result.currency] || result.currency}` : '';
+  const item = document.createElement('li');
+  item.textContent = `${dateLabel(claim.event_date)}: ${CLAIM_LABELS[result.decision] || result.decision}${amount}`;
+  return item;
 }
+
+function claimsBlock(claims) {
+  const block = document.createElement('div');
+  block.className = 'policy-claims';
+  const title = document.createElement('p');
+  title.className = 'policy-claims-title';
+  title.textContent = claims.length ? 'Обращения по полису' : 'Обращений по этому полису пока нет';
+  block.append(title);
+  if (claims.length) {
+    const list = document.createElement('ul');
+    claims.forEach(claim => list.append(claimLine(claim)));
+    block.append(list);
+  }
+  return block;
+}
+
+(async () => {
+  const policies = await Api.policies();
+  if (!policies.length) {
+    emptyState.hidden = false;
+    return;
+  }
+  for (const policy of policies) {
+    const card = createPolicyCard(policy);
+    policyList.append(card);
+    Api.claimsFor(policy.policy_id).then(claims => card.append(claimsBlock(claims)));
+  }
+})();

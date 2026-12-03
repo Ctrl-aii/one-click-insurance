@@ -30,9 +30,21 @@
           <label class="claim-field" for="claim-date">Дата события
             <input id="claim-date" class="claim-date" type="date" required>
           </label>
+          <fieldset class="claim-delay">
+            <legend>Задержка вылета</legend>
+            <label class="claim-field" for="claim-delay-hours">Часов
+              <input id="claim-delay-hours" class="claim-date" type="number" min="0" max="48" step="1" value="0" required>
+            </label>
+            <label class="claim-field" for="claim-delay-minutes">Минут
+              <input id="claim-delay-minutes" class="claim-date" type="number" min="0" max="59" step="1" value="0" required>
+            </label>
+          </fieldset>
+          <label class="claim-check" for="claim-carrier"><input id="claim-carrier" type="checkbox"> Перевозчик подтвердил задержку (справка или уведомление)</label>
           <button id="claim-submit" class="primary-button" type="submit">Отправить обращение</button>
           <p id="claim-message" class="claim-message" role="status" aria-live="polite"></p>
         </form>
+        <section id="claim-result" class="claim-result" aria-live="polite" hidden></section>
+        <section id="claim-history" class="claim-history" hidden></section>
       </section>
     </main>
 
@@ -49,6 +61,8 @@
         </div>
       </section>
     </div>
+    <script src="api.js" defer></script>
+    <script src="claims/engine.js" defer></script>
     <script src="claim.js" defer></script>
   </body>
 </html>

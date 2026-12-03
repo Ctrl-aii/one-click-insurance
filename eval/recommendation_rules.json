@@ -1,0 +1,327 @@
+{
+  "source": "docs/policy-calc-workbook.xlsx, лист «Рекомендации»",
+  "status": "PROPOSED",
+  "rules": [
+    {
+      "order": 1,
+      "stage": "FILTER",
+      "mode": "ANY",
+      "predicates": [
+        [
+          "checkout_available",
+          "NE",
+          true
+        ],
+        [
+          "delay_included",
+          "NE",
+          true
+        ]
+      ],
+      "action": "EXCLUDE",
+      "combine": "ANY",
+      "logic": "Нет доступного предложения или включённого риска.",
+      "source": "S01; S06; S09"
+    },
+    {
+      "order": 2,
+      "stage": "FILTER",
+      "mode": "ANY",
+      "predicates": [
+        [
+          "event_known",
+          "EQ",
+          true
+        ]
+      ],
+      "action": "BLOCK",
+      "combine": "ALL",
+      "logic": "Не рекомендовать для уже известного события.",
+      "source": "S04 5.3; S07 10.1.2"
+    },
+    {
+      "order": 3,
+      "stage": "FILTER",
+      "mode": "ANY",
+      "predicates": [
+        [
+          "territory_eligible",
+          "EQ",
+          false
+        ],
+        [
+          "period_eligible",
+          "EQ",
+          false
+        ],
+        [
+          "flight_eligible",
+          "EQ",
+          false
+        ],
+        [
+          "reason_covered",
+          "EQ",
+          false
+        ]
+      ],
+      "action": "EXCLUDE",
+      "combine": "ANY",
+      "logic": "Явное несоответствие условиям.",
+      "source": "S04 4.1.5.10;8.25.2; S07 37–38; S10 5.13;10.1.3.1"
+    },
+    {
+      "order": 4,
+      "stage": "FILTER",
+      "mode": "ANY",
+      "predicates": [
+        [
+          "contract_conflict",
+          "EQ",
+          true
+        ]
+      ],
+      "action": "BLOCK",
+      "combine": "ALL",
+      "logic": "Редакция, валюта или условия конфликтуют.",
+      "source": "S02; S04; S05; S06"
+    },
+    {
+      "order": 5,
+      "stage": "FILTER",
+      "mode": "ANY",
+      "predicates": [
+        [
+          "territory_eligible",
+          "IS_NULL",
+          null
+        ],
+        [
+          "period_eligible",
+          "IS_NULL",
+          null
+        ],
+        [
+          "flight_eligible",
+          "IS_NULL",
+          null
+        ],
+        [
+          "event_known",
+          "IS_NULL",
+          null
+        ],
+        [
+          "contract_conflict",
+          "IS_NULL",
+          null
+        ]
+      ],
+      "action": "NEED_INFO",
+      "combine": "ANY",
+      "logic": "Неизвестная применимость; исключить из текущего выбора.",
+      "source": "PROPOSED"
+    },
+    {
+      "order": 6,
+      "stage": "FILTER",
+      "mode": "ANY",
+      "predicates": [
+        [
+          "reason_covered",
+          "IS_NULL",
+          null
+        ]
+      ],
+      "action": "NEED_INFO",
+      "combine": "ALL",
+      "logic": "Не подтверждено покрытие выбранного риска; не обещать выплату.",
+      "source": "PROPOSED"
+    },
+    {
+      "order": 7,
+      "stage": "FILTER",
+      "mode": "ANY",
+      "predicates": [
+        [
+          "price_rub",
+          "IS_NULL",
+          null
+        ],
+        [
+          "budget_rub",
+          "IS_NULL",
+          null
+        ]
+      ],
+      "action": "NEED_INFO",
+      "combine": "ANY",
+      "logic": "Нельзя проверить доступность по бюджету.",
+      "source": "PROPOSED"
+    },
+    {
+      "order": 8,
+      "stage": "FILTER",
+      "mode": "ANY",
+      "predicates": [
+        [
+          "price_rub",
+          "GT_FIELD",
+          "budget_rub"
+        ]
+      ],
+      "action": "EXCLUDE",
+      "combine": "ALL",
+      "logic": "Цена превышает бюджет.",
+      "source": "PROPOSED"
+    },
+    {
+      "order": 9,
+      "stage": "FILTER",
+      "mode": "LIVE",
+      "predicates": [
+        [
+          "live_recommendation_enabled",
+          "NE",
+          true
+        ]
+      ],
+      "action": "BLOCK",
+      "combine": "ALL",
+      "logic": "Нет допуска коммерческого тарифа; учебный режим не заменяет продажу.",
+      "source": "PROPOSED"
+    },
+    {
+      "order": 10,
+      "stage": "RANK",
+      "mode": "ANY",
+      "predicates": [
+        [
+          "preference",
+          "EQ",
+          "NO_RECEIPTS"
+        ],
+        [
+          "receipts_required",
+          "EQ",
+          false
+        ]
+      ],
+      "action": "PREFER_NO_RECEIPTS",
+      "combine": "ALL",
+      "logic": "Выше тарифы с подтверждённым отсутствием чеков; неизвестное не считается false.",
+      "source": "PROPOSED"
+    },
+    {
+      "order": 11,
+      "stage": "RANK",
+      "mode": "ANY",
+      "predicates": [
+        [
+          "preference",
+          "EQ",
+          "EXPENSE"
+        ],
+        [
+          "payout_type",
+          "EQ",
+          "EXPENSE_BASED"
+        ]
+      ],
+      "action": "PREFER_EXPENSE",
+      "combine": "ALL",
+      "logic": "Выше соответствующая потребности модель.",
+      "source": "PROPOSED"
+    },
+    {
+      "order": 12,
+      "stage": "RANK",
+      "mode": "ANY",
+      "predicates": [],
+      "action": "SORT",
+      "combine": "ALL",
+      "logic": "Сначала совпадение предпочтения (1/0), затем price_rub ASC, затем policy_id ASC; не сравнивать лимиты разных валют.",
+      "source": "PROPOSED"
+    },
+    {
+      "order": 13,
+      "stage": "OUTPUT",
+      "mode": "ANY",
+      "predicates": [
+        [
+          "eligible_count",
+          "EQ",
+          0
+        ]
+      ],
+      "action": "NO_OFFER",
+      "combine": "ALL",
+      "logic": "Нет допущенных вариантов; показать причины исключения. При unavailable также сообщить отсутствие прогноза.",
+      "source": "PROPOSED"
+    },
+    {
+      "order": 14,
+      "stage": "OUTPUT",
+      "mode": "ANY",
+      "predicates": [
+        [
+          "forecast",
+          "EQ",
+          "unavailable"
+        ]
+      ],
+      "action": "NO_ASSESSMENT",
+      "combine": "ALL",
+      "logic": "Не оценивать риск, не рекомендовать из-за погоды; показать информацию по прошедшим фильтры полисам без выбора конкретного ID.",
+      "source": "S13"
+    },
+    {
+      "order": 15,
+      "stage": "OUTPUT",
+      "mode": "ANY",
+      "predicates": [
+        [
+          "forecast",
+          "EQ",
+          "low"
+        ]
+      ],
+      "action": "NEUTRAL",
+      "combine": "ALL",
+      "logic": "Нейтрально показать допустимый вариант; отсутствие риска не гарантировано.",
+      "source": "S13"
+    },
+    {
+      "order": 16,
+      "stage": "OUTPUT",
+      "mode": "ANY",
+      "predicates": [
+        [
+          "forecast",
+          "EQ",
+          "medium"
+        ]
+      ],
+      "action": "CHECK_COVER",
+      "combine": "ALL",
+      "logic": "Сообщить о погодном сигнале и предложить ознакомиться с покрытием.",
+      "source": "S13"
+    },
+    {
+      "order": 17,
+      "stage": "OUTPUT",
+      "mode": "ANY",
+      "predicates": [
+        [
+          "forecast",
+          "EQ",
+          "high"
+        ]
+      ],
+      "action": "RECOMMEND_IF_ELIGIBLE",
+      "combine": "ALL",
+      "logic": "Показать первый допущенный вариант; объяснить риск, цену, порог, исключения.",
+      "source": "S13; PROPOSED"
+    }
+  ]
+}

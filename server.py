@@ -8,6 +8,8 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+from claims import load_models, service as claim_service
+
 
 ROOT = Path(__file__).resolve().parent
 DATABASE = ROOT / "data" / "policies.sqlite3"
@@ -68,6 +70,15 @@ class PolicyRequest(BaseModel):
     consent: bool
 
 
+class ClaimRequest(BaseModel):
+    policy_id: str = Field(min_length=1, max_length=80)
+    policy_version: str = Field(default=POLICY_VERSION, min_length=1, max_length=40)
+    event_date: str = Field(min_length=10, max_length=10)
+    description: str = Field(min_length=1, max_length=2000)
+    delay_minutes: int | None = Field(default=None, ge=0, le=20000)
+    carrier_confirmation: bool = False
+
+
 class AssistantTurn(BaseModel):
     role: str = Field(pattern="^(user|assistant)$")
     content: str = Field(min_length=1, max_length=1000)
@@ -98,6 +109,7 @@ def initialize_database():
                 UNIQUE (flight_id, departure_date, policy_version)
             )"""
         )
+        claim_service.initialize(connection)
         connection.execute(
             """CREATE TABLE IF NOT EXISTS policy_knowledge (
                 topic TEXT PRIMARY KEY,
@@ -212,6 +224,31 @@ def get_policy(policy_id: str):
         raise HTTPException(status_code=404, detail="Полис не найден.")
 
     return dict(policy)
+
+
+@app.post("/api/claims")
+def create_claim(request: ClaimRequest):
+    if request.policy_version not in load_models():
+        raise HTTPException(status_code=422, detail="Для этой версии условий расчёт недоступен.")
+    try:
+        datetime.strptime(request.event_date, "%Y-%m-%d")
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail="Укажите дату в формате ГГГГ-ММ-ДД.") from error
+
+    with connect_database() as connection:
+        return claim_service.submit_claim(
+            connection, request.policy_id, request.policy_version, request.event_date,
+            request.description, request.delay_minutes, request.carrier_confirmation,
+        )
+
+
+@app.get("/api/claims/{claim_id}")
+def get_claim(claim_id: str):
+    with connect_database() as connection:
+        claim = claim_service.load_claim(connection, claim_id)
+    if not claim:
+        raise HTTPException(status_code=404, detail="Обращение не найдено.")
+    return claim
 
 
 @app.get("/")

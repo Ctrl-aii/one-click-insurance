@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#ffffff">
+    <title>Мои полисы · Страховка в один клик</title>
+    <link rel="stylesheet" href="styles.css?v=nav-v2">
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="index.html" aria-label="Страховка в один клик — главная">
+        <span class="brand-mark" aria-hidden="true"><span>✓</span></span>
+        <span class="brand-name">Страховка в один клик</span>
+      </a>
+      <div class="topbar-actions"><nav class="header-nav" aria-label="Разделы сайта"><a class="header-nav-link" href="claim.html">Обращение</a><a class="header-nav-link header-nav-link-primary" href="policies.html" aria-current="page">Мои полисы</a></nav><a class="header-nav-link header-nav-link-back" href="index.html"><span aria-hidden="true">←</span> К билетам</a></div>
+    </header>
+
+    <main class="policies-page" aria-labelledby="policies-title">
+      <section class="policies-intro">
+        <p class="eyebrow">Ваши поездки и страховая защита</p>
+        <h1 id="policies-title">Мои полисы</h1>
+        <p>Здесь собраны оформленные учебные полисы и информация о поездках.</p>
+      </section>
+      <section id="policy-list" class="policy-list" aria-label="Оформленные полисы"></section>
+      <section id="policies-empty" class="policies-empty" hidden>
+        <span class="policies-empty-icon" aria-hidden="true">✓</span>
+        <h2>Пока нет оформленных полисов</h2>
+        <p>После оформления полиса он появится здесь вместе с данными рейса и прогноза.</p>
+        <a class="link-button" href="index.html">Найти билет</a>
+      </section>
+    </main>
+
+    <footer class="footer"><span>Учебный прототип · данные хранятся в этом браузере</span><span>Кейс № 3 · Сбер</span></footer>
+    <script src="policies.js" defer></script>
+  </body>
+</html>

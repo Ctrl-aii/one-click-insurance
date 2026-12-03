@@ -15,20 +15,48 @@ POLICY_VERSION = "demo-v1"
 FORECASTS = {
     "low": {
         "risk_label": "Низкий риск задержки",
-        "signal": "Учебный сигнал: заметных факторов задержки нет",
-        "recommendation": "По учебному прогнозу риск задержки низкий. Можно продолжить оформление поездки и посмотреть условия учебного полиса."
+        "signal": "Учебный погодный сигнал: существенных факторов для аэропорта Кольцово не выявлено",
+        "recommendation": "По учебному прогнозу погодных причин для задержки не видно. Это не гарантия вылета по расписанию. Если хотите, перед оформлением билета можно посмотреть условия демополиса."
     },
     "medium": {
         "risk_label": "Есть риск задержки",
-        "signal": "Учебный сигнал: возможны ограничения в аэропорту вылета",
-        "recommendation": "Учебный прогноз отмечает возможные ограничения в аэропорту. Перед решением посмотрите условия полиса и уточните, какие события он покрывает."
+        "signal": "Учебный погодный сигнал: порывы ветра в районе аэропорта Кольцово могут вызвать ограничения",
+        "recommendation": "Порывистый ветер может повлиять на работу аэропорта и расписание рейса. Это предупреждение, а не подтверждение задержки. До покупки билета проверьте, какие задержки и расходы покрывает демополис."
     },
     "high": {
         "risk_label": "Высокий риск задержки",
-        "signal": "Учебный сигнал: неблагоприятные условия могут повлиять на рейс",
-        "recommendation": "Учебный прогноз показывает высокий риск задержки. Проверьте условия полиса до покупки билета: выплата зависит от правил и подтверждённых расходов."
+        "signal": "Учебный погодный сигнал: сильный боковой ветер и низкая видимость могут ограничить работу аэропорта Кольцово",
+        "recommendation": "Сочетание сильного бокового ветра и низкой видимости может привести к ограничениям и задержке рейса. Точный исход неизвестен. Сравните это событие с условиями демополиса до покупки."
+    },
+    "unavailable": {
+        "risk_label": "Нет данных о погоде",
+        "signal": "Учебный источник не вернул погодные данные для аэропорта Кольцово",
+        "recommendation": "Сейчас нельзя оценить погодный риск. Отсутствие данных не означает, что риск низкий. Попробуйте проверить прогноз позже; условия демополиса можно посмотреть отдельно."
     }
 }
+KNOWLEDGE_BASE = [
+    ("product", "Что это за помощник?", "Я отвечаю по учебным условиям демополиса версии demo-v1. Это прототип, а не консультация страховщика."),
+    ("coverage", "Что покрывает демополис?", "В прототипе рассматривается задержка авиарейса. Точный порог задержки и полный перечень покрываемых событий пока не согласованы, поэтому подтвердить покрытие конкретного случая я не могу."),
+    ("payout", "Как рассчитывается выплата?", "Выплата зависит от условий полиса и подтверждённых расходов. Лимит и формула пока не предоставлены. В демо сумму нельзя достоверно назвать."),
+    ("price", "Сколько стоит полис?", "Цена учебного полиса пока не задана."),
+    ("documents", "Какие документы нужны для обращения?", "Список документов для обращения пока не согласован. Я не буду придумывать требования."),
+    ("exclusions", "Какие есть исключения?", "Перечень исключений пока не предоставлен. Чтобы ответить точно, нужны утверждённые условия полиса."),
+    ("weather", "Как прогноз связан со страховкой?", "Учебный прогноз показывает возможный риск задержки, но сам по себе не подтверждает страховой случай и не гарантирует выплату."),
+    ("no_weather", "Что делать, если нет погодных данных?", "Если данных о погоде нет, оценить риск нельзя. Это не означает низкий риск. Попробуйте проверить прогноз позже; условия полиса можно посмотреть отдельно."),
+    ("claim", "Как подать обращение?", "После оформления учебного полиса откройте раздел «Мои обращения» и опишите событие. Проверка события и расчёт выплаты пока подключаются отдельно."),
+]
+TOPIC_KEYWORDS = {
+    "no_weather": ("нет данных", "отсутствуют данные", "прогноз недоступ", "не загрузил"),
+    "exclusions": ("исключен", "не покрыва", "не выплат", "отказ"),
+    "coverage": ("покрыва", "страхует", "застрахован", "что входит"),
+    "payout": ("выплат", "компенсац", "сумм", "сколько получ", "лимит"),
+    "price": ("цен", "стоим", "сколько стоит", "преми"),
+    "documents": ("документ", "справк", "чек", "подтвердить"),
+    "weather": ("прогноз", "погод", "ветер", "задержк", "риск"),
+    "claim": ("обращен", "заявлен", "подать", "произошло событие"),
+    "product": ("помощник", "что это", "демополис", "условия"),
+}
+KNOWLEDGE_BY_TOPIC = {item[0]: item for item in KNOWLEDGE_BASE}
 
 app = FastAPI(title="Страховка в один клик")
 
@@ -38,6 +66,17 @@ class PolicyRequest(BaseModel):
     departure_date: str = Field(min_length=10, max_length=10)
     policy_version: str = Field(default=POLICY_VERSION, min_length=1, max_length=40)
     consent: bool
+
+
+class AssistantTurn(BaseModel):
+    role: str = Field(pattern="^(user|assistant)$")
+    content: str = Field(min_length=1, max_length=1000)
+    topic: str | None = Field(default=None, max_length=40)
+
+
+class AssistantRequest(BaseModel):
+    question: str = Field(min_length=1, max_length=1000)
+    history: list[AssistantTurn] = Field(default_factory=list, max_length=12)
 
 
 def connect_database():
@@ -59,6 +98,18 @@ def initialize_database():
                 UNIQUE (flight_id, departure_date, policy_version)
             )"""
         )
+        connection.execute(
+            """CREATE TABLE IF NOT EXISTS policy_knowledge (
+                topic TEXT PRIMARY KEY,
+                question TEXT NOT NULL,
+                answer TEXT NOT NULL,
+                version TEXT NOT NULL
+            )"""
+        )
+        connection.executemany(
+            "INSERT INTO policy_knowledge (topic, question, answer, version) VALUES (?, ?, ?, ?) ON CONFLICT(topic) DO UPDATE SET question = excluded.question, answer = excluded.answer, version = excluded.version",
+            [(topic, question, answer, POLICY_VERSION) for topic, question, answer in KNOWLEDGE_BASE]
+        )
 
 
 @app.on_event("startup")
@@ -67,7 +118,7 @@ def startup():
 
 
 @app.get("/api/forecast")
-def forecast(flight_id: str, departure_date: str, origin: str = "Екатеринбург", destination: str = "Москва", scenario: str = "low"):
+def forecast(flight_id: str, departure_date: str, origin: str = "Екатеринбург", destination: str = "Сочи", scenario: str = "low"):
     if scenario not in FORECASTS:
         raise HTTPException(status_code=422, detail="Неизвестный учебный сценарий прогноза.")
     try:
@@ -84,6 +135,36 @@ def forecast(flight_id: str, departure_date: str, origin: str = "Екатери�
         "forecasted_at": datetime.now(timezone.utc).isoformat(),
         "scenario": scenario,
         **FORECASTS[scenario]
+    }
+
+
+def find_knowledge(question: str, history: list[AssistantTurn]):
+    normalized = question.lower().replace("ё", "е")
+    for topic, keywords in TOPIC_KEYWORDS.items():
+        if any(keyword.replace("ё", "е") in normalized for keyword in keywords):
+            return topic
+    for turn in reversed(history):
+        if turn.role == "assistant" and turn.topic in KNOWLEDGE_BY_TOPIC:
+            return turn.topic
+    return "product"
+
+
+@app.post("/api/assistant")
+def answer_insurance_question(request: AssistantRequest):
+    topic = find_knowledge(request.question.strip(), request.history)
+    with connect_database() as connection:
+        entry = connection.execute(
+            "SELECT question, answer, version FROM policy_knowledge WHERE topic = ?",
+            (topic,)
+        ).fetchone()
+
+    if not entry:
+        raise HTTPException(status_code=503, detail="Учебная база условий пока недоступна.")
+
+    return {
+        "answer": entry["answer"],
+        "source": f"Учебная база условий · {entry['version']}",
+        "topic": topic
     }
 
 

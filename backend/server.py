@@ -9,7 +9,8 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent.parent
+STATIC_DIR = ROOT / "frontend"
 DATABASE = ROOT / "data" / "policies.sqlite3"
 POLICY_VERSION = "demo-v1"
 FORECASTS = {
@@ -216,7 +217,7 @@ def get_policy(policy_id: str):
 
 @app.get("/")
 def index():
-    return FileResponse(ROOT / "index.html")
+    return FileResponse(STATIC_DIR / "index.html")
 
 
-app.mount("/", StaticFiles(directory=ROOT), name="assets")
+app.mount("/", StaticFiles(directory=STATIC_DIR), name="assets")

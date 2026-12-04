@@ -1,6 +1,6 @@
-# Страховка в один клик · Бэклог команды
+# Страховка 360 · Бэклог Ctrl+Ai
 
-**Цель MVP** — помочь пассажиру оценить страховку при покупке авиабилета и понять решение по обращению при задержке рейса.
+**Цель MVP** — работающий встраиваемый веб-виджет и универсальный AI API; первый сценарий — покупка авиабилетов в демонстрационном прототипе «Сбер для жизни». Реальная интеграция со Сбером и выплаты не заявляются.
 
 **5 декабря, 16:00** — защита прототипа с демонстрацией работающего сценария. **19 декабря** — представить работающий MVP и результаты проверки на 40 событиях.
 
@@ -12,7 +12,7 @@
 
 | Критерий | Баллы | Где и чем подтвердить |
 |---|---:|---|
-| Целевая аудитория | 10 | Слайд 2. Пассажир выбирает страховку при покупке билета. Из 18 участников общего опроса 8 затруднились назвать условия покрытия; 5 вспомнили предложение при покупке билета или бронировании поездки. |
+| Целевая аудитория | 10 | Слайд 2. Пассажир выбирает страховку при покупке билета. Из 21 анкеты 9 указали непонимание условий срабатывания; 8 столкнулись с предложением при покупке билета или бронировании поездки. |
 | Аналоги, конкуренты и УТП | 10 | Слайды 3–4. По материалам Артёма сравнить реальный путь покупки и пример встроенного помощника. Для каждого отличия приложить источник или экран. |
 | Архитектура и применение ИИ | 10 | Слайды 5 и 7. Показать входные данные, правила расчёта, роль модели и экран ответа. Приложить фактический прогон RAT и явно обозначить учебные данные. |
 | Пользовательское тестирование | 10 | Слайд 6. Дать участникам пройти прототип. Записать число проходов без помощи, ошибки и исправления. Результаты поставить рядом с демо, первичный опрос оставить на слайде 2. |
@@ -26,7 +26,7 @@
 
 **Гипотеза № 1 по RICE.** Как пассажир, я хочу понять на примере своей поездки, при какой задержке действует полис и как рассчитывается выплата, чтобы решить, стоит ли его добавить.
 
-**Критический риск:** ИИ может дать убедительное, но неверное объяснение пограничного случая. Если пассажир получит ошибочное обещание выплаты, удобный интерфейс не решит задачу. Опрос 18 человек показывает потребность в объяснении. Точность метода и пользу карточки проверяем отдельно.
+**Критический риск:** ИИ может дать убедительное, но неверное объяснение пограничного случая. Если пассажир получит ошибочное обещание выплаты, удобный интерфейс не решит задачу. Опрос 21 человека показывает предварительную потребность в объяснении. Точность метода и пользу карточки проверяем отдельно.
 
 | Гипотеза | Минимальная проверка до интеграции | Предлагаемый критерий |
 |---|---|---|
@@ -42,7 +42,7 @@
 
 | Этап | Пример для первой гипотезы по RICE — понимание покрытия |
 |---|---|
-| **1. Formulate · Сформулировать** | 8 из 18 опрошенных затруднились сказать, когда страховка сработает. Гипотеза — пример конкретной задержки поможет пассажиру точнее определить, положена ли выплата. |
+| **1. Formulate · Сформулировать** | 9 из 21 опрошенных указали непонимание условий срабатывания. Гипотеза — пример конкретной задержки поможет пассажиру точнее определить, положена ли выплата. |
 | **2. Design · Спроектировать** | **История:** пассажир хочет понять условия перед покупкой. **Данные:** правила одного выбранного полиса и два сопоставимых примера задержки. **Метод:** сравнить обычное описание и карточку с примером. Заранее сверить правильные ответы с правилами. |
 | **3. Experiment · Провести проверку** | На тесте макета дать участникам оба варианта описания с разными примерами. Чередовать порядок вариантов и распределение примеров. Записать ответ участника и непонятные ему формулировки. Задачи [#6](https://github.com/Ctrl-aii/one-click-insurance/issues/6) и [#19](https://github.com/Ctrl-aii/one-click-insurance/issues/19). |
 | **4. Validate · Оценить результат** | Для каждого варианта посчитать число правильных ответов и число попыток. Сравнить доли. Если карточка помогает, сохранить удачный вариант. Если участники ошибаются, разобрать причины и вернуть исправление в бэклог. При малом числе наблюдений вывод предварительный. |
@@ -55,14 +55,13 @@
 
 ## Канбан
 
-Рабочая доска в Markdown. Одна карточка соответствует одному Issue. При переходе перенесите ссылку между колонками. Если возникла блокировка, в карточке укажите причину и от кого зависит следующий шаг.
+Срез GitHub на 5 декабря: **32 задач, 9 закрыто, 23 открыто (28.1% закрыто)**. Промежуточные стадии открытых задач не подтверждены; не присваиваем их автоматически. Закрытие Issue не заменяет доказательство DoD.
 
-| Бэклог | Готово к работе | В работе | На проверке | Завершено |
+| Бэклог / открыто, стадия уточняется | Готово | В работе | На проверке | Закрыто в GitHub |
 |---|---|---|---|---|
-| [#1](https://github.com/Ctrl-aii/one-click-insurance/issues/1) · [#2](https://github.com/Ctrl-aii/one-click-insurance/issues/2) · [#3](https://github.com/Ctrl-aii/one-click-insurance/issues/3) · [#4](https://github.com/Ctrl-aii/one-click-insurance/issues/4) · [#5](https://github.com/Ctrl-aii/one-click-insurance/issues/5) · [#6](https://github.com/Ctrl-aii/one-click-insurance/issues/6) · [#7](https://github.com/Ctrl-aii/one-click-insurance/issues/7) · [#8](https://github.com/Ctrl-aii/one-click-insurance/issues/8) · [#9](https://github.com/Ctrl-aii/one-click-insurance/issues/9) · [#10](https://github.com/Ctrl-aii/one-click-insurance/issues/10) · [#11](https://github.com/Ctrl-aii/one-click-insurance/issues/11) · [#12](https://github.com/Ctrl-aii/one-click-insurance/issues/12) · [#14](https://github.com/Ctrl-aii/one-click-insurance/issues/14) · [#15](https://github.com/Ctrl-aii/one-click-insurance/issues/15) · [#16](https://github.com/Ctrl-aii/one-click-insurance/issues/16) · [#17](https://github.com/Ctrl-aii/one-click-insurance/issues/17) · [#18](https://github.com/Ctrl-aii/one-click-insurance/issues/18) · [#19](https://github.com/Ctrl-aii/one-click-insurance/issues/19) · [#20](https://github.com/Ctrl-aii/one-click-insurance/issues/20) · [#21](https://github.com/Ctrl-aii/one-click-insurance/issues/21) · [#22](https://github.com/Ctrl-aii/one-click-insurance/issues/22) · [#23](https://github.com/Ctrl-aii/one-click-insurance/issues/23) · [#24](https://github.com/Ctrl-aii/one-click-insurance/issues/24) · [#25](https://github.com/Ctrl-aii/one-click-insurance/issues/25) · [#26](https://github.com/Ctrl-aii/one-click-insurance/issues/26) · [#27](https://github.com/Ctrl-aii/one-click-insurance/issues/27) · [#28](https://github.com/Ctrl-aii/one-click-insurance/issues/28) · [#29](https://github.com/Ctrl-aii/one-click-insurance/issues/29) · [#30](https://github.com/Ctrl-aii/one-click-insurance/issues/30) · [#31](https://github.com/Ctrl-aii/one-click-insurance/issues/31) | — | — | — | [#13](https://github.com/Ctrl-aii/one-click-insurance/issues/13) · [#32](https://github.com/Ctrl-aii/one-click-insurance/issues/32) |
-| Задачи для разбора | Проверен DoR | Исполнитель взял задачу | Результат передан на проверку | Проверен DoD, Issue закрыт |
+| [#4](https://github.com/Ctrl-aii/one-click-insurance/issues/4) · [#5](https://github.com/Ctrl-aii/one-click-insurance/issues/5) · [#8](https://github.com/Ctrl-aii/one-click-insurance/issues/8) · [#9](https://github.com/Ctrl-aii/one-click-insurance/issues/9) · [#10](https://github.com/Ctrl-aii/one-click-insurance/issues/10) · [#11](https://github.com/Ctrl-aii/one-click-insurance/issues/11) · [#12](https://github.com/Ctrl-aii/one-click-insurance/issues/12) · [#14](https://github.com/Ctrl-aii/one-click-insurance/issues/14) · [#16](https://github.com/Ctrl-aii/one-click-insurance/issues/16) · [#17](https://github.com/Ctrl-aii/one-click-insurance/issues/17) · [#18](https://github.com/Ctrl-aii/one-click-insurance/issues/18) · [#19](https://github.com/Ctrl-aii/one-click-insurance/issues/19) · [#21](https://github.com/Ctrl-aii/one-click-insurance/issues/21) · [#22](https://github.com/Ctrl-aii/one-click-insurance/issues/22) · [#23](https://github.com/Ctrl-aii/one-click-insurance/issues/23) · [#24](https://github.com/Ctrl-aii/one-click-insurance/issues/24) · [#25](https://github.com/Ctrl-aii/one-click-insurance/issues/25) · [#26](https://github.com/Ctrl-aii/one-click-insurance/issues/26) · [#27](https://github.com/Ctrl-aii/one-click-insurance/issues/27) · [#28](https://github.com/Ctrl-aii/one-click-insurance/issues/28) · [#29](https://github.com/Ctrl-aii/one-click-insurance/issues/29) · [#30](https://github.com/Ctrl-aii/one-click-insurance/issues/30) · [#31](https://github.com/Ctrl-aii/one-click-insurance/issues/31) | — | — | — | [#1](https://github.com/Ctrl-aii/one-click-insurance/issues/1) · [#2](https://github.com/Ctrl-aii/one-click-insurance/issues/2) · [#3](https://github.com/Ctrl-aii/one-click-insurance/issues/3) · [#6](https://github.com/Ctrl-aii/one-click-insurance/issues/6) · [#7](https://github.com/Ctrl-aii/one-click-insurance/issues/7) · [#13](https://github.com/Ctrl-aii/one-click-insurance/issues/13) · [#15](https://github.com/Ctrl-aii/one-click-insurance/issues/15) · [#20](https://github.com/Ctrl-aii/one-click-insurance/issues/20) · [#32](https://github.com/Ctrl-aii/one-click-insurance/issues/32) |
 
-Начальная раскладка на 2 декабря отражает открытые и закрытые Issues. Промежуточные стадии открытых задач команда уточняет при первом перемещении. Завершённые карточки при инициализации импортированы по статусу GitHub.
+WIP: рекомендуемый лимит — 1 активная задача на исполнителя; блокировки фиксировать в Issue. Доска Markdown, не синхронизируется автоматически. [Live Issues](https://github.com/Ctrl-aii/one-click-insurance/issues).
 
 ## Definition of Ready
 
@@ -103,14 +102,14 @@ RICE = Reach × Impact × Confidence / Effort. Плановая база для 
 
 | Приоритет | Гипотеза | Reach | Impact | Confidence | Effort | RICE | Основание |
 |---|---|---:|---:|---:|---:|---:|---|
-| 1 | Объяснить покрытие на примере | 100 | 2 | 80% | 2 | 80 | 8 из 18 участников опроса не поняли, когда действует страховка, 6 — что получат. Группы могут пересекаться. |
-| 2 | Объяснить риск именно для этого рейса | 100 | 2 | 60% | 2 | 60 | 6 из 18 назвали субъективную вероятность события главным фактором выбора. Пользу подсказки предстоит проверить. |
+| 1 | Объяснить покрытие на примере | 100 | 2 | 80% | 2 | 80 | 9 из 21 указали непонимание условий срабатывания, 7 — результата страхования. Группы могут пересекаться. |
+| 2 | Объяснить риск именно для этого рейса | 100 | 2 | 60% | 2 | 60 | 8 из 21 указали трудность оценки необходимости страховки. Пользу подсказки предстоит проверить. |
 | 3 | Показать выбор с полисом и без него | 100 | 1 | 50% | 1 | 50 | Обе ветки нужны для сценария. Удобство кнопок опрос не измерял. |
 | 4 | Объяснить решение по обращению | 20 | 2 | 50% | 2 | 10 | В открытых ответах спрашивали о получении выплаты. Доля доходящих до обращения принята условно. |
 
 К 5 декабря в первую очередь проверяем понимание условий и причины рекомендации. Обе ветки выбора и пример обращения нужны для сквозного показа. После теста обновляем охват, уверенность и трудозатраты и пересчитываем рейтинг.
 
-[Опрос «Страховка в обычной жизни», 18 ответов](https://docs.google.com/forms/d/1iN5piGXH9ljnR3H5l9i24ZIVuLA_fN5h8XkfnKEasuE/edit#responses)
+[Опрос «Страховка в обычной жизни», 21 анкета по выгрузке](https://docs.google.com/forms/d/1iN5piGXH9ljnR3H5l9i24ZIVuLA_fN5h8XkfnKEasuE/edit#responses)
 
 ## Задачи команды
 
@@ -123,8 +122,8 @@ RICE = Reach × Impact × Confidence / Effort. Плановая база для 
 | 01 | [Описать демопоездку](https://github.com/Ctrl-aii/one-click-insurance/issues/1) | 1 декабря 2026 | Диана |
 | 02 | [Разобрать условия полиса](https://github.com/Ctrl-aii/one-click-insurance/issues/2) | 2 декабря 2026 | Ксюша |
 | 03 | [Нарисовать черновой путь пользователя](https://github.com/Ctrl-aii/one-click-insurance/issues/3) | 2 декабря 2026 | Лера и Ульяна |
-| 04 | [Реализовать оформление в один клик](https://github.com/Ctrl-aii/one-click-insurance/issues/4) | 10 декабря 2026 | Разработчик оформления |
-| 05 | [Реализовать обращение и расчёт возмещения](https://github.com/Ctrl-aii/one-click-insurance/issues/5) | 11 декабря 2026 | Разработчик выплат |
+| 04 | [Реализовать оформление в один клик](https://github.com/Ctrl-aii/one-click-insurance/issues/4) | 10 декабря 2026 | Степан |
+| 05 | [Реализовать обращение и расчёт возмещения](https://github.com/Ctrl-aii/one-click-insurance/issues/5) | 11 декабря 2026 | Тимур |
 | 06 | [Проверить интерактивный макет](https://github.com/Ctrl-aii/one-click-insurance/issues/6) | 4 декабря 2026, после обеда | Артём |
 | 07 | [Исправить критичные замечания и провести репетицию](https://github.com/Ctrl-aii/one-click-insurance/issues/7) | 4 декабря 2026, вечер | Лера и Ульяна |
 | 08 | [Зафиксировать эталон для 40 событий](https://github.com/Ctrl-aii/one-click-insurance/issues/8) | 11 декабря 2026 | Ксюша |
@@ -134,17 +133,17 @@ RICE = Reach × Impact × Confidence / Effort. Плановая база для 
 | 12 | [Найти страховой продукт через Сравни.ру](https://github.com/Ctrl-aii/one-click-insurance/issues/12) | 1 декабря 2026 | Ксюша |
 | 13 | [Закрепить технические направления](https://github.com/Ctrl-aii/one-click-insurance/issues/13) | 1 декабря 2026 | Ульяна, Стёпа и Тимур |
 | 14 | [Описать три состояния прогноза](https://github.com/Ctrl-aii/one-click-insurance/issues/14) | 2 декабря 2026 | Диана |
-| 15 | [Описать вход и выход оценки риска](https://github.com/Ctrl-aii/one-click-insurance/issues/15) | 2 декабря 2026 | Разработчик прогноза |
+| 15 | [Описать вход и выход оценки риска](https://github.com/Ctrl-aii/one-click-insurance/issues/15) | 2 декабря 2026 | Степан |
 | 16 | [Написать тексты персональных подсказок](https://github.com/Ctrl-aii/one-click-insurance/issues/16) | 3 декабря 2026 | Диана |
 | 17 | [Разметить три обращения для макета](https://github.com/Ctrl-aii/one-click-insurance/issues/17) | 3 декабря 2026 | Ксюша |
-| 18 | [Проверить расчёт на примерах Ксюши](https://github.com/Ctrl-aii/one-click-insurance/issues/18) | 3 декабря 2026 | Разработчик выплат |
+| 18 | [Проверить расчёт на примерах Ксюши](https://github.com/Ctrl-aii/one-click-insurance/issues/18) | 3 декабря 2026 | Тимур |
 | 19 | [Подготовить проверки макета](https://github.com/Ctrl-aii/one-click-insurance/issues/19) | 3 декабря 2026 | Артём |
 | 20 | [Собрать кликабельный макет](https://github.com/Ctrl-aii/one-click-insurance/issues/20) | 4 декабря 2026, до обеда | Лера и Ульяна |
 | 21 | [Показать макет и собрать обратную связь](https://github.com/Ctrl-aii/one-click-insurance/issues/21) | 5 декабря 2026 | Ульяна и команда |
-| 22 | [Реализовать оценку риска задержки](https://github.com/Ctrl-aii/one-click-insurance/issues/22) | 7 декабря 2026 | Разработчик прогноза |
+| 22 | [Реализовать оценку риска задержки](https://github.com/Ctrl-aii/one-click-insurance/issues/22) | 7 декабря 2026 | Степан |
 | 23 | [Подготовить правила разметки](https://github.com/Ctrl-aii/one-click-insurance/issues/23) | 8 декабря 2026 | Диана и Ксюша |
-| 24 | [Подключить GigaChat для объяснения рекомендации](https://github.com/Ctrl-aii/one-click-insurance/issues/24) | 9 декабря 2026 | Разработчик прогноза |
-| 25 | [Соединить интерфейс и бэкенд](https://github.com/Ctrl-aii/one-click-insurance/issues/25) | 13 декабря 2026 | Исполнитель интерфейса, Стёпа и Тимур |
+| 24 | [Подключить GigaChat для объяснения рекомендации](https://github.com/Ctrl-aii/one-click-insurance/issues/24) | 9 декабря 2026 | Степан |
+| 25 | [Соединить интерфейс и бэкенд](https://github.com/Ctrl-aii/one-click-insurance/issues/25) | 13 декабря 2026 | Тимур (frontend), Степан (AI/backend) |
 | 26 | [Проверить влияние прогноза на рекомендацию](https://github.com/Ctrl-aii/one-click-insurance/issues/26) | 14 декабря 2026 | Артём |
 | 27 | [Исправить критичные ошибки и повторить прогон](https://github.com/Ctrl-aii/one-click-insurance/issues/27) | 16 декабря 2026 | Стёпа, Тимур и Артём |
 | 28 | [Подготовить репозиторий для жюри](https://github.com/Ctrl-aii/one-click-insurance/issues/28) | 17 декабря 2026 | Ульяна при поддержке разработчиков |
@@ -152,3 +151,65 @@ RICE = Reach × Impact × Confidence / Effort. Плановая база для 
 | 30 | [Представить MVP](https://github.com/Ctrl-aii/one-click-insurance/issues/30) | 19 декабря 2026 | Ульяна и команда |
 | 31 | [Мемы и вайб команды](https://github.com/Ctrl-aii/one-click-insurance/issues/31) | В течение хакатона | Диана |
 | 32 | [Распространить опрос и собрать первые ответы](https://github.com/Ctrl-aii/one-click-insurance/issues/32) | 1 декабря 2026 | Артём |
+
+
+## User Story Map — границы релизов
+
+| Активность | Выбор рейса | Оценка риска | Изучение и сравнение | Оформление | Обращение |
+|---|---|---|---|---|---|
+| Экватор 05.12 | #1, #11 | #14–16 | #2, #3, #12 | #20 | #17–20 |
+| MVP 19.12 | #25 | #22, #24, #26 | #23, #24 | #4, #25 | #5, #8, #9, #25 |
+| После MVP | Другие сервисы | Калиброванный прогноз | Коммерческие предложения | Реальная интеграция страховщика | Реальное урегулирование |
+
+Критерии приёмки: контекст рейса сохранён; причина рекомендации объяснена без выдуманного прогноза; условия и версия полиса указаны; покупка только по согласию; повторный запрос не создаёт дубликат; обращение сохраняется, сумма вычисляется правилами.
+
+## Оценка трудоёмкости и зависимости
+
+Оценки ниже — предварительные человеко-дни, предложенные для согласования командой, не фактические затраты. Для закрытых задач это ретроспективная плановая оценка. RICE применяется к продуктовым гипотезам выше, а технические задачи наследуют приоритет истории и учитывают зависимости.
+
+| Issue | Статус GitHub | Effort, чел.-дн. | Зависимости (предложение) |
+|---|---|---:|---|
+| [#1](https://github.com/Ctrl-aii/one-click-insurance/issues/1) | Закрыто | 0.5 | — |
+| [#2](https://github.com/Ctrl-aii/one-click-insurance/issues/2) | Закрыто | 1 | — |
+| [#3](https://github.com/Ctrl-aii/one-click-insurance/issues/3) | Закрыто | 1 | — |
+| [#4](https://github.com/Ctrl-aii/one-click-insurance/issues/4) | Открыто | 1.5 | [#2](https://github.com/Ctrl-aii/one-click-insurance/issues/2), [#15](https://github.com/Ctrl-aii/one-click-insurance/issues/15) |
+| [#5](https://github.com/Ctrl-aii/one-click-insurance/issues/5) | Открыто | 2 | [#2](https://github.com/Ctrl-aii/one-click-insurance/issues/2), [#23](https://github.com/Ctrl-aii/one-click-insurance/issues/23) |
+| [#6](https://github.com/Ctrl-aii/one-click-insurance/issues/6) | Закрыто | 0.5 | [#20](https://github.com/Ctrl-aii/one-click-insurance/issues/20) |
+| [#7](https://github.com/Ctrl-aii/one-click-insurance/issues/7) | Закрыто | 0.5 | [#6](https://github.com/Ctrl-aii/one-click-insurance/issues/6) |
+| [#8](https://github.com/Ctrl-aii/one-click-insurance/issues/8) | Открыто | 2 | [#23](https://github.com/Ctrl-aii/one-click-insurance/issues/23) |
+| [#9](https://github.com/Ctrl-aii/one-click-insurance/issues/9) | Открыто | 2 | [#8](https://github.com/Ctrl-aii/one-click-insurance/issues/8), [#5](https://github.com/Ctrl-aii/one-click-insurance/issues/5), [#24](https://github.com/Ctrl-aii/one-click-insurance/issues/24) |
+| [#10](https://github.com/Ctrl-aii/one-click-insurance/issues/10) | Открыто | 1 | [#9](https://github.com/Ctrl-aii/one-click-insurance/issues/9) |
+| [#11](https://github.com/Ctrl-aii/one-click-insurance/issues/11) | Открыто | 0.5 | — |
+| [#12](https://github.com/Ctrl-aii/one-click-insurance/issues/12) | Открыто | 1 | [#11](https://github.com/Ctrl-aii/one-click-insurance/issues/11) |
+| [#13](https://github.com/Ctrl-aii/one-click-insurance/issues/13) | Закрыто | 0.5 | — |
+| [#14](https://github.com/Ctrl-aii/one-click-insurance/issues/14) | Открыто | 0.5 | [#1](https://github.com/Ctrl-aii/one-click-insurance/issues/1) |
+| [#15](https://github.com/Ctrl-aii/one-click-insurance/issues/15) | Закрыто | 0.5 | [#14](https://github.com/Ctrl-aii/one-click-insurance/issues/14) |
+| [#16](https://github.com/Ctrl-aii/one-click-insurance/issues/16) | Открыто | 0.5 | [#2](https://github.com/Ctrl-aii/one-click-insurance/issues/2), [#14](https://github.com/Ctrl-aii/one-click-insurance/issues/14) |
+| [#17](https://github.com/Ctrl-aii/one-click-insurance/issues/17) | Открыто | 1 | [#2](https://github.com/Ctrl-aii/one-click-insurance/issues/2) |
+| [#18](https://github.com/Ctrl-aii/one-click-insurance/issues/18) | Открыто | 0.5 | [#17](https://github.com/Ctrl-aii/one-click-insurance/issues/17) |
+| [#19](https://github.com/Ctrl-aii/one-click-insurance/issues/19) | Открыто | 0.5 | [#14](https://github.com/Ctrl-aii/one-click-insurance/issues/14), [#17](https://github.com/Ctrl-aii/one-click-insurance/issues/17) |
+| [#20](https://github.com/Ctrl-aii/one-click-insurance/issues/20) | Закрыто | 2 | [#3](https://github.com/Ctrl-aii/one-click-insurance/issues/3), [#16](https://github.com/Ctrl-aii/one-click-insurance/issues/16) |
+| [#21](https://github.com/Ctrl-aii/one-click-insurance/issues/21) | Открыто | 0.5 | [#20](https://github.com/Ctrl-aii/one-click-insurance/issues/20) |
+| [#22](https://github.com/Ctrl-aii/one-click-insurance/issues/22) | Открыто | 1.5 | [#15](https://github.com/Ctrl-aii/one-click-insurance/issues/15) |
+| [#23](https://github.com/Ctrl-aii/one-click-insurance/issues/23) | Открыто | 1 | [#2](https://github.com/Ctrl-aii/one-click-insurance/issues/2) |
+| [#24](https://github.com/Ctrl-aii/one-click-insurance/issues/24) | Открыто | 2 | [#22](https://github.com/Ctrl-aii/one-click-insurance/issues/22), [#23](https://github.com/Ctrl-aii/one-click-insurance/issues/23) |
+| [#25](https://github.com/Ctrl-aii/one-click-insurance/issues/25) | Открыто | 3 | [#4](https://github.com/Ctrl-aii/one-click-insurance/issues/4), [#5](https://github.com/Ctrl-aii/one-click-insurance/issues/5), [#24](https://github.com/Ctrl-aii/one-click-insurance/issues/24) |
+| [#26](https://github.com/Ctrl-aii/one-click-insurance/issues/26) | Открыто | 1 | [#22](https://github.com/Ctrl-aii/one-click-insurance/issues/22), [#25](https://github.com/Ctrl-aii/one-click-insurance/issues/25) |
+| [#27](https://github.com/Ctrl-aii/one-click-insurance/issues/27) | Открыто | 2 | [#9](https://github.com/Ctrl-aii/one-click-insurance/issues/9), [#26](https://github.com/Ctrl-aii/one-click-insurance/issues/26) |
+| [#28](https://github.com/Ctrl-aii/one-click-insurance/issues/28) | Открыто | 1 | [#25](https://github.com/Ctrl-aii/one-click-insurance/issues/25), [#27](https://github.com/Ctrl-aii/one-click-insurance/issues/27) |
+| [#29](https://github.com/Ctrl-aii/one-click-insurance/issues/29) | Открыто | 0.5 | [#28](https://github.com/Ctrl-aii/one-click-insurance/issues/28) |
+| [#30](https://github.com/Ctrl-aii/one-click-insurance/issues/30) | Открыто | 0.5 | [#29](https://github.com/Ctrl-aii/one-click-insurance/issues/29) |
+| [#31](https://github.com/Ctrl-aii/one-click-insurance/issues/31) | Открыто | 0.25 | — |
+| [#32](https://github.com/Ctrl-aii/one-click-insurance/issues/32) | Закрыто | 0.5 | — |
+
+## RAT — журнал доказательств на 05.12
+
+| Проверка | Статус | Доказательство / следующий шаг |
+|---|---|---|
+| Проблема | Предварительный сигнал | 21 анкета, 11 отказов, 9 неясных условий срабатывания, 8 неясная необходимость, 7 неясный результат; выборка нерепрезентативна |
+| Данные полиса | Частично | #2 закрыт; коммерческие условия и применимость к деморейсу требуют подтверждения |
+| Метод | Не подтверждён | #18, #24: сравнить шаблон и LLM на 240, 241, 360 мин и недостающих данных; сохранить фактические ответы |
+| UX | Экспертный анализ | 5 модельных профилей, 6 сценариев; реальные пользовательские тесты не подтверждены. Артём: минимум 5 участников, цель 4/5 объясняют выбор |
+| Интеграция | Запланирована | #25: два клиента одного API, одинаковый контекст и результат |
+
+Цель качества: ≥36/40 корректных ответов ИИ; 100% совпадений детерминированных расчётов с проверенным эталоном. Решение RAT пересмотреть после фактического прогона. Не считать закрытие Issue доказательством эксперимента.

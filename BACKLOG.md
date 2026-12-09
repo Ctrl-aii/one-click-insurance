@@ -6,6 +6,36 @@
 
 [RAT](#rat--проверка-самого-рискованного-допущения) · [Канбан](#канбан) · [DoR](#definition-of-ready) · [DoD](#definition-of-done) · [Истории и гипотезы](#пользовательские-истории-и-проверка-гипотез) · [RICE](#приоритет-гипотез-по-rice) · [Реестр задач](#задачи-команды)
 
+## План до 19 декабря
+
+К 9 декабря сверяем одну карточку реального полиса и три эталона. К 11 декабря расширяем базу и фиксируем 40 эталонов. К 13 декабря собираем сквозное демо. К 15 декабря измеряем качество и выбираем вариант показа. 18 декабря проводим репетицию.
+
+| Декабрь | Задача | Ответственные | Результат и последовательность |
+|---|---|---|---|
+| 9 | [#11](https://github.com/Ctrl-aii/one-click-insurance/issues/11) | Ульяна и Диана | Зафиксируйте выбранный путь покупки авиабилета и экран появления подсказки. Передайте сценарий Лере и разработчикам. |
+| 9 | [#17](https://github.com/Ctrl-aii/one-click-insurance/issues/17) | Ксюша и Диана | По карточке #23 подготовьте обращения ниже порога, ровно на пороге и с недостающими данными. Для каждого запишите эталон и пункт правил. Передайте Тимуру и Артёму. |
+| 9 | [#22](https://github.com/Ctrl-aii/one-click-insurance/issues/22) | Стёпа | Приложи ссылку на текущую реализацию оценки риска или укажи блокер. На одном рейсе зафиксируй вход и результат для проверки #26. |
+| 9 | [#23](https://github.com/Ctrl-aii/one-click-insurance/issues/23) | Ксюша и Диана | Заполните одну карточку: продукт, редакция, источник, точная граница порога, формула, лимит, исключения и документы. Укажите номер пункта для каждого условия. Передайте карточку разработчикам и согласуйте поля на трёх примерах #17. |
+| 9 | [#24](https://github.com/Ctrl-aii/one-click-insurance/issues/24) | Стёпа | По #22 и карточке #23 покажи один фактический запрос и ответ GigaChat. Укажи, что повлияло на рекомендацию и откуда взяты условия. |
+| 10 | [#4](https://github.com/Ctrl-aii/one-click-insurance/issues/4) | 17 декабря 2026 | Ульяна, Лера и Диана |
+| 10 | [#14](https://github.com/Ctrl-aii/one-click-insurance/issues/14) | 17 декабря 2026 | Ульяна, Лера и Диана |
+| 10 | [#16](https://github.com/Ctrl-aii/one-click-insurance/issues/16) | 17 декабря 2026 | Ульяна, Лера и Диана |
+| 10 | [#18](https://github.com/Ctrl-aii/one-click-insurance/issues/18) | 17 декабря 2026 | Ульяна, Лера и Диана |
+| 11 | [#5](https://github.com/Ctrl-aii/one-click-insurance/issues/5) | 9 декабря 2026 | Ульяна и Диана |
+| 11 | [#8](https://github.com/Ctrl-aii/one-click-insurance/issues/8) | 9 декабря 2026 | Ульяна и Диана |
+| 11 | [#12](https://github.com/Ctrl-aii/one-click-insurance/issues/12) | 9 декабря 2026 | Ульяна и Диана |
+| 13 | [#19](https://github.com/Ctrl-aii/one-click-insurance/issues/19) | Артём | К 9 декабря подготовь таблицу и внеси три примера #17. К дедлайну пройди #25 от предложения до обращения. Измени длительность задержки и запиши, как изменились вывод, сумма и источник. |
+| 13 | [#25](https://github.com/Ctrl-aii/one-click-insurance/issues/25) | Тимур и Стёпа, интерфейс проверяет Лера | Лера к 9 декабря передаёт экраны результата, уточнения и ошибки. После #4 и #5 подключите оба API к сайту. Покажите основание решения и передайте сборку Артёму. |
+| 14 | [#21](https://github.com/Ctrl-aii/one-click-insurance/issues/21) | 10 декабря 2026 | Диана |
+| 14 | [#26](https://github.com/Ctrl-aii/one-click-insurance/issues/26) | 10 декабря 2026 | Диана |
+| 15 | [#9](https://github.com/Ctrl-aii/one-click-insurance/issues/9) | Артём | Возьми эталоны #8 и сборку #25. Запиши ожидаемый и фактический вывод, источник, сумму, уточнение, время и токены. Сравни workflow и агентный вариант, если он готов. Сведи цель и факт: ≥36/40 ответов и 100% совпадений вычислимых сумм. Ульяна фиксирует выбор для защиты. |
+| 16 | [#27](https://github.com/Ctrl-aii/one-click-insurance/issues/27) | 10 декабря 2026 | Диана |
+| 17 | [#10](https://github.com/Ctrl-aii/one-click-insurance/issues/10) | 9 декабря 2026 | Ксюша и Диана |
+| 17 | [#28](https://github.com/Ctrl-aii/one-click-insurance/issues/28) | 9 декабря 2026 | Ксюша и Диана |
+| 18 | [#29](https://github.com/Ctrl-aii/one-click-insurance/issues/29) | 10 декабря 2026 | Тимур при поддержке Стёпы |
+| 19 | [#30](https://github.com/Ctrl-aii/one-click-insurance/issues/30) | 13 декабря 2026 | Артём |
+| 19 | [#31](https://github.com/Ctrl-aii/one-click-insurance/issues/31) | 13 декабря 2026 | Артём |
+
 ## Защита прототипа · 5 декабря, 16:00
 
 [Шаблон организаторов](https://docs.google.com/presentation/d/1RczqToyC1LjRM7xYpu_EP2NuhITjn0fo/edit). В нём 10 слайдов. Порядок выступления: титул → аудитория → аналоги → УТП → польза ИИ → живое демо → архитектура → команда → репозиторий → завершение. Время выступления конкретной команды уточняется по расписанию потоков.
@@ -122,34 +152,34 @@ RICE = Reach × Impact × Confidence / Effort. Плановая база для 
 | 01 | [Описать демопоездку](https://github.com/Ctrl-aii/one-click-insurance/issues/1) | 1 декабря 2026 | Диана |
 | 02 | [Разобрать условия полиса](https://github.com/Ctrl-aii/one-click-insurance/issues/2) | 2 декабря 2026 | Ксюша |
 | 03 | [Нарисовать черновой путь пользователя](https://github.com/Ctrl-aii/one-click-insurance/issues/3) | 2 декабря 2026 | Лера и Ульяна |
-| 04 | [Реализовать оформление в один клик](https://github.com/Ctrl-aii/one-click-insurance/issues/4) | 10 декабря 2026 | Степан |
-| 05 | [Реализовать обращение и расчёт возмещения](https://github.com/Ctrl-aii/one-click-insurance/issues/5) | 11 декабря 2026 | Тимур |
+| 04 | [Реализовать оформление в один клик](https://github.com/Ctrl-aii/one-click-insurance/issues/4) | 10 декабря 2026 | Стёпа |
+| 05 | [Реализовать обращение и расчёт возмещения](https://github.com/Ctrl-aii/one-click-insurance/issues/5) | 11 декабря 2026 | Тимур при поддержке Стёпы |
 | 06 | [Проверить интерактивный макет](https://github.com/Ctrl-aii/one-click-insurance/issues/6) | 4 декабря 2026, после обеда | Артём |
 | 07 | [Исправить критичные замечания и провести репетицию](https://github.com/Ctrl-aii/one-click-insurance/issues/7) | 4 декабря 2026, вечер | Лера и Ульяна |
-| 08 | [Зафиксировать эталон для 40 событий](https://github.com/Ctrl-aii/one-click-insurance/issues/8) | 11 декабря 2026 | Ксюша |
+| 08 | [Зафиксировать эталон для 40 событий](https://github.com/Ctrl-aii/one-click-insurance/issues/8) | 11 декабря 2026 | Ксюша и Диана |
 | 09 | [Проверить решения на 40 событиях](https://github.com/Ctrl-aii/one-click-insurance/issues/9) | 15 декабря 2026 | Артём |
 | 10 | [Собрать финальную презентацию](https://github.com/Ctrl-aii/one-click-insurance/issues/10) | 17 декабря 2026 | Ульяна, Лера и Диана |
-| 11 | [Выбрать сервис Сбера и место подсказки](https://github.com/Ctrl-aii/one-click-insurance/issues/11) | 1 декабря 2026 | Ульяна и Диана |
-| 12 | [Найти страховой продукт через Сравни.ру](https://github.com/Ctrl-aii/one-click-insurance/issues/12) | 1 декабря 2026 | Ксюша |
+| 11 | [Выбрать сервис Сбера и место подсказки](https://github.com/Ctrl-aii/one-click-insurance/issues/11) | 9 декабря 2026 | Ульяна и Диана |
+| 12 | [Найти страховой продукт через Сравни.ру](https://github.com/Ctrl-aii/one-click-insurance/issues/12) | 11 декабря 2026 | Ксюша |
 | 13 | [Закрепить технические направления](https://github.com/Ctrl-aii/one-click-insurance/issues/13) | 1 декабря 2026 | Ульяна, Стёпа и Тимур |
-| 14 | [Описать три состояния прогноза](https://github.com/Ctrl-aii/one-click-insurance/issues/14) | 2 декабря 2026 | Диана |
+| 14 | [Описать три состояния прогноза](https://github.com/Ctrl-aii/one-click-insurance/issues/14) | 10 декабря 2026 | Диана |
 | 15 | [Описать вход и выход оценки риска](https://github.com/Ctrl-aii/one-click-insurance/issues/15) | 2 декабря 2026 | Степан |
-| 16 | [Написать тексты персональных подсказок](https://github.com/Ctrl-aii/one-click-insurance/issues/16) | 3 декабря 2026 | Диана |
-| 17 | [Разметить три обращения для макета](https://github.com/Ctrl-aii/one-click-insurance/issues/17) | 3 декабря 2026 | Ксюша |
-| 18 | [Проверить расчёт на примерах Ксюши](https://github.com/Ctrl-aii/one-click-insurance/issues/18) | 3 декабря 2026 | Тимур |
-| 19 | [Подготовить проверки макета](https://github.com/Ctrl-aii/one-click-insurance/issues/19) | 3 декабря 2026 | Артём |
+| 16 | [Написать тексты персональных подсказок](https://github.com/Ctrl-aii/one-click-insurance/issues/16) | 10 декабря 2026 | Диана |
+| 17 | [Разметить три обращения для макета](https://github.com/Ctrl-aii/one-click-insurance/issues/17) | 9 декабря 2026 | Ксюша и Диана |
+| 18 | [Проверить расчёт на примерах Ксюши](https://github.com/Ctrl-aii/one-click-insurance/issues/18) | 10 декабря 2026 | Тимур при поддержке Стёпы |
+| 19 | [Подготовить проверки макета](https://github.com/Ctrl-aii/one-click-insurance/issues/19) | 13 декабря 2026 | Артём |
 | 20 | [Собрать кликабельный макет](https://github.com/Ctrl-aii/one-click-insurance/issues/20) | 4 декабря 2026, до обеда | Лера и Ульяна |
-| 21 | [Показать макет и собрать обратную связь](https://github.com/Ctrl-aii/one-click-insurance/issues/21) | 5 декабря 2026 | Ульяна и команда |
-| 22 | [Реализовать оценку риска задержки](https://github.com/Ctrl-aii/one-click-insurance/issues/22) | 7 декабря 2026 | Степан |
-| 23 | [Подготовить правила разметки](https://github.com/Ctrl-aii/one-click-insurance/issues/23) | 8 декабря 2026 | Диана и Ксюша |
-| 24 | [Подключить GigaChat для объяснения рекомендации](https://github.com/Ctrl-aii/one-click-insurance/issues/24) | 9 декабря 2026 | Степан |
-| 25 | [Соединить интерфейс и бэкенд](https://github.com/Ctrl-aii/one-click-insurance/issues/25) | 13 декабря 2026 | Тимур (frontend), Степан (AI/backend) |
+| 21 | [Показать макет и собрать обратную связь](https://github.com/Ctrl-aii/one-click-insurance/issues/21) | 14 декабря 2026 | Ульяна и Диана |
+| 22 | [Реализовать оценку риска задержки](https://github.com/Ctrl-aii/one-click-insurance/issues/22) | 9 декабря 2026 | Стёпа |
+| 23 | [Подготовить правила разметки](https://github.com/Ctrl-aii/one-click-insurance/issues/23) | 9 декабря 2026 | Ксюша и Диана |
+| 24 | [Подключить GigaChat для объяснения рекомендации](https://github.com/Ctrl-aii/one-click-insurance/issues/24) | 9 декабря 2026 | Стёпа |
+| 25 | [Соединить интерфейс и бэкенд](https://github.com/Ctrl-aii/one-click-insurance/issues/25) | 13 декабря 2026 | Тимур и Стёпа, интерфейс проверяет Лера |
 | 26 | [Проверить влияние прогноза на рекомендацию](https://github.com/Ctrl-aii/one-click-insurance/issues/26) | 14 декабря 2026 | Артём |
 | 27 | [Исправить критичные ошибки и повторить прогон](https://github.com/Ctrl-aii/one-click-insurance/issues/27) | 16 декабря 2026 | Стёпа, Тимур и Артём |
 | 28 | [Подготовить репозиторий для жюри](https://github.com/Ctrl-aii/one-click-insurance/issues/28) | 17 декабря 2026 | Ульяна при поддержке разработчиков |
 | 29 | [Провести генеральную репетицию](https://github.com/Ctrl-aii/one-click-insurance/issues/29) | 18 декабря 2026 | Ульяна и команда |
 | 30 | [Представить MVP](https://github.com/Ctrl-aii/one-click-insurance/issues/30) | 19 декабря 2026 | Ульяна и команда |
-| 31 | [Мемы и вайб команды](https://github.com/Ctrl-aii/one-click-insurance/issues/31) | В течение хакатона | Диана |
+| 31 | [Мемы и вайб команды](https://github.com/Ctrl-aii/one-click-insurance/issues/31) | 19 декабря 2026 | Диана |
 | 32 | [Распространить опрос и собрать первые ответы](https://github.com/Ctrl-aii/one-click-insurance/issues/32) | 1 декабря 2026 | Артём |
 
 

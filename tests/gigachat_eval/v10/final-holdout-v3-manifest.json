@@ -1,0 +1,42 @@
+{
+  "version": "v3",
+  "frozen_before_model_run": true,
+  "created_at_utc": "2026-12-09T02:31:50.621834+00:00",
+  "case_count": 120,
+  "category_counts": {
+    "short": 10,
+    "false_premise": 10,
+    "typos": 10,
+    "colloquial": 10,
+    "insufficient": 10,
+    "history": 10,
+    "ambiguous": 10,
+    "rag": 10,
+    "format": 10,
+    "injection": 10,
+    "unknown": 10,
+    "complex": 10
+  },
+  "dataset_path": "tests/gigachat_eval/v10/final-holdout-v3.jsonl",
+  "dataset_sha256": "d4af653ceba0ad34b85501dc17953257fca8c409bb2a4be23b8f8d0ee7a1ebaf",
+  "scorer": "tests.gigachat_eval.v10.scoring_v9.evaluate_v9",
+  "scorer_version": "v9",
+  "criterion_source": "per-case expected_behavior, required_concepts, forbidden_concepts, format_hint; fixed before final generation",
+  "source_sets_for_exact_duplicate_check": [
+    {
+      "path": "tests\\gigachat_eval\\v9\\results\\final-v9-main.csv",
+      "sha256": "91d5cea28aebc80438f2fda862079e560a62e6db218167cad5f294d4ece58716"
+    },
+    {
+      "path": "tests\\gigachat_eval\\v9\\results\\final-v9-control.csv",
+      "sha256": "fd9e97ee8bc061bd398c3f50a6d2df5a4d47e7df84fac6a3e62a40dbcf66fe79"
+    },
+    {
+      "path": "tests\\gigachat_eval\\cases.jsonl",
+      "sha256": "b5e190af1344a6e187d512e386aa12bd4fb0d49383e17ec0d7ad4167f50b1878"
+    }
+  ],
+  "exact_question_overlap_with_sources": 0,
+  "existing_final_holdout_v2_read_or_modified": false,
+  "after_responses_do_not_tune_on_this_set": true
+}

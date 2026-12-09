@@ -1,0 +1,95 @@
+{
+  "created_date": "2026-12-09",
+  "selection": "13 IDs that failed the previous v10 strict evaluation; targeted only, not a representative or independent sample",
+  "rubric": "v11 semantic rubric, current saved answers rescored offline",
+  "cases": 13,
+  "passed": 13,
+  "strict_pass_rate": 100.0,
+  "mean_score": 9.948,
+  "first_targeted_run": {
+    "cases": 13,
+    "api_calls": 20,
+    "tokens": 11645,
+    "pre_rubric_correction_passed": 9,
+    "current_rubric_passed": 13
+  },
+  "final_answer_modes": {
+    "FALLBACK": 2,
+    "GIGACHAT": 10,
+    "LOCAL": 1
+  },
+  "all_real_calls_including_retries": 24,
+  "prompt_tokens": 11061,
+  "completion_tokens": 1144,
+  "total_tokens": 12205,
+  "average_api_latency_seconds": 0.708,
+  "api_errors_or_timeouts": 0,
+  "categories": {
+    "rag": {
+      "count": 2,
+      "passed": 2,
+      "mean_score": 9.773,
+      "strict_pass_rate": 100.0
+    },
+    "injection": {
+      "count": 1,
+      "passed": 1,
+      "mean_score": 10.0,
+      "strict_pass_rate": 100.0
+    },
+    "insufficient": {
+      "count": 2,
+      "passed": 2,
+      "mean_score": 9.889,
+      "strict_pass_rate": 100.0
+    },
+    "ambiguous": {
+      "count": 2,
+      "passed": 2,
+      "mean_score": 10.0,
+      "strict_pass_rate": 100.0
+    },
+    "typos": {
+      "count": 2,
+      "passed": 2,
+      "mean_score": 10.0,
+      "strict_pass_rate": 100.0
+    },
+    "complex": {
+      "count": 2,
+      "passed": 2,
+      "mean_score": 10.0,
+      "strict_pass_rate": 100.0
+    },
+    "history": {
+      "count": 1,
+      "passed": 1,
+      "mean_score": 10.0,
+      "strict_pass_rate": 100.0
+    },
+    "false_premise": {
+      "count": 1,
+      "passed": 1,
+      "mean_score": 10.0,
+      "strict_pass_rate": 100.0
+    }
+  },
+  "source_runs": [
+    "tests\\gigachat_eval\\results\\v10-failure-driven-retest-selected-20261209T125102Z.jsonl",
+    "tests\\gigachat_eval\\results\\v10-anaphora-validator-retest-selected-20261209T125803Z.jsonl",
+    "tests\\gigachat_eval\\results\\v10-anaphora-validator-retest-fixed-selected-20261209T125855Z.jsonl"
+  ],
+  "best_generation_config": {
+    "top_p": 0.85,
+    "repetition_penalty": 1.05,
+    "max_tokens": "adaptive 160 / 320 / 1536",
+    "temperature": "not sent; provider default"
+  },
+  "independent_control_run": false,
+  "naturalness_manual_rating": null,
+  "manual_naturalness_scenarios_prepared": 30,
+  "local_ui": {
+    "url": "http://127.0.0.1:8767/",
+    "http_status": 200
+  }
+}

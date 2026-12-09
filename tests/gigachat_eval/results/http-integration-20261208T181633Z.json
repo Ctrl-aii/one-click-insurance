@@ -1,0 +1,12 @@
+{
+  "timestamp_utc": "20261208T181633Z",
+  "http_status": 200,
+  "assistant_status_http": 200,
+  "gigachat_configured": true,
+  "question": "Какие сейчас действуют правила возврата билета при отмене рейса? И покрывает ли отмену базовый тариф?",
+  "mode": "LOCAL",
+  "answer": "Не удалось подтвердить актуальный статус именно этого рейса. Проверьте табло аэропорта или сайт/приложение авиакомпании.",
+  "source_status": "UNAVAILABLE",
+  "sources": [],
+  "claim_result": null
+}

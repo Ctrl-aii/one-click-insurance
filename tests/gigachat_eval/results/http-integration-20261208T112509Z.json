@@ -1,0 +1,45 @@
+{
+  "timestamp_utc": "20261208T112509Z",
+  "http_status": 200,
+  "assistant_status_http": 200,
+  "gigachat_configured": true,
+  "question": "Какие сейчас действуют правила возврата билета при отмене рейса? И покрывает ли отмену базовый тариф?",
+  "mode": "GIGACHAT",
+  "answer": "Базовый учебный тариф не покрывает отмену рейса. Для покрытия отмены необходим расширенный учебный тариф при условии подтверждения невозвратных расходов.",
+  "source_status": "SIMULATED",
+  "sources": [
+    {
+      "rule_id": "DELAY-4H",
+      "source_document": "docs/mvp-terms.md"
+    },
+    {
+      "rule_id": "DELAY-RATE",
+      "source_document": "docs/mvp-terms.md"
+    },
+    {
+      "rule_id": "CARRIER-EVIDENCE",
+      "source_document": "docs/mvp-terms.md"
+    },
+    {
+      "rule_id": "HELP-DELAY-CAUSES",
+      "source_document": "docs/mvp-help.md"
+    },
+    {
+      "rule_id": "CANCEL-BASIC",
+      "source_document": "docs/mvp-terms.md"
+    },
+    {
+      "rule_id": "EXPENSE-EVIDENCE",
+      "source_document": "docs/mvp-terms.md"
+    },
+    {
+      "rule_id": "HELP-SEARCH",
+      "source_document": "docs/mvp-help.md"
+    },
+    {
+      "rule_id": "HELP-INSURANCE",
+      "source_document": "docs/mvp-help.md"
+    }
+  ],
+  "claim_result": null
+}

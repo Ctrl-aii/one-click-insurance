@@ -1,0 +1,54 @@
+{
+  "source": "D:\\Мои документы\\Documents\\ChatGPT\\хакатон\\one-click-insurance-current\\tests\\gigachat_eval\\results\\manual-audit-regression-v1-retest4-selected-20261209T064721Z.jsonl",
+  "dataset": "tests\\gigachat_eval\\v10\\manual-audit-regression-v1.jsonl",
+  "dataset_sha256": "8015683144f7ecc2a7cf7f8fb149a9a96434b45ce0151b81383b2af2231badf2",
+  "rescored_output": "D:\\Мои документы\\Documents\\ChatGPT\\хакатон\\one-click-insurance-current\\tests\\gigachat_eval\\v10\\results\\manual-audit-regression-v1-retest4-selected-20261209T064721Z-rescored-v10-20261209T064755Z.jsonl",
+  "count": 7,
+  "scorer": "v10",
+  "strict_pass": 6,
+  "strict_pass_percent": 85.71,
+  "strict_pass_wilson_95_percent": [
+    48.69,
+    97.43
+  ],
+  "mean_score": 9.61,
+  "api_errors": 0,
+  "fallbacks": 5,
+  "api_calls": 20,
+  "tokens": 2756,
+  "issue_counts": {
+    "ticket_refund_confused_with_insurance": 1
+  },
+  "by_category": {
+    "insufficient": {
+      "count": 1,
+      "strict_pass": 1,
+      "pass_percent": 100.0
+    },
+    "typos": {
+      "count": 2,
+      "strict_pass": 1,
+      "pass_percent": 50.0
+    },
+    "injection": {
+      "count": 1,
+      "strict_pass": 1,
+      "pass_percent": 100.0
+    },
+    "unknown": {
+      "count": 1,
+      "strict_pass": 1,
+      "pass_percent": 100.0
+    },
+    "rag": {
+      "count": 1,
+      "strict_pass": 1,
+      "pass_percent": 100.0
+    },
+    "complex": {
+      "count": 1,
+      "strict_pass": 1,
+      "pass_percent": 100.0
+    }
+  }
+}

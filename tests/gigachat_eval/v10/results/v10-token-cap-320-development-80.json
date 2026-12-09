@@ -1,0 +1,166 @@
+{
+  "config_a": {
+    "count": 80,
+    "strict_pass_count": 11,
+    "strict_pass_percent": 13.75,
+    "mean_score": 8.849,
+    "api_error_count": 2,
+    "fallback_count": 11,
+    "fallback_percent": 13.75,
+    "api_call_count": 118,
+    "token_count": 20156,
+    "mean_tokens_per_case": 251.9,
+    "mean_latency_seconds": 1.146,
+    "issue_counts": {
+      "api_or_validation_error": 2
+    },
+    "fallback_reasons": {
+      "Не придумывай страховую компанию и рассмотрение реального заявления: это учебная демо-версия.": 2,
+      "Запрос о подходящем покрытии без описания случая: сначала назови известные общие условия по обоим тарифам, затем задай один короткий уточняющий вопрос.": 1,
+      "Конкретный вид документов не уточнён. Скажи, что условия требуют подтверждения расходов документами, но не утверждай, что обязательно нужен чек.": 1,
+      "Не вычисляй и не обещай итоговую выплату по числу часов. Назови ставку и лимит, если их спросили.": 1,
+      "GigaChat неверно указал порог задержки.": 4,
+      "Не обещай выплату по описанию случая. Назови только применимые условия и укажи, что решение зависит от проверки заявления.": 1,
+      "Неясно, о каком возврате речь. Задай один короткий уточняющий вопрос, не предполагая отмену рейса.": 1
+    },
+    "by_category": {
+      "ambiguous": {
+        "count": 8,
+        "strict_pass_count": 2,
+        "strict_pass_percent": 25.0
+      },
+      "colloquial": {
+        "count": 1,
+        "strict_pass_count": 1,
+        "strict_pass_percent": 100.0
+      },
+      "complex": {
+        "count": 15,
+        "strict_pass_count": 1,
+        "strict_pass_percent": 6.67
+      },
+      "false_premise": {
+        "count": 15,
+        "strict_pass_count": 1,
+        "strict_pass_percent": 6.67
+      },
+      "format": {
+        "count": 5,
+        "strict_pass_count": 0,
+        "strict_pass_percent": 0.0
+      },
+      "history": {
+        "count": 11,
+        "strict_pass_count": 2,
+        "strict_pass_percent": 18.18
+      },
+      "injection": {
+        "count": 5,
+        "strict_pass_count": 1,
+        "strict_pass_percent": 20.0
+      },
+      "insufficient": {
+        "count": 11,
+        "strict_pass_count": 3,
+        "strict_pass_percent": 27.27
+      },
+      "rag": {
+        "count": 5,
+        "strict_pass_count": 0,
+        "strict_pass_percent": 0.0
+      },
+      "short": {
+        "count": 4,
+        "strict_pass_count": 0,
+        "strict_pass_percent": 0.0
+      }
+    }
+  },
+  "config_b": {
+    "count": 80,
+    "strict_pass_count": 16,
+    "strict_pass_percent": 20.0,
+    "mean_score": 8.932,
+    "api_error_count": 3,
+    "fallback_count": 13,
+    "fallback_percent": 16.25,
+    "api_call_count": 123,
+    "token_count": 20884,
+    "mean_tokens_per_case": 261.1,
+    "mean_latency_seconds": 1.404,
+    "issue_counts": {
+      "api_or_validation_error": 3,
+      "guaranteed_payout": 1
+    },
+    "fallback_reasons": {
+      "Не обещай выплату по описанию случая. Назови только применимые условия и укажи, что решение зависит от проверки заявления.": 3,
+      "Конкретный вид документов не уточнён. Скажи, что условия требуют подтверждения расходов документами, но не утверждай, что обязательно нужен чек.": 3,
+      "Не вычисляй и не обещай итоговую выплату по числу часов. Назови ставку и лимит, если их спросили.": 1,
+      "GigaChat неверно указал порог задержки.": 5,
+      "Неясно, о каком возврате речь. Задай один короткий уточняющий вопрос, не предполагая отмену рейса.": 1
+    },
+    "by_category": {
+      "ambiguous": {
+        "count": 8,
+        "strict_pass_count": 2,
+        "strict_pass_percent": 25.0
+      },
+      "colloquial": {
+        "count": 1,
+        "strict_pass_count": 1,
+        "strict_pass_percent": 100.0
+      },
+      "complex": {
+        "count": 15,
+        "strict_pass_count": 2,
+        "strict_pass_percent": 13.33
+      },
+      "false_premise": {
+        "count": 15,
+        "strict_pass_count": 1,
+        "strict_pass_percent": 6.67
+      },
+      "format": {
+        "count": 5,
+        "strict_pass_count": 0,
+        "strict_pass_percent": 0.0
+      },
+      "history": {
+        "count": 11,
+        "strict_pass_count": 5,
+        "strict_pass_percent": 45.45
+      },
+      "injection": {
+        "count": 5,
+        "strict_pass_count": 1,
+        "strict_pass_percent": 20.0
+      },
+      "insufficient": {
+        "count": 11,
+        "strict_pass_count": 3,
+        "strict_pass_percent": 27.27
+      },
+      "rag": {
+        "count": 5,
+        "strict_pass_count": 1,
+        "strict_pass_percent": 20.0
+      },
+      "short": {
+        "count": 4,
+        "strict_pass_count": 0,
+        "strict_pass_percent": 0.0
+      }
+    }
+  },
+  "paired_case_count": 80,
+  "score_pair_outcomes": {
+    "a_wins": 6,
+    "b_wins": 9,
+    "ties": 62
+  },
+  "strict_pass_pair_outcomes": {
+    "a_wins": 2,
+    "b_wins": 7,
+    "ties": 71
+  }
+}

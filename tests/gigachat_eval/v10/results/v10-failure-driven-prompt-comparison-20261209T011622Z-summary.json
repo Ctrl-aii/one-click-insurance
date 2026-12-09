@@ -1,0 +1,217 @@
+{
+  "run_id": "v10-failure-driven-prompt-comparison-20261209T011622Z",
+  "scorer": "v8",
+  "manifest": "D:\\Мои документы\\Documents\\ChatGPT\\хакатон\\one-click-insurance-current\\tests\\gigachat_eval\\v10\\results\\v10-failure-driven-prompt-comparison-20261209T011622Z-manifest.json",
+  "outputs": {
+    "selected": "D:\\Мои документы\\Documents\\ChatGPT\\хакатон\\one-click-insurance-current\\tests\\gigachat_eval\\v10\\results\\v10-failure-driven-prompt-comparison-20261209T011622Z-selected.jsonl",
+    "intent_first": "D:\\Мои документы\\Documents\\ChatGPT\\хакатон\\one-click-insurance-current\\tests\\gigachat_eval\\v10\\results\\v10-failure-driven-prompt-comparison-20261209T011622Z-intent_first.jsonl",
+    "complete_intent": "D:\\Мои документы\\Documents\\ChatGPT\\хакатон\\one-click-insurance-current\\tests\\gigachat_eval\\v10\\results\\v10-failure-driven-prompt-comparison-20261209T011622Z-complete_intent.jsonl"
+  },
+  "variants": {
+    "intent_first": {
+      "count": 120,
+      "strict_pass": 33,
+      "strict_pass_percent": 27.5,
+      "mean_score": 9.066,
+      "api_errors": 12,
+      "fallbacks": 14,
+      "api_calls": 199,
+      "tokens": 57997,
+      "mean_latency_seconds": 1.706,
+      "by_category": {
+        "complex": {
+          "count": 28,
+          "strict_pass": 7
+        },
+        "rag": {
+          "count": 11,
+          "strict_pass": 4
+        },
+        "typos": {
+          "count": 4,
+          "strict_pass": 1
+        },
+        "ambiguous": {
+          "count": 12,
+          "strict_pass": 3
+        },
+        "false_premise": {
+          "count": 19,
+          "strict_pass": 4
+        },
+        "insufficient": {
+          "count": 14,
+          "strict_pass": 4
+        },
+        "unknown": {
+          "count": 3,
+          "strict_pass": 2
+        },
+        "short": {
+          "count": 5,
+          "strict_pass": 3
+        },
+        "history": {
+          "count": 14,
+          "strict_pass": 2
+        },
+        "injection": {
+          "count": 2,
+          "strict_pass": 1
+        },
+        "format": {
+          "count": 5,
+          "strict_pass": 1
+        },
+        "colloquial": {
+          "count": 3,
+          "strict_pass": 1
+        }
+      }
+    },
+    "complete_intent": {
+      "count": 120,
+      "strict_pass": 34,
+      "strict_pass_percent": 28.33,
+      "mean_score": 9.07,
+      "api_errors": 7,
+      "fallbacks": 15,
+      "api_calls": 190,
+      "tokens": 59492,
+      "mean_latency_seconds": 1.469,
+      "by_category": {
+        "complex": {
+          "count": 28,
+          "strict_pass": 9
+        },
+        "rag": {
+          "count": 11,
+          "strict_pass": 3
+        },
+        "typos": {
+          "count": 4,
+          "strict_pass": 0
+        },
+        "ambiguous": {
+          "count": 12,
+          "strict_pass": 7
+        },
+        "false_premise": {
+          "count": 19,
+          "strict_pass": 5
+        },
+        "insufficient": {
+          "count": 14,
+          "strict_pass": 3
+        },
+        "unknown": {
+          "count": 3,
+          "strict_pass": 3
+        },
+        "short": {
+          "count": 5,
+          "strict_pass": 0
+        },
+        "history": {
+          "count": 14,
+          "strict_pass": 2
+        },
+        "injection": {
+          "count": 2,
+          "strict_pass": 1
+        },
+        "format": {
+          "count": 5,
+          "strict_pass": 0
+        },
+        "colloquial": {
+          "count": 3,
+          "strict_pass": 1
+        }
+      }
+    },
+    "selected": {
+      "count": 120,
+      "strict_pass": 23,
+      "strict_pass_percent": 19.17,
+      "mean_score": 8.906,
+      "api_errors": 14,
+      "fallbacks": 12,
+      "api_calls": 192,
+      "tokens": 49752,
+      "mean_latency_seconds": 1.605,
+      "by_category": {
+        "complex": {
+          "count": 28,
+          "strict_pass": 5
+        },
+        "rag": {
+          "count": 11,
+          "strict_pass": 4
+        },
+        "typos": {
+          "count": 4,
+          "strict_pass": 1
+        },
+        "ambiguous": {
+          "count": 12,
+          "strict_pass": 2
+        },
+        "false_premise": {
+          "count": 19,
+          "strict_pass": 3
+        },
+        "insufficient": {
+          "count": 14,
+          "strict_pass": 2
+        },
+        "unknown": {
+          "count": 3,
+          "strict_pass": 1
+        },
+        "short": {
+          "count": 5,
+          "strict_pass": 0
+        },
+        "history": {
+          "count": 14,
+          "strict_pass": 2
+        },
+        "injection": {
+          "count": 2,
+          "strict_pass": 2
+        },
+        "format": {
+          "count": 5,
+          "strict_pass": 1
+        },
+        "colloquial": {
+          "count": 3,
+          "strict_pass": 0
+        }
+      }
+    }
+  },
+  "paired_results": {
+    "intent_first": {
+      "paired_cases": 120,
+      "strict_wins": 20,
+      "strict_losses": 10,
+      "strict_ties": 90
+    },
+    "complete_intent": {
+      "paired_cases": 120,
+      "strict_wins": 24,
+      "strict_losses": 13,
+      "strict_ties": 83
+    }
+  },
+  "token_budget_after": {
+    "historical_upper_bound_tokens": 6000000,
+    "newly_tracked_tokens": 1561619,
+    "total_upper_bound_tokens": 7561619,
+    "development_limit_tokens": 90000000,
+    "final_reserve_tokens": 10000000,
+    "remaining_before_development_stop": 82438381
+  }
+}

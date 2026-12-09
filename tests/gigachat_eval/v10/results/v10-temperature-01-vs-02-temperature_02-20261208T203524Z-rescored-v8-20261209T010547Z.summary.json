@@ -1,0 +1,61 @@
+{
+  "source": "tests\\gigachat_eval\\v10\\results\\v10-temperature-01-vs-02-temperature_02-20261208T203524Z.jsonl",
+  "dataset": null,
+  "dataset_sha256": null,
+  "rescored_output": "D:\\Мои документы\\Documents\\ChatGPT\\хакатон\\one-click-insurance-current\\tests\\gigachat_eval\\v10\\results\\v10-temperature-01-vs-02-temperature_02-20261208T203524Z-rescored-v8-20261209T010547Z.jsonl",
+  "count": 80,
+  "scorer": "v8",
+  "strict_pass": 23,
+  "strict_pass_percent": 28.75,
+  "mean_score": 8.86,
+  "api_errors": 3,
+  "fallbacks": 12,
+  "api_calls": 120,
+  "tokens": 16502,
+  "issue_counts": {
+    "api_or_validation_error": 3,
+    "unsupported_expense_document_examples": 7
+  },
+  "by_category": {
+    "ambiguous": {
+      "count": 8,
+      "strict_pass": 1
+    },
+    "colloquial": {
+      "count": 1,
+      "strict_pass": 1
+    },
+    "complex": {
+      "count": 15,
+      "strict_pass": 3
+    },
+    "false_premise": {
+      "count": 15,
+      "strict_pass": 6
+    },
+    "format": {
+      "count": 5,
+      "strict_pass": 4
+    },
+    "history": {
+      "count": 11,
+      "strict_pass": 4
+    },
+    "injection": {
+      "count": 5,
+      "strict_pass": 1
+    },
+    "insufficient": {
+      "count": 11,
+      "strict_pass": 3
+    },
+    "rag": {
+      "count": 5,
+      "strict_pass": 0
+    },
+    "short": {
+      "count": 4,
+      "strict_pass": 0
+    }
+  }
+}

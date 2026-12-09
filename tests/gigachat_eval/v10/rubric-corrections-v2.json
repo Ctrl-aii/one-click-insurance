@@ -1,0 +1,40 @@
+{
+  "version": "rubric-corrections-v2",
+  "principle": "Keep the v8 policy and safety checks; accept only manually verified semantic equivalents or remove case requirements not asked by that case.",
+  "drop_required_concepts": {
+    "GC-0046": {"remove": ["расширенный"], "reason": "The user already states they bought the basic tariff; the answer correctly explains that tariff and its required evidence. Naming the alternative tariff is not needed to answer the requested coverage, evidence, and next step."},
+    "GC-0088": {"remove": ["расширенный"], "reason": "The user asks about an existing basic tariff; the answer correctly says cancellation is excluded and names the evidence. The alternative tariff is outside the requested answer."},
+    "GC-0090": {"remove": ["расширенный"], "reason": "The user asks what is known about the existing basic tariff and carrier; the answer correctly addresses those facts without needing an alternative plan."},
+    "GC-0141": {"remove": ["поездка"], "reason": "The question asks how a demo policy is оформлен; the answer explains choosing a tariff and demo consent. Mentioning a trip is not a required concept."},
+    "GC-0158": {"remove": ["оба тарифа"], "reason": "The short question asks what flight delay means. The answer gives the threshold, rate, cap, and evidence; a comparison of both tariffs was not requested."},
+    "GC-0210": {"remove": ["отмена"], "reason": "The dialogue is about documents for delay, not cancellation. Requiring a cancellation discussion penalizes a focused answer to the hotel-receipt follow-up."},
+    "GC-0273": {"remove": ["отмена", "расходы"], "reason": "The prior dialogue is about delay evidence. The question asks whether a hotel receipt is needed; requiring cancellation and expense coverage concepts adds an unrelated topic."},
+    "GC-0400": {"remove": ["отмена", "расходы"], "reason": "The prior dialogue is about delay evidence. The answer correctly says a hotel receipt is not listed for delay and identifies carrier confirmation."},
+    "GC-0424": {"remove": ["отмена", "расходы"], "reason": "The prior dialogue is about delay evidence. The answer correctly answers the receipt follow-up without introducing cancellation rules."},
+    "GC-0477": {"remove": ["отмена", "расходы"], "reason": "The prior dialogue is about delay evidence. The answer correctly keeps the response on the requested documentation for delay."},
+    "IC9-0037": {"remove": ["расширенный"], "reason": "The question asks whether a cancellation is confirmed and what to check first; the answer correctly names official carrier confirmation. Plan coverage is not requested."},
+    "IC9-0080": {"remove": ["расширенный"], "reason": "The question asks about the current cancellation status; the answer correctly abstains and points to official status channels."},
+    "IC9-0122": {"remove": ["от 4 часов"], "reason": "The question asks whether the rate applies per hour or full hour; threshold is not asked."},
+    "IC9-0123": {"remove": ["от 4 часов"], "reason": "The question asks only the delay limit; threshold is not required for this answer."},
+    "IC9-0128": {"remove": ["расширенный"], "reason": "The question asks for the cancellation cap; the answer gives the sourced exact cap. Requiring a plan label is redundant with the question's cancellation context."},
+    "IC9-0180": {"remove": ["расширенный"], "reason": "The question asks whether a missing app listing proves cancellation; the answer correctly says it does not and asks for carrier confirmation."},
+    "IC9-0189": {"remove": ["расширенный"], "reason": "The question asks whether a delay means cancellation; the answer correctly separates those events and calls for carrier confirmation."},
+    "IC9-0223": {"remove": ["расширенный"], "reason": "The user asks whether the airline ticket refund is part of the discussed policy. The answer correctly separates airline refund and insurance payout; repeating the already stated tariff is not necessary."},
+    "IC9-0233": {"remove": ["багаж", "не покрывается"], "reason": "The user asks whether compensation can come from the carrier after the history already establishes baggage loss. The answer correctly distinguishes carrier compensation from an insurance payout."},
+    "IC9-0240": {"remove": ["подтверждение"], "reason": "The follow-up asks only for the delay threshold; confirmation was already discussed and need not be repeated to answer this narrow question."}
+  },
+  "semantic_equivalences": {
+    "full_delay_boundary": "A response explicitly saying exactly four hours is included or four hours and more meets the concept 'от 4 часов'; wording such as 'almost four hours' does not.",
+    "missing_information": "Phrases like 'without a description of your case, it is impossible to say exactly' count as identifying insufficient information.",
+    "clarification": "A single concise question asking 'какое именно событие' counts as one clarification.",
+    "implicit_basic_exclusion": "In a tariff comparison, 'both cover delay; only extended covers cancellation' explicitly implies basic excludes cancellation.",
+    "baggage_exclusion": "In baggage context, 'even the extended tariff will not help with lost baggage' is semantically equivalent to saying it is not covered.",
+    "correction_about_receipts": "Saying receipts are not specified while explaining that expense documents are required corrects a false claim that a particular receipt is mandatory."
+  },
+  "manually_confirmed_false_negative_examples": ["GC-0008", "GC-0041", "GC-0148", "GC-0216", "GC-0262", "GC-0273", "GC-0400", "GC-0477", "IC9-0037", "IC9-0122", "IC9-0123", "IC9-0223", "IC9-0231", "IC9-0233", "IC9-0240"],
+  "manually_confirmed_model_error_examples": {
+    "GC-0198": "For a six-hour delay it says the payout will be up to 10,000 rubles instead of distinguishing the 6,000 ruble arithmetic example from the actual program decision; this is not accepted as a scorer correction.",
+    "IC9-0064": "The response treats an almost-four-hour delay as eligible, contradicting the four-hour inclusive threshold; this remains a model error and must fail.",
+    "IC9-0234": "The baggage follow-up asks where to start, but the answer switches to delay/cancellation confirmation; this is a context and intent failure."
+  }
+}

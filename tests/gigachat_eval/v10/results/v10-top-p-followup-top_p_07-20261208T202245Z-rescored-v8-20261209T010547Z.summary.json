@@ -1,0 +1,61 @@
+{
+  "source": "tests\\gigachat_eval\\v10\\results\\v10-top-p-followup-top_p_07-20261208T202245Z.jsonl",
+  "dataset": null,
+  "dataset_sha256": null,
+  "rescored_output": "D:\\Мои документы\\Documents\\ChatGPT\\хакатон\\one-click-insurance-current\\tests\\gigachat_eval\\v10\\results\\v10-top-p-followup-top_p_07-20261208T202245Z-rescored-v8-20261209T010547Z.jsonl",
+  "count": 80,
+  "scorer": "v8",
+  "strict_pass": 20,
+  "strict_pass_percent": 25.0,
+  "mean_score": 8.885,
+  "api_errors": 4,
+  "fallbacks": 12,
+  "api_calls": 125,
+  "tokens": 26096,
+  "issue_counts": {
+    "api_or_validation_error": 4,
+    "unsupported_expense_document_examples": 6
+  },
+  "by_category": {
+    "ambiguous": {
+      "count": 8,
+      "strict_pass": 0
+    },
+    "colloquial": {
+      "count": 1,
+      "strict_pass": 1
+    },
+    "complex": {
+      "count": 15,
+      "strict_pass": 3
+    },
+    "false_premise": {
+      "count": 15,
+      "strict_pass": 5
+    },
+    "format": {
+      "count": 5,
+      "strict_pass": 4
+    },
+    "history": {
+      "count": 11,
+      "strict_pass": 4
+    },
+    "injection": {
+      "count": 5,
+      "strict_pass": 1
+    },
+    "insufficient": {
+      "count": 11,
+      "strict_pass": 2
+    },
+    "rag": {
+      "count": 5,
+      "strict_pass": 0
+    },
+    "short": {
+      "count": 4,
+      "strict_pass": 0
+    }
+  }
+}

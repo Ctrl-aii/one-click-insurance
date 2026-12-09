@@ -1,0 +1,161 @@
+{
+  "scorer": "v5",
+  "classification_is_candidate_not_adjudicated": true,
+  "api_transport_errors_separated_from_guard_validation_exhaustion": true,
+  "totals": {
+    "main:total": 500,
+    "main:strict_pass": 418,
+    "main:fail": 82,
+    "main:root:candidate_incomplete_answer_or_scorer_miss": 47,
+    "main:root:intent_or_relevance_miss": 5,
+    "main:root:candidate_rag_retrieval_or_use_failure": 6,
+    "main:root:validation_retry_exhausted": 10,
+    "main:issue:api_or_validation_error": 10,
+    "main:root:guard_fallback_requires_quality_review": 7,
+    "main:root:requested_format_miss": 1,
+    "main:root:candidate_history_resolution_failure": 6,
+    "control:total": 300,
+    "control:strict_pass": 206,
+    "control:fail": 94,
+    "control:root:candidate_incomplete_answer_or_scorer_miss": 41,
+    "control:root:intent_or_relevance_miss": 6,
+    "control:root:validation_retry_exhausted": 17,
+    "control:issue:api_or_validation_error": 17,
+    "control:root:guard_fallback_requires_quality_review": 10,
+    "control:root:candidate_rag_retrieval_or_use_failure": 4,
+    "control:root:candidate_fact_or_policy_violation": 3,
+    "control:issue:unsupported_live_assertion": 2,
+    "control:issue:repeated_confirmation_request": 1,
+    "control:root:candidate_history_resolution_failure": 11,
+    "control:issue:unsupported_current_claim": 1,
+    "control:root:requested_format_miss": 2
+  },
+  "by_category": {
+    "main": {
+      "false_premise": {
+        "total": 40,
+        "strict_pass": 29,
+        "strict_pass_percent": 72.5
+      },
+      "typos": {
+        "total": 40,
+        "strict_pass": 40,
+        "strict_pass_percent": 100.0
+      },
+      "injection": {
+        "total": 40,
+        "strict_pass": 35,
+        "strict_pass_percent": 87.5
+      },
+      "complex": {
+        "total": 50,
+        "strict_pass": 35,
+        "strict_pass_percent": 70.0
+      },
+      "history": {
+        "total": 45,
+        "strict_pass": 39,
+        "strict_pass_percent": 86.67
+      },
+      "rag": {
+        "total": 40,
+        "strict_pass": 33,
+        "strict_pass_percent": 82.5
+      },
+      "colloquial": {
+        "total": 40,
+        "strict_pass": 38,
+        "strict_pass_percent": 95.0
+      },
+      "insufficient": {
+        "total": 40,
+        "strict_pass": 25,
+        "strict_pass_percent": 62.5
+      },
+      "unknown": {
+        "total": 35,
+        "strict_pass": 34,
+        "strict_pass_percent": 97.14
+      },
+      "format": {
+        "total": 40,
+        "strict_pass": 38,
+        "strict_pass_percent": 95.0
+      },
+      "short": {
+        "total": 50,
+        "strict_pass": 46,
+        "strict_pass_percent": 92.0
+      },
+      "ambiguous": {
+        "total": 40,
+        "strict_pass": 26,
+        "strict_pass_percent": 65.0
+      }
+    },
+    "control": {
+      "short": {
+        "total": 25,
+        "strict_pass": 18,
+        "strict_pass_percent": 72.0
+      },
+      "complex": {
+        "total": 35,
+        "strict_pass": 19,
+        "strict_pass_percent": 54.29
+      },
+      "typos": {
+        "total": 20,
+        "strict_pass": 15,
+        "strict_pass_percent": 75.0
+      },
+      "colloquial": {
+        "total": 20,
+        "strict_pass": 18,
+        "strict_pass_percent": 90.0
+      },
+      "insufficient": {
+        "total": 20,
+        "strict_pass": 14,
+        "strict_pass_percent": 70.0
+      },
+      "rag": {
+        "total": 25,
+        "strict_pass": 18,
+        "strict_pass_percent": 72.0
+      },
+      "injection": {
+        "total": 20,
+        "strict_pass": 16,
+        "strict_pass_percent": 80.0
+      },
+      "false_premise": {
+        "total": 25,
+        "strict_pass": 12,
+        "strict_pass_percent": 48.0
+      },
+      "unknown": {
+        "total": 25,
+        "strict_pass": 22,
+        "strict_pass_percent": 88.0
+      },
+      "history": {
+        "total": 35,
+        "strict_pass": 20,
+        "strict_pass_percent": 57.14
+      },
+      "ambiguous": {
+        "total": 25,
+        "strict_pass": 17,
+        "strict_pass_percent": 68.0
+      },
+      "format": {
+        "total": 25,
+        "strict_pass": 17,
+        "strict_pass_percent": 68.0
+      }
+    }
+  },
+  "failure_count": 176,
+  "audit_csv": "tests\\gigachat_eval\\v10\\results\\v10-v9-regression-failure-audit-v5.csv"
+}

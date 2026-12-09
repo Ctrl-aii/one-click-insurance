@@ -1,18 +1,34 @@
 import sqlite3
+import re
 import uuid
-from datetime import datetime, timezone
+from contextlib import contextmanager
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
+from typing import Literal
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
+
+from backend.gigachat_client import GigaChatError, asks_for_live_flight_status, configured as gigachat_configured, explain as gigachat_explain, explain_general as gigachat_explain_general
+from backend.gigachat_config import GIGACHAT_RUNTIME_VERSION
+from backend.official_web import search_official
+from backend.mvp_knowledge import contextual_plan, contextualize_question, conversational_answer, mentioned_plan, retrieve_clauses
+from backend.mvp_rules import INSURANCE_RULES, delay_minutes_from_hours, evaluate_claim
+from backend.mvp_weather import TIMEZONE as MVP_WEATHER_TIMEZONE, airport_weather
+from backend.product_api import initialize_database as initialize_product_database, router as product_router
 
 
 ROOT = Path(__file__).resolve().parent.parent
 STATIC_DIR = ROOT / "frontend"
+MVP_DIR = ROOT / "mvp"
 DATABASE = ROOT / "data" / "policies.sqlite3"
 POLICY_VERSION = "demo-v1"
+MVP_POLICY_VERSION = INSURANCE_RULES.version
+MVP_FLIGHT_ID = "S7-3007"
+MVP_DEPARTURE_DATE = "2026-12-25"
+MVP_PLAN_PRICES = {"basic": 390, "extended": 790}
 FORECASTS = {
     "low": {
         "risk_label": "Низкий риск задержки",
@@ -69,6 +85,42 @@ class PolicyRequest(BaseModel):
     consent: bool
 
 
+class MvpPolicyRequest(BaseModel):
+    booking_id: str = Field(min_length=8, max_length=80)
+    flight_id: str = Field(min_length=1, max_length=80)
+    departure_date: str = Field(min_length=10, max_length=10)
+    plan_id: str = Field(pattern="^(basic|extended)$")
+    consent: bool
+
+
+class MvpClaimPreviewRequest(BaseModel):
+    policy_id: str = Field(min_length=1, max_length=80)
+    event_type: Literal["delay", "cancel", "baggage"]
+    delay_hours: float = Field(default=0, ge=0, le=72)
+    delay_minutes: int | None = Field(default=None, ge=0, le=4320)
+    expenses_rub: int = Field(default=0, ge=0, le=1000000)
+    carrier_confirmed: bool = False
+    expense_documents: bool = False
+
+
+class MvpClaimSubmissionRequest(MvpClaimPreviewRequest):
+    submission_id: str = Field(min_length=8, max_length=80)
+    comment: str = Field(default="", max_length=500)
+
+
+class MvpAssistantRequest(BaseModel):
+    question: str = Field(min_length=2, max_length=500)
+    history: list[dict[str, str]] = Field(default_factory=list, max_length=20)
+    policy_id: str | None = Field(default=None, max_length=80)
+    event_type: Literal["delay", "cancel", "baggage"] | None = None
+    delay_hours: float = Field(default=0, ge=0, le=72)
+    delay_minutes: int | None = Field(default=None, ge=0, le=4320)
+    expenses_rub: int = Field(default=0, ge=0, le=1000000)
+    carrier_confirmed: bool = False
+    expense_documents: bool = False
+    external_ai_consent: bool = False
+
+
 class AssistantTurn(BaseModel):
     role: str = Field(pattern="^(user|assistant)$")
     content: str = Field(min_length=1, max_length=1000)
@@ -80,11 +132,16 @@ class AssistantRequest(BaseModel):
     history: list[AssistantTurn] = Field(default_factory=list, max_length=12)
 
 
+@contextmanager
 def connect_database():
     DATABASE.parent.mkdir(parents=True, exist_ok=True)
     connection = sqlite3.connect(DATABASE)
     connection.row_factory = sqlite3.Row
-    return connection
+    try:
+        with connection:
+            yield connection
+    finally:
+        connection.close()
 
 
 def initialize_database():
@@ -107,6 +164,41 @@ def initialize_database():
                 version TEXT NOT NULL
             )"""
         )
+        connection.execute(
+            """CREATE TABLE IF NOT EXISTS mvp_policies (
+                policy_id TEXT PRIMARY KEY,
+                booking_id TEXT NOT NULL UNIQUE,
+                flight_id TEXT NOT NULL,
+                departure_date TEXT NOT NULL,
+                plan_id TEXT NOT NULL,
+                premium_rub INTEGER NOT NULL,
+                policy_version TEXT NOT NULL,
+                created_at TEXT NOT NULL
+            )"""
+        )
+        connection.execute(
+            """CREATE TABLE IF NOT EXISTS mvp_claims (
+                claim_id TEXT PRIMARY KEY,
+                submission_id TEXT NOT NULL UNIQUE,
+                policy_id TEXT NOT NULL,
+                event_type TEXT NOT NULL,
+                delay_hours REAL NOT NULL,
+                delay_minutes INTEGER NOT NULL DEFAULT 0,
+                expenses_rub INTEGER NOT NULL,
+                carrier_confirmed INTEGER NOT NULL,
+                expense_documents INTEGER NOT NULL,
+                comment TEXT NOT NULL,
+                preview_amount_rub INTEGER NOT NULL,
+                policy_version TEXT NOT NULL,
+                status TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                FOREIGN KEY (policy_id) REFERENCES mvp_policies(policy_id)
+            )"""
+        )
+        claim_columns = {row["name"] for row in connection.execute("PRAGMA table_info(mvp_claims)")}
+        if "delay_minutes" not in claim_columns:
+            connection.execute("ALTER TABLE mvp_claims ADD COLUMN delay_minutes INTEGER NOT NULL DEFAULT 0")
+            connection.execute("UPDATE mvp_claims SET delay_minutes = CAST(delay_hours * 60 AS INTEGER)")
         connection.executemany(
             "INSERT INTO policy_knowledge (topic, question, answer, version) VALUES (?, ?, ?, ?) ON CONFLICT(topic) DO UPDATE SET question = excluded.question, answer = excluded.answer, version = excluded.version",
             [(topic, question, answer, POLICY_VERSION) for topic, question, answer in KNOWLEDGE_BASE]
@@ -116,6 +208,7 @@ def initialize_database():
 @app.on_event("startup")
 def startup():
     initialize_database()
+    initialize_product_database()
 
 
 @app.get("/api/forecast")
@@ -136,6 +229,388 @@ def forecast(flight_id: str, departure_date: str, origin: str = "Екатери�
         "forecasted_at": datetime.now(timezone.utc).isoformat(),
         "scenario": scenario,
         **FORECASTS[scenario]
+    }
+
+
+@app.get("/api/mvp/forecast")
+def mvp_forecast(flight_id: str, departure_date: str):
+    if flight_id != MVP_FLIGHT_ID:
+        raise HTTPException(status_code=404, detail="Для этого рейса учебный прогноз недоступен.")
+    try:
+        arrival_date = date.fromisoformat(departure_date) + timedelta(days=1)
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail="Укажите дату в формате ГГГГ-ММ-ДД.") from error
+    return {"flight_id": flight_id, "departure_date": departure_date, "flight_data_status": "SIMULATED", **airport_weather(arrival_date)}
+
+
+def parse_mvp_weather_date(text: str, today: date) -> date | None:
+    normalized = text.lower().replace("ё", "е")
+    relative = (("послезавтра", 2), ("завтра", 1), ("сегодня", 0))
+    for word, offset in relative:
+        if re.search(rf"\b{word}\b", normalized):
+            return today + timedelta(days=offset)
+    match = re.search(r"\b(20\d{2})-(\d{1,2})-(\d{1,2})\b", normalized)
+    if match:
+        try:
+            return date(int(match.group(1)), int(match.group(2)), int(match.group(3)))
+        except ValueError:
+            return None
+    match = re.search(r"\b(\d{1,2})[./](\d{1,2})(?:[./](20\d{2}))?\b", normalized)
+    if match:
+        year = int(match.group(3)) if match.group(3) else today.year
+        month = int(match.group(2))
+        if not match.group(3) and today.month == 12 and month < 12:
+            year += 1
+        try:
+            return date(year, month, int(match.group(1)))
+        except ValueError:
+            return None
+    months = {
+        "января": 1, "февраля": 2, "марта": 3, "апреля": 4,
+        "мая": 5, "июня": 6, "июля": 7, "августа": 8,
+        "сентября": 9, "октября": 10, "ноября": 11, "декабря": 12,
+    }
+    match = re.search(r"\b(\d{1,2})\s+(января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря)(?:\s+(20\d{2}))?\b", normalized)
+    if not match:
+        return None
+    year = int(match.group(3)) if match.group(3) else today.year
+    month = months[match.group(2)]
+    if not match.group(3) and today.month == 12 and month < 12:
+        year += 1
+    try:
+        return date(year, month, int(match.group(1)))
+    except ValueError:
+        return None
+
+
+def mvp_weather_date(question: str, history: list[dict[str, str]], departure_date: str | None = None) -> date:
+    today = datetime.now(MVP_WEATHER_TIMEZONE).date()
+    explicit_date = parse_mvp_weather_date(question, today)
+    if explicit_date:
+        return explicit_date
+    for turn in reversed(history or []):
+        role = turn.get("role") if isinstance(turn, dict) else getattr(turn, "role", None)
+        content = turn.get("content", "") if isinstance(turn, dict) else getattr(turn, "content", "")
+        if role == "user":
+            prior_date = parse_mvp_weather_date(content, today)
+            if prior_date:
+                return prior_date
+    if departure_date:
+        try:
+            return date.fromisoformat(departure_date) + timedelta(days=1)
+        except ValueError:
+            pass
+    return today
+
+
+@app.post("/api/mvp/policies")
+def create_mvp_policy(request: MvpPolicyRequest):
+    if not request.consent:
+        raise HTTPException(status_code=422, detail="Для демо-оформления нужно согласие.")
+    if request.flight_id != MVP_FLIGHT_ID or request.departure_date != MVP_DEPARTURE_DATE:
+        raise HTTPException(status_code=422, detail="Рейс не соответствует учебному сценарию.")
+
+    with connect_database() as connection:
+        connection.execute(
+            "INSERT OR IGNORE INTO mvp_policies (policy_id, booking_id, flight_id, departure_date, plan_id, premium_rub, policy_version, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                str(uuid.uuid4()),
+                request.booking_id,
+                request.flight_id,
+                request.departure_date,
+                request.plan_id,
+                MVP_PLAN_PRICES[request.plan_id],
+                MVP_POLICY_VERSION,
+                datetime.now(timezone.utc).isoformat()
+            )
+        )
+        created = connection.total_changes == 1
+        policy = connection.execute(
+            "SELECT * FROM mvp_policies WHERE booking_id = ?",
+            (request.booking_id,)
+        ).fetchone()
+        if policy["plan_id"] != request.plan_id:
+            raise HTTPException(status_code=409, detail="Для этого заказа уже выбран другой тариф.")
+
+    return {**dict(policy), "created": created, "source_status": "SIMULATED"}
+
+
+@app.post("/api/mvp/claims/preview")
+def preview_mvp_claim(request: MvpClaimPreviewRequest):
+    with connect_database() as connection:
+        policy = connection.execute(
+            "SELECT policy_id, plan_id, policy_version FROM mvp_policies WHERE policy_id = ?",
+            (request.policy_id,)
+        ).fetchone()
+    if not policy:
+        raise HTTPException(status_code=404, detail="Учебный полис не найден.")
+    if policy["policy_version"] != MVP_POLICY_VERSION:
+        raise HTTPException(status_code=409, detail="Версия учебных условий не поддерживается.")
+    result = evaluate_claim(
+        policy["plan_id"],
+        request.event_type,
+        request.delay_hours,
+        request.expenses_rub,
+        request.carrier_confirmed,
+        request.expense_documents,
+        delay_minutes=request.delay_minutes,
+    )
+    return {
+        "policy_id": policy["policy_id"],
+        "policy_version": policy["policy_version"],
+        "source_status": "SIMULATED",
+        "source_document": "docs/mvp-terms.md",
+        **result,
+    }
+
+
+@app.post("/api/mvp/claims")
+def create_mvp_claim(request: MvpClaimSubmissionRequest):
+    with connect_database() as connection:
+        policy = connection.execute(
+            "SELECT policy_id, plan_id, policy_version FROM mvp_policies WHERE policy_id = ?",
+            (request.policy_id,)
+        ).fetchone()
+        if not policy:
+            raise HTTPException(status_code=404, detail="Учебный полис не найден.")
+        if policy["policy_version"] != MVP_POLICY_VERSION:
+            raise HTTPException(status_code=409, detail="Версия учебных условий не поддерживается.")
+
+        reported_delay_minutes = request.delay_minutes if request.delay_minutes is not None else delay_minutes_from_hours(request.delay_hours)
+        stored_delay_hours = reported_delay_minutes / 60 if request.delay_minutes is not None else request.delay_hours
+        result = evaluate_claim(
+            policy["plan_id"],
+            request.event_type,
+            stored_delay_hours,
+            request.expenses_rub,
+            request.carrier_confirmed,
+            request.expense_documents,
+            delay_minutes=reported_delay_minutes,
+        )
+        if result["status"] != "ELIGIBLE" or result["amount_rub"] <= 0:
+            raise HTTPException(status_code=422, detail=result["explanation"])
+
+        comment = request.comment.strip()
+        values = (
+            request.submission_id,
+            request.policy_id,
+            request.event_type,
+            stored_delay_hours,
+            reported_delay_minutes,
+            request.expenses_rub,
+            int(request.carrier_confirmed),
+            int(request.expense_documents),
+            comment,
+        )
+        connection.execute(
+            """INSERT OR IGNORE INTO mvp_claims (
+                claim_id, submission_id, policy_id, event_type, delay_hours, delay_minutes, expenses_rub,
+                carrier_confirmed, expense_documents, comment, preview_amount_rub,
+                policy_version, status, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            (
+                str(uuid.uuid4()),
+                *values,
+                result["amount_rub"],
+                policy["policy_version"],
+                "RECEIVED",
+                datetime.now(timezone.utc).isoformat(),
+            ),
+        )
+        created = connection.total_changes == 1
+        claim = connection.execute(
+            "SELECT * FROM mvp_claims WHERE submission_id = ?",
+            (request.submission_id,)
+        ).fetchone()
+        stored_values = tuple(claim[field] for field in (
+            "submission_id", "policy_id", "event_type", "delay_hours", "delay_minutes", "expenses_rub",
+            "carrier_confirmed", "expense_documents", "comment",
+        ))
+        if stored_values != values:
+            raise HTTPException(status_code=409, detail="Этот номер отправки уже использован для другого заявления.")
+
+    return {**dict(claim), "created": created, "source_status": "SIMULATED"}
+
+
+@app.get("/api/mvp/claims/{claim_id}")
+def get_mvp_claim(claim_id: str):
+    with connect_database() as connection:
+        claim = connection.execute("SELECT * FROM mvp_claims WHERE claim_id = ?", (claim_id,)).fetchone()
+    if not claim:
+        raise HTTPException(status_code=404, detail="Учебное заявление не найдено.")
+    return {**dict(claim), "source_status": "SIMULATED"}
+
+
+@app.get("/api/mvp/assistant/status")
+def mvp_assistant_status():
+    return {"gigachat_configured": gigachat_configured(), "runtime_version": GIGACHAT_RUNTIME_VERSION}
+
+
+@app.post("/api/mvp/assistant")
+def answer_mvp_question(request: MvpAssistantRequest):
+    policy = None
+    if request.policy_id:
+        with connect_database() as connection:
+            policy = connection.execute(
+                "SELECT policy_id, plan_id, policy_version, departure_date FROM mvp_policies WHERE policy_id = ?",
+                (request.policy_id,)
+            ).fetchone()
+        if not policy:
+            raise HTTPException(status_code=404, detail="Учебный полис не найден.")
+
+    normalized_question = request.question.lower().replace("ё", "е")
+    retrieval_question = contextualize_question(request.question, request.history)
+    requested_plan = contextual_plan(request.question, request.history)
+    chosen_plan = requested_plan or (policy["plan_id"] if policy and "мой полис" in normalized_question else None)
+    direct_clauses = retrieve_clauses(request.question, chosen_plan)
+    clauses = retrieve_clauses(retrieval_question, chosen_plan)
+    web_sources = []
+    web_intent = any(term in retrieval_question.lower().replace("ё", "е") for term in ("сейчас", "сегодня", "последн", "актуаль", "официальн", "статус рейса", "правила авиакомпании", "правила возврата", "закон", "новост", "причин задерж", "какие причины", "аэропорт закрыт", "авиакомпания отмен"))
+    only_scope = len(clauses) == 1 and clauses[0]["rule_id"] == "HELP-SCOPE"
+    small_talk = bool(re.fullmatch(r"(?:кто ты|ты кто|подробнее|привет(?:ик)?(?:\s*,?\s*есть минутк\w*)?|здравствуйте|здравствуй|здрасьте|добрый день|доброе утро|добрый вечер|салют|хай|йо|здорово|спасибо(?: большое)?|благодарю|спс|пожалуйста|ок(?:ей)?|ясно|ага|ладно|хорошо(?:, так и сделаю)?|понял(?:а)?|да|нет|неа)[?!., ]*", normalized_question))
+    capability_question = bool(re.search(r"что ты (?:умеешь|можешь)|чем ты можешь помочь|какие вопросы можно задать", normalized_question))
+    direct_only_scope = len(direct_clauses) == 1 and direct_clauses[0]["rule_id"] == "HELP-SCOPE"
+    contextual_followup = bool(request.history and re.match(r"(?:а если|а сколько|а почему|а как|а базов|а расширенн|где\b|это\b|так\b|почему\b|не понял|не поняла|попроще|напомни|вернусь|и куда|и если|и\s+(?:сколько|какой|какая|где|если|что))", normalized_question))
+    explicit_topic_change = bool(re.search(r"\b(?:а теперь|другая тема|кстати)\b", normalized_question))
+    topic_correction = bool(re.search(r"(?:я спрашивал\w*.{0,30}билет|я про билет|я спрашивал не про страхов|ты меня не слушаешь)", normalized_question))
+    insurance_specific = bool(re.search(r"страхов\w*|полис\w*|тариф\w*|выплат\w*|перевозчик\w*|рейс\w*|погод\w*|аэропорт\w*|чек\w*|квитанц\w*|гостиниц\w*|отел\w*|расход\w*|подтвержден\w*|задерж\w*|отмен\w*|багаж\w*", normalized_question))
+    general_question = small_talk or topic_correction or not capability_question and not insurance_specific and (not contextual_followup or explicit_topic_change)
+    if not small_talk and (web_intent or only_scope and not capability_question and not insurance_specific):
+        web_sources = search_official(request.question)
+        clauses.extend(web_sources)
+    asks_live_flight_status = asks_for_live_flight_status(request.question, request.history)
+    if asks_live_flight_status:
+        return {
+            "answer": "Не удалось подтвердить актуальный статус именно этого рейса. Проверьте табло аэропорта или сайт/приложение авиакомпании.",
+            "mode": "LOCAL",
+            "citations": web_sources,
+            "policy_version": MVP_POLICY_VERSION,
+            "source_status": "UNAVAILABLE",
+            "flight_data_status": "SIMULATED",
+            "claim_result": None,
+        }
+    forecast = None
+    if any(word in normalized_question for word in ("погод", "прогноз", "мороз", "ветер", "туман")):
+        forecast = airport_weather(mvp_weather_date(request.question, request.history, policy["departure_date"] if policy else None))
+        clauses.insert(0, {
+            "rule_id": "WEATHER-STATUS",
+            "text": f"{forecast['signal']} {forecast['recommendation']}",
+            "source_document": forecast["source_url"],
+            "source_version": forecast["forecasted_at"],
+        })
+    asks_current_flight_event = bool(re.search(r"(?:сейчас|сегодня|в данный момент|на данный момент|по состоянию на сегодня).{0,90}(?:причин\w*.{0,30}(?:задерж|отмен)|(?:задерж|отмен)\w*.{0,30}причин|статус рейса)|(?:причин\w*.{0,30}(?:задерж|отмен)|(?:задерж|отмен)\w*.{0,30}причин).{0,90}(?:сейчас|сегодня|аэропорт)|(?:почему|из-за чего).{0,70}(?:отмен\w*|задерж\w*).{0,35}(?:сегодня|сейчас|прямо сейчас)", normalized_question))
+    has_live_flight_data = any(item.get("rule_id") == "LIVE-FLIGHT-STATUS" for item in web_sources)
+    if asks_current_flight_event and not has_live_flight_data:
+        return {
+            "answer": "Не удалось найти актуальное подтверждение причины в официальных источниках. Проверьте табло аэропорта или сообщения авиакомпании.",
+            "mode": "LOCAL",
+            "citations": [],
+            "policy_version": MVP_POLICY_VERSION,
+            "source_status": "UNAVAILABLE",
+            "flight_data_status": "SIMULATED",
+            "claim_result": None,
+        }
+    claim_result = None
+    if request.event_type and policy:
+        claim_result = evaluate_claim(
+            policy["plan_id"],
+            request.event_type,
+            request.delay_hours,
+            request.expenses_rub,
+            request.carrier_confirmed,
+            request.expense_documents,
+            delay_minutes=request.delay_minutes,
+        )
+        known_ids = {item["rule_id"] for item in clauses}
+        clauses.extend(
+            {**item, "source_document": "docs/mvp-terms.md", "source_version": policy["policy_version"]}
+            for item in claim_result["citations"]
+            if item["rule_id"] not in known_ids
+        )
+
+    if general_question:
+        answer = "Не удалось подтвердить ответ по доступным источникам."
+        mode = "LOCAL"
+        general_facts = retrieve_clauses(request.question + " возврат билета") if topic_correction else [item for item in direct_clauses if item.get("rule_id") == "HELP-SCOPE"] if direct_only_scope else []
+        citations = [*general_facts, *web_sources]
+        current_request = bool(re.search(r"(?:сейчас|сегодня|завтра|актуальн\w*|последн\w*|текущ\w*|по состоянию|статус рейса|свеж\w* данн|на данный момент)", request.question.lower().replace("ё", "е")))
+        if current_request and not web_sources:
+            answer = "Не удалось найти актуальное подтверждение в официальных источниках. Проверьте сайт или приложение авиакомпании либо табло аэропорта."
+            return {
+                "answer": answer,
+                "mode": "LOCAL",
+                "citations": citations,
+                "policy_version": MVP_POLICY_VERSION,
+                "source_status": "UNAVAILABLE",
+                "flight_data_status": "SIMULATED",
+                "claim_result": None,
+            }
+        if request.external_ai_consent and gigachat_configured():
+            try:
+                answer = gigachat_explain_general(request.question, web_sources, request.history, general_facts)
+                mode = "GIGACHAT"
+            except GigaChatError as error:
+                mode = "FALLBACK"
+                answer = error.fallback_answer or "Не удалось сформировать ответ. Попробуйте переформулировать вопрос."
+        return {
+            "answer": answer,
+            "mode": mode,
+            "citations": citations,
+            "policy_version": MVP_POLICY_VERSION,
+            "source_status": "LIVE" if web_sources else "SIMULATED",
+            "flight_data_status": "SIMULATED",
+            "claim_result": None,
+        }
+
+    if claim_result:
+        local_answer = claim_result["explanation"]
+        if claim_result["status"] == "ELIGIBLE":
+            local_answer += f" Предварительная учебная сумма: {claim_result['amount_rub']:,} ₽.".replace(",", " ")
+    elif forecast and any(word in normalized_question for word in ("защит", "страхов", "тариф")):
+        local_answer = f"{forecast['signal']} Оба учебных тарифа покрывают задержку от 4 часов. Расширенный также покрывает отмену по условиям; потеря багажа не покрывается."
+    elif clauses:
+        rule_ids = {item["rule_id"] for item in clauses}
+        delay_hours = re.search(r"(\d+(?:[.,]\d+)?)\s*час", normalized_question)
+        if requested_plan == "basic" and any(word in normalized_question for word in ("покрыва", "страхов", "защит", "полис", "тариф")):
+            local_answer = "Базовый учебный тариф покрывает задержку от 4 часов. Отмену рейса и потерю багажа он не покрывает."
+        elif requested_plan == "extended" and any(word in normalized_question for word in ("покрыва", "страхов", "защит", "полис", "тариф")):
+            local_answer = "Расширенный учебный тариф покрывает задержку от 4 часов и отмену рейса по условиям. Потеря багажа не покрывается."
+        elif delay_hours and "DELAY-4H" in rule_ids:
+            if float(delay_hours.group(1).replace(",", ".")) < 4:
+                local_answer = "Задержка менее 4 часов по учебным условиям не оплачивается."
+            else:
+                local_answer = "Задержка от 4 часов входит в оба учебных тарифа. Для выплаты нужно подтверждение от перевозчика; сумму определяет программа по условиям полиса."
+        elif {"DELAY-4H", "CANCEL-EXTENDED", "BAGGAGE-EXCLUDED"}.issubset(rule_ids) and not any(word in normalized_question for word in ("документ", "задерж", "отмен", "багаж")):
+            local_answer = "Оба учебных тарифа покрывают задержку от 4 часов. Расширенный также покрывает отмену рейса по условиям. Потеря багажа не покрывается."
+        elif "документ" in normalized_question or "справк" in normalized_question:
+            evidence = [item["text"] for item in clauses if item["rule_id"] in ("CARRIER-EVIDENCE", "EXPENSE-EVIDENCE")]
+            local_answer = " ".join(evidence) if evidence else clauses[0]["text"]
+        elif "HELP-DELAY-CAUSES" in rule_ids:
+            local_answer = "Учебные условия не перечисляют причины задержки. Оба тарифа покрывают подтверждённую перевозчиком задержку от 4 часов. При отмене только расширенный тариф покрывает подтверждённые невозвратные расходы; возврат билета зависит от авиакомпании и тарифа."
+        else:
+            local_answer = clauses[0]["text"]
+    else:
+        local_answer = "Не нашёл подходящий пункт в материалах проекта и не смог подтвердить ответ официальными источниками."
+
+    mode = "LOCAL"
+    answer = local_answer
+    if request.external_ai_consent and gigachat_configured() and clauses:
+        try:
+            answer = gigachat_explain(request.question, clauses, claim_result, request.history)
+            mode = "GIGACHAT"
+        except GigaChatError as error:
+            if error.fallback_answer:
+                answer = error.fallback_answer
+            mode = "FALLBACK"
+
+    return {
+        "answer": answer,
+        "mode": mode,
+        "citations": clauses,
+        "policy_version": MVP_POLICY_VERSION,
+        "source_status": "LIVE" if web_sources or forecast and forecast.get("source_status") == "LIVE" else "SIMULATED",
+        "flight_data_status": "SIMULATED",
+        "claim_result": claim_result,
     }
 
 
@@ -217,7 +692,8 @@ def get_policy(policy_id: str):
 
 @app.get("/")
 def index():
-    return FileResponse(STATIC_DIR / "index.html")
+    return RedirectResponse("/mvp/", status_code=307)
 
 
-app.mount("/", StaticFiles(directory=STATIC_DIR), name="assets")
+app.include_router(product_router)
+app.mount("/mvp", StaticFiles(directory=ROOT / "mvp", html=True), name="mvp")

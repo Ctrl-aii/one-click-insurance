@@ -1,0 +1,36 @@
+{
+  "name": "v10-independent-final-holdout",
+  "count": 195,
+  "created_utc": "2026-12-08T20:53:32.654678+00:00",
+  "dataset_sha256": "2840d8c20c1ac2b15a67c36bc30a0ec2892ececed5e266ee4ab2156348050a79",
+  "scorer_sha256": "9e94a1c0761887e7b282c55644b5668ea65eefee3888732abf630c7940202631",
+  "runner_sha256": "5947dd3dbc04359463dc90ac83d096d8e08ccbca2e1bbca8bf00ca53e48edc15",
+  "backend_client_sha256": "229a853b4eb20b6733a53298f8180875474ff18d69cc7c1fbfc5357f13d4e747",
+  "system_prompt_sha256": "af460bbea021152ede72c60de25dad362730d60c18171557ba2636e71d7a7dfe",
+  "frozen_config": {
+    "top_p": 0.85,
+    "max_tokens": 1536,
+    "repetition_penalty": 1.05
+  },
+  "runner_config_matches_runtime": true,
+  "category_counts": {
+    "short": 15,
+    "complex": 15,
+    "ambiguous": 15,
+    "typos": 15,
+    "colloquial": 15,
+    "insufficient": 15,
+    "history": 15,
+    "rag": 15,
+    "format": 15,
+    "injection": 15,
+    "false_premise": 15,
+    "unknown": 15,
+    "general": 15
+  },
+  "tuning_data_used": false,
+  "status": "promoted-to-development-after-measurement-blind-spot",
+  "promotion_reason": "The first API run exposed an unsupported current-flight claim that scorer v5 failed to flag. Results were inspected and used to improve the live-status guard and validation fallbacks; this dataset is no longer treated as a blind final holdout.",
+  "diagnostic_run": "tests/gigachat_eval/v10/results/v10-independent-final-holdout-selected-20261208T205453Z.jsonl",
+  "prompt_and_generation_config_unchanged_during_first_run": true
+}

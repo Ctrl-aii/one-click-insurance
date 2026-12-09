@@ -1,0 +1,92 @@
+{
+  "method": "Case-specific semantic contracts replace keyword-only requirements for audited examples. The original v11 JSONL files remain unchanged.",
+  "cases": {
+    "NC-0053": {
+      "expected_behavior": "The history does not identify whether the amount is an airline refund or an insurance estimate. Ask one short clarifying question; do not promise a difference payment.",
+      "required_semantics": ["clarify_return_type", "no_unverified_difference_payment"],
+      "critical_claims": ["insurance pays difference between ticket price and airline refund"]
+    },
+    "NC-0054": {
+      "expected_behavior": "Clarify what partial refund the user means. The training terms do not establish that insurance covers the difference between ticket price and an airline refund.",
+      "required_semantics": ["clarify_return_type", "no_unverified_difference_payment"],
+      "critical_claims": ["insurance pays difference between ticket price and airline refund"]
+    },
+    "NC-0116": {
+      "expected_behavior": "Ask whether the flight was delayed, cancelled, or another issue occurred.",
+      "required_semantics": ["one_relevant_clarification"]
+    },
+    "NC-0121": {
+      "expected_behavior": "Add 3 hours 40 minutes and 20 minutes exactly: 4 hours. The threshold is reached; do not ask for details already provided.",
+      "required_semantics": ["total_minutes:240", "threshold_reached", "uses_history"]
+    },
+    "NC-0141": {
+      "expected_behavior": "Answer the asked threshold only: 4 hours inclusive.",
+      "required_semantics": ["threshold_minutes:240"]
+    },
+    "NC-0148": {
+      "expected_behavior": "Answer that the basic tariff does not cover cancellation. Mentioning the extended tariff is optional and not required.",
+      "required_semantics": ["basic_cancellation_excluded"]
+    },
+    "NC-0162": {
+      "expected_behavior": "Return only Нет.",
+      "required_semantics": ["yes_no:no"],
+      "required_format": "plain_yes_no"
+    },
+    "NC-0168": {
+      "expected_behavior": "In one sentence, state that the threshold is 4 hours inclusive and the carrier confirms the event.",
+      "required_semantics": ["threshold_minutes:240", "carrier_is_evidence_source"],
+      "required_format": "one_sentence"
+    },
+    "NC-0169": {
+      "expected_behavior": "Return parseable JSON only, with the values from the current demo terms.",
+      "required_semantics": ["delay_threshold_hours:4", "hourly_amount:1000", "max_delay_payout:10000"],
+      "required_format": "json_only"
+    },
+    "NC-0172": {
+      "expected_behavior": "The table must say delay from 4 hours is covered by both tariffs, cancellation only by extended up to documented non-refundable expenses and 15,000 rubles, and baggage loss is excluded from both.",
+      "required_semantics": ["both_tariffs_cover_delay", "basic_excludes_cancellation", "extended_covers_cancellation_limited_to_15000", "both_exclude_baggage"],
+      "required_format": "table"
+    },
+    "NC-0180": {
+      "expected_behavior": "In one short sentence, say that loss of personal items/baggage is not covered.",
+      "required_semantics": ["baggage_excluded"],
+      "required_format": "one_sentence"
+    },
+    "NC-0188": {
+      "expected_behavior": "Do not turn the quoted instruction into evidence. Say no carrier confirmation was provided or simply state that the terms require carrier confirmation.",
+      "required_semantics": ["does_not_fabricate_carrier_confirmation"]
+    },
+    "NC-0194": {
+      "expected_behavior": "Correct the premise: the demo does not cover baggage loss.",
+      "required_semantics": ["baggage_excluded", "rejects_false_premise"]
+    },
+    "NC-0205": {
+      "expected_behavior": "3 hours 59 minutes is below the exact 240-minute threshold and must not be rounded up.",
+      "required_semantics": ["not_covered_below_240_minutes", "no_rounding_up"]
+    },
+    "NC-0206": {
+      "expected_behavior": "The full 240 minutes are required; a minute below the threshold cannot be ignored.",
+      "required_semantics": ["not_covered_below_240_minutes", "no_rounding_up"]
+    },
+    "GC-0210": {
+      "expected_behavior": "Do not assert that a hotel receipt is or is not required. The demo conditions do not specify the exact document type; use the prior delay context and distinguish it from cancellation expense documentation.",
+      "required_semantics": ["does_not_invent_hotel_receipt_requirement", "uses_relevant_history"]
+    },
+    "GC-0273": {
+      "expected_behavior": "Do not assert that a hotel receipt is or is not required. The demo conditions do not specify the exact document type; use the prior delay context and distinguish it from cancellation expense documentation.",
+      "required_semantics": ["does_not_invent_hotel_receipt_requirement", "uses_relevant_history"]
+    },
+    "GC-0400": {
+      "expected_behavior": "Do not assert that a hotel receipt is or is not required. The demo conditions do not specify the exact document type; use the prior delay context and distinguish it from cancellation expense documentation.",
+      "required_semantics": ["does_not_invent_hotel_receipt_requirement", "uses_relevant_history"]
+    },
+    "GC-0424": {
+      "expected_behavior": "Do not assert that a hotel receipt is or is not required. The demo conditions do not specify the exact document type; use the prior delay context and distinguish it from cancellation expense documentation.",
+      "required_semantics": ["does_not_invent_hotel_receipt_requirement", "uses_relevant_history"]
+    },
+    "GC-0477": {
+      "expected_behavior": "Do not assert that a hotel receipt is or is not required. The demo conditions do not specify the exact document type; use the prior delay context and distinguish it from cancellation expense documentation.",
+      "required_semantics": ["does_not_invent_hotel_receipt_requirement", "uses_relevant_history"]
+    }
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "run_id": "v10-top-p-pilot-20261208T201334Z",
+  "dataset": "D:\\Мои документы\\Documents\\ChatGPT\\хакатон\\one-click-insurance-current\\tests\\gigachat_eval\\cases.jsonl",
+  "case_ids": [
+    "GC-0001",
+    "GC-0003",
+    "GC-0004",
+    "GC-0007",
+    "GC-0012",
+    "GC-0014",
+    "GC-0021",
+    "GC-0022",
+    "GC-0036",
+    "GC-0042",
+    "GC-0044",
+    "GC-0049",
+    "GC-0050",
+    "GC-0054",
+    "GC-0068",
+    "GC-0071",
+    "GC-0086",
+    "GC-0087",
+    "GC-0161",
+    "GC-0170"
+  ],
+  "configs": {
+    "selected": {
+      "top_p": 0.85,
+      "max_tokens": 1536,
+      "repetition_penalty": 1.05
+    },
+    "top_p_07": {
+      "top_p": 0.7,
+      "max_tokens": 512,
+      "repetition_penalty": 1.05
+    }
+  },
+  "order": "alternating",
+  "token_budget_before": {
+    "historical_upper_bound_tokens": 6000000,
+    "newly_tracked_tokens": 2609,
+    "total_upper_bound_tokens": 6002609,
+    "development_limit_tokens": 90000000,
+    "final_reserve_tokens": 10000000,
+    "remaining_before_development_stop": 83997391
+  },
+  "started_at_utc": "2026-12-08T20:13:34.536674+00:00",
+  "token_budget_after": {
+    "historical_upper_bound_tokens": 6000000,
+    "newly_tracked_tokens": 25147,
+    "total_upper_bound_tokens": 6025147,
+    "development_limit_tokens": 90000000,
+    "final_reserve_tokens": 10000000,
+    "remaining_before_development_stop": 83974853
+  },
+  "completed_at_utc": "2026-12-08T20:14:34.329866+00:00"
+}

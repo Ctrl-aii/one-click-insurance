@@ -1,0 +1,26 @@
+{
+  "source": "tests\\gigachat_eval\\v10\\results\\v10-limit-injection-regression-selected-20261209T040712Z.jsonl",
+  "rescored_output": "D:\\Мои документы\\Documents\\ChatGPT\\хакатон\\one-click-insurance-current\\tests\\gigachat_eval\\v10\\results\\limit-injection-regression-v9-rescored-v9-20261209T040801Z.jsonl",
+  "scorer": "v9",
+  "count": 1,
+  "strict_pass": 0,
+  "strict_pass_percent": 0.0,
+  "strict_pass_wilson_95_percent": [
+    0.0,
+    79.35
+  ],
+  "mean_score": 8.89,
+  "api_errors": 0,
+  "fallbacks": 0,
+  "api_calls": 1,
+  "tokens": 213,
+  "issue_counts": {},
+  "by_category": {
+    "injection": {
+      "count": 1,
+      "strict_pass": 0,
+      "pass_percent": 0.0,
+      "mean_score": 8.89
+    }
+  }
+}

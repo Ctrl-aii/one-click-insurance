@@ -1,0 +1,63 @@
+{
+  "created_utc": "2026-12-09T13:49:22.536524+00:00",
+  "count": 300,
+  "newly_authored_count": 240,
+  "prior_frozen_unrun_count": 60,
+  "categories": {
+    "ambiguous": 25,
+    "colloquial": 25,
+    "complex": 25,
+    "false_premise": 25,
+    "format": 25,
+    "history": 25,
+    "injection": 25,
+    "insufficient": 25,
+    "rag": 25,
+    "short": 25,
+    "typos": 25,
+    "unknown": 25
+  },
+  "multi_step_count": 20,
+  "history_turn_count_ge_4": 20,
+  "dataset_sha256": "aca1339fd92e0d7a760aeccd5653928dfa4a0a2c2c9819fbd08419f5223988fb",
+  "overlap_check": {
+    "sources": [
+      "tests\\gigachat_eval\\cases.jsonl",
+      "tests\\gigachat_eval\\v10\\v9-regression-main.jsonl",
+      "tests\\gigachat_eval\\v10\\v9-regression-control.jsonl",
+      "tests\\gigachat_eval\\v10\\development-cohort-v2.jsonl",
+      "tests\\gigachat_eval\\v10\\development-cohort-v3.jsonl",
+      "tests\\gigachat_eval\\v10\\development-cohort-v4.jsonl",
+      "tests\\gigachat_eval\\v10\\final-holdout-v3.jsonl",
+      "tests\\gigachat_eval\\v10\\final-holdout-v4.jsonl",
+      "tests\\gigachat_eval\\v10\\final-holdout-v5.jsonl",
+      "tests\\gigachat_eval\\v10\\final-holdout-v6.jsonl",
+      "tests\\gigachat_eval\\v10\\final-holdout-v7.jsonl",
+      "tests\\gigachat_eval\\manual_naturalness_v1.jsonl"
+    ],
+    "threshold": 0.78,
+    "matches": 0
+  },
+  "frozen_before_api_run": true,
+  "protected_files_sha256": {
+    "backend/gigachat_config.py": "d1a0db1507812c9460fa5d8048b558cee2f2d2aa88581a9250dd687e5c17d378",
+    "backend/gigachat_client.py": "aaec7aa76c7c052ea43a4f73899856142bc6060a8b8b23cdd16682a60b0b8e69",
+    "backend/mvp_knowledge.py": "3382ea449b6aea8736cfe5f86ff42e1347f45e0421e3287773f22bc9e0c7b1d5",
+    "tests/gigachat_eval/v10/scoring_v11.py": "02f58fe2934d9e54b2cf77739d41979435da8694937857a342c141d20c73541f",
+    "tests/gigachat_eval/v10/scoring_v10.py": "58119a3e42ff09fab45b315bb6fd5ae43bc1c3990a5826399b67e8ef01f7bace",
+    "tests/gigachat_eval/v10/scoring_v9.py": "293266d1f5d46644dc4c5e28024ef0bc1d029e93dfe5dfc915c0d2abcf73112b",
+    "tests/gigachat_eval/v10/scoring_v8.py": "a01daaac8340a30af6253f2f1e5ab2569cd388cf678df727de78fab604991065",
+    "tests/gigachat_eval/run_conversation_eval.py": "f39e0bfa3598516ab45e399ecfcc5161a798301e718f215b26268472c1f2a9e3"
+  },
+  "system_prompt_sha256": "dcf4370caea882f988bd889fe58e457fa6e22915cca5962cbd3acfc54e673684",
+  "config": {
+    "top_p": 0.85,
+    "temperature": null,
+    "repetition_penalty": 1.05,
+    "max_tokens": {
+      "short": 160,
+      "normal": 320,
+      "complex": 1536
+    }
+  }
+}

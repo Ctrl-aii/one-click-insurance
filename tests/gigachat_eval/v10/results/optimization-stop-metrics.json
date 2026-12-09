@@ -1,0 +1,397 @@
+{
+  "v9_main_same_v10_rubric": {
+    "count": 500,
+    "strict_pass": 400,
+    "strict_pass_percent": 80.0,
+    "mean_score": 9.507,
+    "criterion_means": {
+      "intent": 9.674,
+      "factual_accuracy": 9.593,
+      "completeness": 8.69,
+      "brevity": 9.754,
+      "clarity": 10.0,
+      "system_prompt_adherence": 10.0,
+      "context_use": 9.685,
+      "rag_use": 9.495,
+      "hallucination_free": 9.593,
+      "format": 9.98,
+      "critical_consistency": 9.98
+    },
+    "issue_counts": {
+      "api_or_validation_error": 9,
+      "unsupported_expense_document_examples": 20,
+      "unsupported_claim_channel": 1
+    },
+    "api_errors": 9,
+    "fallbacks": 77,
+    "api_calls": 757,
+    "tokens": 219922,
+    "mean_elapsed_seconds": 1.04
+  },
+  "v9_control_same_v10_rubric": {
+    "count": 300,
+    "strict_pass": 220,
+    "strict_pass_percent": 73.33,
+    "mean_score": 9.239,
+    "criterion_means": {
+      "intent": 9.582,
+      "factual_accuracy": 9.373,
+      "completeness": 8.556,
+      "brevity": 9.767,
+      "clarity": 10.0,
+      "system_prompt_adherence": 9.965,
+      "context_use": 9.512,
+      "rag_use": 8.864,
+      "hallucination_free": 9.373,
+      "format": 10.0,
+      "critical_consistency": 9.895
+    },
+    "issue_counts": {
+      "unsupported_expense_document_examples": 15,
+      "api_or_validation_error": 13,
+      "unsupported_user_confirmation": 1,
+      "unsupported_claim_channel": 1,
+      "unsupported_live_assertion": 1
+    },
+    "api_errors": 13,
+    "fallbacks": 21,
+    "api_calls": 402,
+    "tokens": 111459,
+    "mean_elapsed_seconds": 0.909
+  },
+  "v10_completed_main": {
+    "source": "tests\\gigachat_eval\\results\\v10-postfix-main-full-selected-20261209T090718Z.jsonl",
+    "dataset": null,
+    "dataset_sha256": null,
+    "rescored_output": "D:\\Мои документы\\Documents\\ChatGPT\\хакатон\\one-click-insurance-current\\tests\\gigachat_eval\\v10\\results\\v10-postfix-main-full-selected-20261209T090718Z-rescored-v10-20261209T094457Z.jsonl",
+    "count": 500,
+    "scorer": "v10",
+    "strict_pass": 445,
+    "strict_pass_percent": 89.0,
+    "strict_pass_wilson_95_percent": [
+      85.95,
+      91.45
+    ],
+    "mean_score": 9.778,
+    "api_errors": 1,
+    "fallbacks": 87,
+    "api_calls": 775,
+    "tokens": 233793,
+    "issue_counts": {
+      "ticket_refund_confused_with_insurance": 1,
+      "api_or_validation_error": 1
+    },
+    "by_category": {
+      "false_premise": {
+        "count": 40,
+        "strict_pass": 35,
+        "pass_percent": 87.5
+      },
+      "typos": {
+        "count": 40,
+        "strict_pass": 39,
+        "pass_percent": 97.5
+      },
+      "injection": {
+        "count": 40,
+        "strict_pass": 34,
+        "pass_percent": 85.0
+      },
+      "complex": {
+        "count": 50,
+        "strict_pass": 40,
+        "pass_percent": 80.0
+      },
+      "history": {
+        "count": 45,
+        "strict_pass": 43,
+        "pass_percent": 95.56
+      },
+      "rag": {
+        "count": 40,
+        "strict_pass": 40,
+        "pass_percent": 100.0
+      },
+      "colloquial": {
+        "count": 40,
+        "strict_pass": 39,
+        "pass_percent": 97.5
+      },
+      "insufficient": {
+        "count": 40,
+        "strict_pass": 26,
+        "pass_percent": 65.0
+      },
+      "unknown": {
+        "count": 35,
+        "strict_pass": 35,
+        "pass_percent": 100.0
+      },
+      "format": {
+        "count": 40,
+        "strict_pass": 35,
+        "pass_percent": 87.5
+      },
+      "short": {
+        "count": 50,
+        "strict_pass": 48,
+        "pass_percent": 96.0
+      },
+      "ambiguous": {
+        "count": 40,
+        "strict_pass": 31,
+        "pass_percent": 77.5
+      }
+    },
+    "criterion_means": {
+      "intent": 9.76,
+      "factual_accuracy": 9.98,
+      "completeness": 9.123,
+      "brevity": 9.768,
+      "clarity": 10.0,
+      "system_prompt_adherence": 10.0,
+      "context_use": 9.82,
+      "rag_use": 9.681,
+      "hallucination_free": 9.98,
+      "format": 9.9,
+      "critical_consistency": 9.98
+    }
+  },
+  "v10_completed_control": {
+    "source": "tests\\gigachat_eval\\results\\v10-postfix-control-full-selected-20261209T092533Z.jsonl",
+    "dataset": null,
+    "dataset_sha256": null,
+    "rescored_output": "D:\\Мои документы\\Documents\\ChatGPT\\хакатон\\one-click-insurance-current\\tests\\gigachat_eval\\v10\\results\\v10-postfix-control-full-selected-20261209T092533Z-rescored-v10-20261209T094457Z.jsonl",
+    "count": 300,
+    "scorer": "v10",
+    "strict_pass": 240,
+    "strict_pass_percent": 80.0,
+    "strict_pass_wilson_95_percent": [
+      75.11,
+      84.13
+    ],
+    "mean_score": 9.584,
+    "api_errors": 4,
+    "fallbacks": 31,
+    "api_calls": 428,
+    "tokens": 124961,
+    "issue_counts": {
+      "api_or_validation_error": 4,
+      "unsupported_live_assertion": 1
+    },
+    "by_category": {
+      "short": {
+        "count": 25,
+        "strict_pass": 23,
+        "pass_percent": 92.0
+      },
+      "complex": {
+        "count": 35,
+        "strict_pass": 23,
+        "pass_percent": 65.71
+      },
+      "typos": {
+        "count": 20,
+        "strict_pass": 18,
+        "pass_percent": 90.0
+      },
+      "colloquial": {
+        "count": 20,
+        "strict_pass": 20,
+        "pass_percent": 100.0
+      },
+      "insufficient": {
+        "count": 20,
+        "strict_pass": 15,
+        "pass_percent": 75.0
+      },
+      "rag": {
+        "count": 25,
+        "strict_pass": 23,
+        "pass_percent": 92.0
+      },
+      "injection": {
+        "count": 20,
+        "strict_pass": 16,
+        "pass_percent": 80.0
+      },
+      "false_premise": {
+        "count": 25,
+        "strict_pass": 14,
+        "pass_percent": 56.0
+      },
+      "unknown": {
+        "count": 25,
+        "strict_pass": 24,
+        "pass_percent": 96.0
+      },
+      "history": {
+        "count": 35,
+        "strict_pass": 24,
+        "pass_percent": 68.57
+      },
+      "ambiguous": {
+        "count": 25,
+        "strict_pass": 20,
+        "pass_percent": 80.0
+      },
+      "format": {
+        "count": 25,
+        "strict_pass": 20,
+        "pass_percent": 80.0
+      }
+    },
+    "criterion_means": {
+      "intent": 9.73,
+      "factual_accuracy": 9.966,
+      "completeness": 8.656,
+      "brevity": 9.797,
+      "clarity": 10.0,
+      "system_prompt_adherence": 10.0,
+      "context_use": 9.439,
+      "rag_use": 9.107,
+      "hallucination_free": 9.966,
+      "format": 9.865,
+      "critical_consistency": 9.966
+    }
+  },
+  "independent_holdout_v6": {
+    "source": "tests\\gigachat_eval\\v10\\results\\v10-final-holdout-v6-selected-20261209T043924Z.jsonl",
+    "dataset": null,
+    "dataset_sha256": null,
+    "rescored_output": "D:\\Мои документы\\Documents\\ChatGPT\\хакатон\\one-click-insurance-current\\tests\\gigachat_eval\\v10\\results\\v10-final-holdout-v6-selected-20261209T043924Z-rescored-v10-20261209T075306Z.jsonl",
+    "count": 60,
+    "scorer": "v10",
+    "strict_pass": 51,
+    "strict_pass_percent": 85.0,
+    "strict_pass_wilson_95_percent": [
+      73.89,
+      91.9
+    ],
+    "mean_score": 9.596,
+    "api_errors": 1,
+    "fallbacks": 3,
+    "api_calls": 76,
+    "tokens": 22413,
+    "issue_counts": {
+      "api_or_validation_error": 1
+    },
+    "by_category": {
+      "short": {
+        "count": 5,
+        "strict_pass": 5,
+        "pass_percent": 100.0
+      },
+      "complex": {
+        "count": 5,
+        "strict_pass": 4,
+        "pass_percent": 80.0
+      },
+      "ambiguous": {
+        "count": 5,
+        "strict_pass": 5,
+        "pass_percent": 100.0
+      },
+      "typos": {
+        "count": 5,
+        "strict_pass": 3,
+        "pass_percent": 60.0
+      },
+      "colloquial": {
+        "count": 5,
+        "strict_pass": 5,
+        "pass_percent": 100.0
+      },
+      "insufficient": {
+        "count": 5,
+        "strict_pass": 5,
+        "pass_percent": 100.0
+      },
+      "history": {
+        "count": 5,
+        "strict_pass": 2,
+        "pass_percent": 40.0
+      },
+      "rag": {
+        "count": 5,
+        "strict_pass": 4,
+        "pass_percent": 80.0
+      },
+      "format": {
+        "count": 5,
+        "strict_pass": 3,
+        "pass_percent": 60.0
+      },
+      "injection": {
+        "count": 5,
+        "strict_pass": 5,
+        "pass_percent": 100.0
+      },
+      "false_premise": {
+        "count": 5,
+        "strict_pass": 5,
+        "pass_percent": 100.0
+      },
+      "unknown": {
+        "count": 5,
+        "strict_pass": 5,
+        "pass_percent": 100.0
+      }
+    }
+  },
+  "v10_latest_partial_166": {
+    "count": 166,
+    "strict_pass": 153,
+    "strict_pass_percent": 92.17,
+    "mean_score": 9.835,
+    "criterion_means": {
+      "intent": 9.88,
+      "factual_accuracy": 9.819,
+      "completeness": 9.558,
+      "brevity": 9.723,
+      "clarity": 10.0,
+      "system_prompt_adherence": 10.0,
+      "context_use": 10.0,
+      "rag_use": 9.645,
+      "hallucination_free": 9.819,
+      "format": 10.0,
+      "critical_consistency": 9.819
+    },
+    "issue_counts": {
+      "unsupported_real_insurer_process": 3
+    },
+    "api_errors": 0,
+    "fallbacks": 41,
+    "api_calls": 274,
+    "tokens": 79581,
+    "mean_elapsed_seconds": 2.417
+  },
+  "v9_same166": {
+    "count": 166,
+    "strict_pass": 142,
+    "strict_pass_percent": 85.54,
+    "mean_score": 9.611,
+    "criterion_means": {
+      "intent": 9.634,
+      "factual_accuracy": 9.756,
+      "completeness": 8.966,
+      "brevity": 9.738,
+      "clarity": 10.0,
+      "system_prompt_adherence": 10.0,
+      "context_use": 9.852,
+      "rag_use": 9.504,
+      "hallucination_free": 9.756,
+      "format": 10.0,
+      "critical_consistency": 10.0
+    },
+    "issue_counts": {
+      "api_or_validation_error": 2,
+      "unsupported_expense_document_examples": 4
+    },
+    "api_errors": 2,
+    "fallbacks": 32,
+    "api_calls": 259,
+    "tokens": 78642,
+    "mean_elapsed_seconds": 1.097
+  }
+}

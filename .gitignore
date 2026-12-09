@@ -3,3 +3,7 @@ __pycache__/
 data/
 .venv/
 .env
+.env.local
+/.venv_eval/
+/.tmp-eval/
+/tests/test_tmp/

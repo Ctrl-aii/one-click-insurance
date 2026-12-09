@@ -1,0 +1,27 @@
+{
+  "status": "passed",
+  "http_status": 200,
+  "mode": "GIGACHAT",
+  "answer": "Потеря багажа не покрывается учебными тарифами.",
+  "citation_rule_ids": [
+    "BAGGAGE-EXCLUDED",
+    "HELP-INSURANCE"
+  ],
+  "api_usage": [
+    {
+      "latency_seconds": 0.712,
+      "prompt_tokens": 152,
+      "completion_tokens": 14,
+      "total_tokens": 166,
+      "finish_reason": "stop"
+    }
+  ],
+  "token_budget": {
+    "historical_upper_bound_tokens": 6000000,
+    "newly_tracked_tokens": 3286632,
+    "total_upper_bound_tokens": 9286632,
+    "development_limit_tokens": 90000000,
+    "final_reserve_tokens": 10000000,
+    "remaining_before_development_stop": 80713368
+  }
+}

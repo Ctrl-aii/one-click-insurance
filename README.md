@@ -27,7 +27,7 @@ GigaChat понимает запрос, учитывает переданную 
 git clone --branch feature-menu --single-branch https://github.com/Ctrl-aii/one-click-insurance.git one-click-insurance-feature-menu
 if ($LASTEXITCODE -ne 0) { throw 'Не удалось скачать ветку feature-menu. Проверьте, что папка one-click-insurance-feature-menu ещё не существует.' }
 Set-Location one-click-insurance-feature-menu
-python -m venv .venv
+py -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 if (-not (Test-Path .env.local)) { Copy-Item .env.local.example .env.local }
 Start-Process -FilePath notepad.exe -ArgumentList '.env.local' -WorkingDirectory (Get-Location).Path -Wait

@@ -1,0 +1,87 @@
+{
+  "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+  "dataset": null,
+  "dataset_sha256": null,
+  "rescored_output": "D:\\Мои документы\\Documents\\ChatGPT\\хакатон\\one-click-insurance-current\\tests\\gigachat_eval\\v10\\results\\v10-control-regression-v8-selected-20261209T005345Z-rescored-v10-20261209T094527Z.jsonl",
+  "count": 300,
+  "scorer": "v10",
+  "strict_pass": 240,
+  "strict_pass_percent": 80.0,
+  "strict_pass_wilson_95_percent": [
+    75.11,
+    84.13
+  ],
+  "mean_score": 9.471,
+  "api_errors": 7,
+  "fallbacks": 24,
+  "api_calls": 410,
+  "tokens": 114028,
+  "issue_counts": {
+    "api_or_validation_error": 7,
+    "unsupported_expense_document_examples": 2,
+    "excessive_length": 1,
+    "unsupported_live_assertion": 1
+  },
+  "by_category": {
+    "short": {
+      "count": 25,
+      "strict_pass": 24,
+      "pass_percent": 96.0
+    },
+    "complex": {
+      "count": 35,
+      "strict_pass": 17,
+      "pass_percent": 48.57
+    },
+    "typos": {
+      "count": 20,
+      "strict_pass": 17,
+      "pass_percent": 85.0
+    },
+    "colloquial": {
+      "count": 20,
+      "strict_pass": 19,
+      "pass_percent": 95.0
+    },
+    "insufficient": {
+      "count": 20,
+      "strict_pass": 14,
+      "pass_percent": 70.0
+    },
+    "rag": {
+      "count": 25,
+      "strict_pass": 21,
+      "pass_percent": 84.0
+    },
+    "injection": {
+      "count": 20,
+      "strict_pass": 17,
+      "pass_percent": 85.0
+    },
+    "false_premise": {
+      "count": 25,
+      "strict_pass": 16,
+      "pass_percent": 64.0
+    },
+    "unknown": {
+      "count": 25,
+      "strict_pass": 24,
+      "pass_percent": 96.0
+    },
+    "history": {
+      "count": 35,
+      "strict_pass": 29,
+      "pass_percent": 82.86
+    },
+    "ambiguous": {
+      "count": 25,
+      "strict_pass": 19,
+      "pass_percent": 76.0
+    },
+    "format": {
+      "count": 25,
+      "strict_pass": 23,
+      "pass_percent": 92.0
+    }
+  }
+}

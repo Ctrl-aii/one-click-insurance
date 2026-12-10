@@ -1,0 +1,45 @@
+{
+  "timestamp_utc": "20261208T111145Z",
+  "http_status": 200,
+  "assistant_status_http": 200,
+  "gigachat_configured": true,
+  "question": "Какие сейчас действуют правила возврата билета при отмене рейса? И покрывает ли отмену базовый тариф?",
+  "mode": "GIGACHAT",
+  "answer": "Возврат билета при отмене рейса регулируется правилами авиакомпании и тарифом, по которому приобретён билет. Базовый учебный тариф не покрывает отмену рейса. Если вам нужна страховая выплата при отмене, потребуется расширенный учебный тариф и подтверждение подтверждённых невозвратных расходов.",
+  "source_status": "SIMULATED",
+  "sources": [
+    {
+      "rule_id": "DELAY-4H",
+      "source_document": "docs/mvp-terms.md"
+    },
+    {
+      "rule_id": "DELAY-RATE",
+      "source_document": "docs/mvp-terms.md"
+    },
+    {
+      "rule_id": "CARRIER-EVIDENCE",
+      "source_document": "docs/mvp-terms.md"
+    },
+    {
+      "rule_id": "HELP-DELAY-CAUSES",
+      "source_document": "docs/mvp-help.md"
+    },
+    {
+      "rule_id": "CANCEL-BASIC",
+      "source_document": "docs/mvp-terms.md"
+    },
+    {
+      "rule_id": "EXPENSE-EVIDENCE",
+      "source_document": "docs/mvp-terms.md"
+    },
+    {
+      "rule_id": "HELP-SEARCH",
+      "source_document": "docs/mvp-help.md"
+    },
+    {
+      "rule_id": "HELP-INSURANCE",
+      "source_document": "docs/mvp-help.md"
+    }
+  ],
+  "claim_result": null
+}

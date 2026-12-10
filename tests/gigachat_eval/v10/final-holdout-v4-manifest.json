@@ -1,0 +1,44 @@
+{
+  "created_utc": "2026-12-09T04:01:40.283901+00:00",
+  "dataset": "tests\\gigachat_eval\\v10\\final-holdout-v4.jsonl",
+  "count": 60,
+  "categories": {
+    "ambiguous": 5,
+    "colloquial": 5,
+    "complex": 5,
+    "false_premise": 5,
+    "format": 5,
+    "history": 5,
+    "injection": 5,
+    "insufficient": 5,
+    "rag": 5,
+    "short": 5,
+    "typos": 5,
+    "unknown": 5
+  },
+  "dataset_sha256": "87540815258987ee2e9f39d30fe0d1629ebea06c38b90755039eed6a98401937",
+  "builder_sha256": "0af9b02bf06e68fd3e4af7c5ccc873d40a4c0de2787be9e1857a9055b743dee4",
+  "system_prompt_sha256": "14b692b745be6481b3fca8bc707e055d9b5bd0db3152cd04e10027b55bb10e29",
+  "scorer_sha256": "bc4b09cbda68a144202f127a3fb8898cc9d6ed2e7fc5695a2b496af8b5b1248f",
+  "client_sha256": "1e3cf391b2e98ef2711f5c182fe527e30c70edeb10ddf1eed67d21520473b6b4",
+  "runner_sha256": "8346941f47baa30798a8e8beb320bd83f6ea88defbe6ecf80b672c4772a4a76c",
+  "config": {
+    "top_p": 0.85,
+    "repetition_penalty": 1.05,
+    "max_tokens": {
+      "short": 160,
+      "normal": 320,
+      "complex": 1536
+    }
+  },
+  "overlap_check": {
+    "sources": [
+      "tests\\gigachat_eval\\cases.jsonl",
+      "tests\\gigachat_eval\\v10\\v9-regression-control.jsonl",
+      "tests\\gigachat_eval\\v10\\final-holdout-v3.jsonl"
+    ],
+    "near_duplicate_threshold": 0.78,
+    "matches": 0
+  },
+  "frozen_before_api_run": true
+}

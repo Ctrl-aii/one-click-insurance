@@ -1,0 +1,27 @@
+{
+  "source": "tests\\gigachat_eval\\results\\v10-fix-probe3-calculation-selected-20261209T090624Z.jsonl",
+  "dataset": null,
+  "dataset_sha256": null,
+  "rescored_output": "D:\\Мои документы\\Documents\\ChatGPT\\хакатон\\one-click-insurance-current\\tests\\gigachat_eval\\v10\\results\\v10-fix-probe3-calculation-selected-20261209T090624Z-rescored-v10-20261209T090637Z.jsonl",
+  "count": 1,
+  "scorer": "v10",
+  "strict_pass": 1,
+  "strict_pass_percent": 100.0,
+  "strict_pass_wilson_95_percent": [
+    20.65,
+    100.0
+  ],
+  "mean_score": 10.0,
+  "api_errors": 0,
+  "fallbacks": 1,
+  "api_calls": 3,
+  "tokens": 585,
+  "issue_counts": {},
+  "by_category": {
+    "complex": {
+      "count": 1,
+      "strict_pass": 1,
+      "pass_percent": 100.0
+    }
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "status": "stopped_at_user_request",
+  "as_of_date": "2026-12-09",
+  "latest_run": {
+    "run_id": "v10-final-postfix-main-selected-20261209T101946Z",
+    "status": "interrupted_by_user_after_166_of_500_cases",
+    "completed_cases": 166,
+    "planned_cases": 500,
+    "strict_pass_v10": 153,
+    "strict_pass_percent_v10": 92.17,
+    "mean_score_v10": 9.835,
+    "api_calls_in_completed_cases": 274,
+    "tokens_in_completed_cases": 79581,
+    "api_errors_in_completed_cases": 0,
+    "fallbacks_in_completed_cases": 41,
+    "issue_counts": {
+      "unsupported_real_insurer_process": 3
+    },
+    "output_jsonl": "tests/gigachat_eval/results/v10-final-postfix-main-selected-20261209T101946Z.jsonl",
+    "rescored_jsonl": "tests/gigachat_eval/v10/results/v10-final-postfix-main-partial166-rescored-v10.jsonl"
+  },
+  "latest_frozen_holdout": {
+    "file": "tests/gigachat_eval/v10/final-holdout-v8.jsonl",
+    "manifest": "tests/gigachat_eval/v10/final-holdout-v8-manifest.json",
+    "sha256": "3c3fe92035385aaf1fb8bcd4d41b1afeec005b4ef7c3d3e846d0d565f4292505",
+    "cases": 60,
+    "api_run": "not_started"
+  },
+  "best_completed_config": {
+    "top_p": 0.85,
+    "repetition_penalty": 1.05,
+    "temperature": "not sent together with top_p",
+    "dynamic_max_tokens": [
+      160,
+      320,
+      1536
+    ],
+    "retry_include_draft": false
+  },
+  "token_accounting": {
+    "v10_settled_unique_call_ids": 18243,
+    "v10_unsettled_reserved_call_ids": 1,
+    "v10_settled_tokens": 4702141,
+    "v10_unsettled_upper_bound_tokens": 7219,
+    "historical_upper_bound_tokens": 6000000,
+    "conservative_total_upper_bound_tokens": 10709360,
+    "remaining_of_100m_upper_bound": 89290640,
+    "development_cap_remaining": 79290640,
+    "final_reserve_tokens": 10000000,
+    "v9_documented_final_and_retests_api_calls": 1174,
+    "known_minimum_settled_calls_v9_plus_v10": 19417,
+    "note": "Historical upper bound is approximate; one reserved call may or may not have reached the provider."
+  },
+  "logged_run_ids_v10": 125,
+  "artifact_window_utc": {
+    "start": "2026-12-08T07:20:51Z",
+    "last_run_start": "2026-12-09T10:19:46Z",
+    "elapsed_calendar_window": "26 ч 58 мин 55 с",
+    "active_hours": "not recorded"
+  },
+  "local_test_suite_before_stop": {
+    "passed": 228,
+    "status": "passed"
+  },
+  "github_uploads": 0
+}

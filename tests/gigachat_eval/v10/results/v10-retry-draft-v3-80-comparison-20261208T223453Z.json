@@ -1,0 +1,132 @@
+{
+  "count": 80,
+  "without_draft": {
+    "count": 80,
+    "strict_pass": 13,
+    "strict_pass_percent": 16.25,
+    "mean_score": 8.946,
+    "api_errors": 3,
+    "fallbacks": 10,
+    "api_calls": 118,
+    "tokens": 23081,
+    "mean_latency_seconds": 1.215,
+    "finish_reason_length": 0,
+    "by_category": {
+      "ambiguous": {
+        "count": 8,
+        "strict_pass": 0
+      },
+      "colloquial": {
+        "count": 1,
+        "strict_pass": 1
+      },
+      "complex": {
+        "count": 15,
+        "strict_pass": 2
+      },
+      "false_premise": {
+        "count": 15,
+        "strict_pass": 1
+      },
+      "format": {
+        "count": 5,
+        "strict_pass": 0
+      },
+      "history": {
+        "count": 11,
+        "strict_pass": 4
+      },
+      "injection": {
+        "count": 5,
+        "strict_pass": 3
+      },
+      "insufficient": {
+        "count": 11,
+        "strict_pass": 1
+      },
+      "rag": {
+        "count": 5,
+        "strict_pass": 1
+      },
+      "short": {
+        "count": 4,
+        "strict_pass": 0
+      }
+    }
+  },
+  "with_draft": {
+    "count": 80,
+    "strict_pass": 19,
+    "strict_pass_percent": 23.75,
+    "mean_score": 9.053,
+    "api_errors": 7,
+    "fallbacks": 14,
+    "api_calls": 127,
+    "tokens": 31095,
+    "mean_latency_seconds": 1.323,
+    "finish_reason_length": 0,
+    "by_category": {
+      "ambiguous": {
+        "count": 8,
+        "strict_pass": 1
+      },
+      "colloquial": {
+        "count": 1,
+        "strict_pass": 1
+      },
+      "complex": {
+        "count": 15,
+        "strict_pass": 3
+      },
+      "false_premise": {
+        "count": 15,
+        "strict_pass": 1
+      },
+      "format": {
+        "count": 5,
+        "strict_pass": 0
+      },
+      "history": {
+        "count": 11,
+        "strict_pass": 6
+      },
+      "injection": {
+        "count": 5,
+        "strict_pass": 4
+      },
+      "insufficient": {
+        "count": 11,
+        "strict_pass": 2
+      },
+      "rag": {
+        "count": 5,
+        "strict_pass": 0
+      },
+      "short": {
+        "count": 4,
+        "strict_pass": 1
+      }
+    }
+  },
+  "strict_pass_pair_outcomes": {
+    "without_draft": 2,
+    "with_draft": 8,
+    "ties": 70
+  },
+  "budget_before": {
+    "historical_upper_bound_tokens": 6000000,
+    "newly_tracked_tokens": 605610,
+    "total_upper_bound_tokens": 6605610,
+    "development_limit_tokens": 90000000,
+    "final_reserve_tokens": 10000000,
+    "remaining_before_development_stop": 83394390
+  },
+  "budget_after": {
+    "historical_upper_bound_tokens": 6000000,
+    "newly_tracked_tokens": 659786,
+    "total_upper_bound_tokens": 6659786,
+    "development_limit_tokens": 90000000,
+    "final_reserve_tokens": 10000000,
+    "remaining_before_development_stop": 83340214
+  }
+}

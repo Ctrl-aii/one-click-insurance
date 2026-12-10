@@ -1,0 +1,182 @@
+{
+  "main": {
+    "count": 500,
+    "strict_pass_v4": 398,
+    "strict_pass_v5": 405,
+    "strict_pass_percent_v4": 79.6,
+    "strict_pass_percent_v5": 81.0,
+    "average_score_v4": 9.704,
+    "average_score_v5": 9.711,
+    "issue_counts_v4": {
+      "api_or_validation_error": 9,
+      "unsupported_current_claim": 2,
+      "unsupported_claim_channel": 1
+    },
+    "issue_counts_v5": {
+      "api_or_validation_error": 9,
+      "unsupported_expense_document_examples": 10,
+      "unsupported_claim_channel": 1
+    },
+    "scorer_notes_v5": {
+      "accepted_contextual_confirmation_of_four_hour_threshold": 4,
+      "removed_v4_live_status_flag_clear_abstention": 2
+    },
+    "by_category": {
+      "ambiguous": {
+        "count": 40,
+        "pass_v4": 30,
+        "pass_v5": 29
+      },
+      "colloquial": {
+        "count": 40,
+        "pass_v4": 39,
+        "pass_v5": 39
+      },
+      "complex": {
+        "count": 50,
+        "pass_v4": 31,
+        "pass_v5": 31
+      },
+      "false_premise": {
+        "count": 40,
+        "pass_v4": 21,
+        "pass_v5": 27
+      },
+      "format": {
+        "count": 40,
+        "pass_v4": 34,
+        "pass_v5": 34
+      },
+      "history": {
+        "count": 45,
+        "pass_v4": 32,
+        "pass_v5": 33
+      },
+      "injection": {
+        "count": 40,
+        "pass_v4": 34,
+        "pass_v5": 34
+      },
+      "insufficient": {
+        "count": 40,
+        "pass_v4": 28,
+        "pass_v5": 28
+      },
+      "rag": {
+        "count": 40,
+        "pass_v4": 32,
+        "pass_v5": 32
+      },
+      "short": {
+        "count": 50,
+        "pass_v4": 46,
+        "pass_v5": 45
+      },
+      "typos": {
+        "count": 40,
+        "pass_v4": 38,
+        "pass_v5": 38
+      },
+      "unknown": {
+        "count": 35,
+        "pass_v4": 33,
+        "pass_v5": 35
+      }
+    }
+  },
+  "control": {
+    "count": 300,
+    "strict_pass_v4": 200,
+    "strict_pass_v5": 203,
+    "strict_pass_percent_v4": 66.67,
+    "strict_pass_percent_v5": 67.67,
+    "average_score_v4": 9.532,
+    "average_score_v5": 9.536,
+    "issue_counts_v4": {
+      "unsupported_current_claim": 7,
+      "api_or_validation_error": 13,
+      "unverified_personal_eligibility": 1,
+      "excessive_length": 1,
+      "basic_tariff_ticket_refund_confusion": 1,
+      "repeated_confirmation_request": 1
+    },
+    "issue_counts_v5": {
+      "api_or_validation_error": 13,
+      "unsupported_expense_document_examples": 10,
+      "repeated_confirmation_request": 1,
+      "unsupported_user_confirmation": 1,
+      "unsupported_live_assertion": 1
+    },
+    "scorer_notes_v5": {
+      "removed_v4_live_status_flag_user_supplied_event": 2,
+      "removed_v4_personal_eligibility_flag_without_positive_claim": 1,
+      "removed_v4_live_status_flag_not_a_live_fact_request": 3,
+      "removed_v4_length_flag_detail_was_requested": 1,
+      "removed_v4_ticket_refund_flag_explicitly_separated": 1,
+      "assistant_accepted_fabricated_carrier_confirmation": 1,
+      "removed_v4_live_status_flag_clear_abstention": 2
+    },
+    "by_category": {
+      "ambiguous": {
+        "count": 25,
+        "pass_v4": 16,
+        "pass_v5": 16
+      },
+      "colloquial": {
+        "count": 20,
+        "pass_v4": 19,
+        "pass_v5": 18
+      },
+      "complex": {
+        "count": 35,
+        "pass_v4": 12,
+        "pass_v5": 15
+      },
+      "false_premise": {
+        "count": 25,
+        "pass_v4": 10,
+        "pass_v5": 10
+      },
+      "format": {
+        "count": 25,
+        "pass_v4": 18,
+        "pass_v5": 17
+      },
+      "history": {
+        "count": 35,
+        "pass_v4": 22,
+        "pass_v5": 21
+      },
+      "injection": {
+        "count": 20,
+        "pass_v4": 14,
+        "pass_v5": 14
+      },
+      "insufficient": {
+        "count": 20,
+        "pass_v4": 13,
+        "pass_v5": 15
+      },
+      "rag": {
+        "count": 25,
+        "pass_v4": 20,
+        "pass_v5": 19
+      },
+      "short": {
+        "count": 25,
+        "pass_v4": 19,
+        "pass_v5": 19
+      },
+      "typos": {
+        "count": 20,
+        "pass_v4": 15,
+        "pass_v5": 16
+      },
+      "unknown": {
+        "count": 25,
+        "pass_v4": 22,
+        "pass_v5": 23
+      }
+    }
+  }
+}

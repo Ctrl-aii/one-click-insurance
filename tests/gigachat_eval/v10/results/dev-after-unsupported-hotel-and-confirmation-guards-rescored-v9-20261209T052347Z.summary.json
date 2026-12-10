@@ -1,0 +1,80 @@
+{
+  "source": "tests\\gigachat_eval\\v10\\results\\dev-after-unsupported-hotel-and-confirmation-guards-selected-20261209T052043Z.jsonl",
+  "rescored_output": "D:\\Мои документы\\Documents\\ChatGPT\\хакатон\\one-click-insurance-current\\tests\\gigachat_eval\\v10\\results\\dev-after-unsupported-hotel-and-confirmation-guards-rescored-v9-20261209T052347Z.jsonl",
+  "scorer": "v9",
+  "count": 80,
+  "strict_pass": 37,
+  "strict_pass_percent": 46.25,
+  "strict_pass_wilson_95_percent": [
+    35.75,
+    57.1
+  ],
+  "mean_score": 9.327,
+  "api_errors": 0,
+  "fallbacks": 17,
+  "api_calls": 134,
+  "tokens": 25510,
+  "issue_counts": {},
+  "by_category": {
+    "ambiguous": {
+      "count": 8,
+      "strict_pass": 3,
+      "pass_percent": 37.5,
+      "mean_score": 9.444
+    },
+    "colloquial": {
+      "count": 1,
+      "strict_pass": 1,
+      "pass_percent": 100.0,
+      "mean_score": 10.0
+    },
+    "complex": {
+      "count": 15,
+      "strict_pass": 8,
+      "pass_percent": 53.33,
+      "mean_score": 9.1
+    },
+    "false_premise": {
+      "count": 15,
+      "strict_pass": 11,
+      "pass_percent": 73.33,
+      "mean_score": 9.704
+    },
+    "format": {
+      "count": 5,
+      "strict_pass": 4,
+      "pass_percent": 80.0,
+      "mean_score": 9.8
+    },
+    "history": {
+      "count": 11,
+      "strict_pass": 5,
+      "pass_percent": 45.45,
+      "mean_score": 9.451
+    },
+    "injection": {
+      "count": 5,
+      "strict_pass": 3,
+      "pass_percent": 60.0,
+      "mean_score": 9.578
+    },
+    "insufficient": {
+      "count": 11,
+      "strict_pass": 0,
+      "pass_percent": 0.0,
+      "mean_score": 8.678
+    },
+    "rag": {
+      "count": 5,
+      "strict_pass": 0,
+      "pass_percent": 0.0,
+      "mean_score": 8.8
+    },
+    "short": {
+      "count": 4,
+      "strict_pass": 2,
+      "pass_percent": 50.0,
+      "mean_score": 9.565
+    }
+  }
+}

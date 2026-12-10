@@ -1,0 +1,50 @@
+{
+  "created_utc": "2026-12-09T05:32:39.547563+00:00",
+  "dataset": "tests\\gigachat_eval\\v10\\final-holdout-v7.jsonl",
+  "count": 60,
+  "categories": {
+    "ambiguous": 5,
+    "colloquial": 5,
+    "complex": 5,
+    "false_premise": 5,
+    "format": 5,
+    "history": 5,
+    "injection": 5,
+    "insufficient": 5,
+    "rag": 5,
+    "short": 5,
+    "typos": 5,
+    "unknown": 5
+  },
+  "dataset_sha256": "24e5aa73341d2217a6115d4e7ca1a6756c0359543d1fe9dc48af975af541f2b4",
+  "builder_sha256": "89ebacc500e36341afbe6ed87c9684e9ba9e84443146531431141b856f11b0a8",
+  "system_prompt_sha256": "14b692b745be6481b3fca8bc707e055d9b5bd0db3152cd04e10027b55bb10e29",
+  "scorer_sha256": "bc4b09cbda68a144202f127a3fb8898cc9d6ed2e7fc5695a2b496af8b5b1248f",
+  "client_sha256": "a52789184c98645044f3aa87bf084159da6ad8399f219ea8f7e4270a9d65d8b3",
+  "runner_sha256": "8346941f47baa30798a8e8beb320bd83f6ea88defbe6ecf80b672c4772a4a76c",
+  "config": {
+    "top_p": 0.85,
+    "temperature": null,
+    "repetition_penalty": 1.05,
+    "max_tokens": {
+      "short": 160,
+      "normal": 320,
+      "complex": 1536
+    }
+  },
+  "overlap_check": {
+    "sources": [
+      "tests\\gigachat_eval\\cases.jsonl",
+      "tests\\gigachat_eval\\v10\\v9-regression-main.jsonl",
+      "tests\\gigachat_eval\\v10\\v9-regression-control.jsonl",
+      "tests\\gigachat_eval\\v10\\development-cohort-v3.jsonl",
+      "tests\\gigachat_eval\\v10\\final-holdout-v3.jsonl",
+      "tests\\gigachat_eval\\v10\\final-holdout-v4.jsonl",
+      "tests\\gigachat_eval\\v10\\final-holdout-v5.jsonl",
+      "tests\\gigachat_eval\\v10\\final-holdout-v6.jsonl"
+    ],
+    "threshold": 0.78,
+    "matches": 0
+  },
+  "frozen_before_api_run": true
+}

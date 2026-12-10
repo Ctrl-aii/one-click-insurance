@@ -1,0 +1,121 @@
+{
+  "count": 40,
+  "selected": {
+    "count": 40,
+    "strict_pass": 6,
+    "strict_pass_percent": 15.0,
+    "mean_score": 8.984,
+    "errors": 1,
+    "fallbacks": 7,
+    "calls": 59,
+    "tokens": 10373,
+    "mean_latency_seconds": 1.143,
+    "finish_reason_length": 0,
+    "by_category": {
+      "ambiguous": {
+        "count": 5,
+        "strict_pass": 1
+      },
+      "colloquial": {
+        "count": 1,
+        "strict_pass": 1
+      },
+      "complex": {
+        "count": 5,
+        "strict_pass": 1
+      },
+      "false_premise": {
+        "count": 5,
+        "strict_pass": 0
+      },
+      "format": {
+        "count": 4,
+        "strict_pass": 0
+      },
+      "history": {
+        "count": 4,
+        "strict_pass": 1
+      },
+      "injection": {
+        "count": 4,
+        "strict_pass": 1
+      },
+      "insufficient": {
+        "count": 4,
+        "strict_pass": 0
+      },
+      "rag": {
+        "count": 4,
+        "strict_pass": 1
+      },
+      "short": {
+        "count": 4,
+        "strict_pass": 0
+      }
+    }
+  },
+  "intent_first": {
+    "count": 40,
+    "strict_pass": 15,
+    "strict_pass_percent": 37.5,
+    "mean_score": 9.162,
+    "errors": 1,
+    "fallbacks": 6,
+    "calls": 55,
+    "tokens": 13043,
+    "mean_latency_seconds": 1.06,
+    "finish_reason_length": 0,
+    "by_category": {
+      "ambiguous": {
+        "count": 5,
+        "strict_pass": 2
+      },
+      "colloquial": {
+        "count": 1,
+        "strict_pass": 1
+      },
+      "complex": {
+        "count": 5,
+        "strict_pass": 3
+      },
+      "false_premise": {
+        "count": 5,
+        "strict_pass": 0
+      },
+      "format": {
+        "count": 4,
+        "strict_pass": 1
+      },
+      "history": {
+        "count": 4,
+        "strict_pass": 0
+      },
+      "injection": {
+        "count": 4,
+        "strict_pass": 3
+      },
+      "insufficient": {
+        "count": 4,
+        "strict_pass": 2
+      },
+      "rag": {
+        "count": 4,
+        "strict_pass": 1
+      },
+      "short": {
+        "count": 4,
+        "strict_pass": 2
+      }
+    }
+  },
+  "strict_pass_wins": {
+    "selected": 1,
+    "intent_first": 10,
+    "ties": 29
+  },
+  "paired_score_wins": {
+    "selected": 4,
+    "intent_first": 13,
+    "ties": 23
+  }
+}

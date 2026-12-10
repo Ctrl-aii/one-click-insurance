@@ -1,0 +1,32 @@
+{
+  "source": "tests\\gigachat_eval\\v10\\results\\v10-targeted-regression-docs-ticket-retest1-selected-20261209T075626Z.jsonl",
+  "dataset": null,
+  "dataset_sha256": null,
+  "rescored_output": "D:\\Мои документы\\Documents\\ChatGPT\\хакатон\\one-click-insurance-current\\tests\\gigachat_eval\\v10\\results\\v10-targeted-regression-docs-ticket-retest1-selected-20261209T075626Z-rescored-v10-20261209T075749Z.jsonl",
+  "count": 2,
+  "scorer": "v10",
+  "strict_pass": 2,
+  "strict_pass_percent": 100.0,
+  "strict_pass_wilson_95_percent": [
+    34.24,
+    100.0
+  ],
+  "mean_score": 10.0,
+  "api_errors": 0,
+  "fallbacks": 1,
+  "api_calls": 4,
+  "tokens": 1680,
+  "issue_counts": {},
+  "by_category": {
+    "complex": {
+      "count": 1,
+      "strict_pass": 1,
+      "pass_percent": 100.0
+    },
+    "short": {
+      "count": 1,
+      "strict_pass": 1,
+      "pass_percent": 100.0
+    }
+  }
+}

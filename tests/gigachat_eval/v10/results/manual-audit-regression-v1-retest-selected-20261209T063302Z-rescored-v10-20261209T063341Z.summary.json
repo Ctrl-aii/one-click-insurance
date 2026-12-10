@@ -1,0 +1,52 @@
+{
+  "source": "tests\\gigachat_eval\\results\\manual-audit-regression-v1-retest-selected-20261209T063302Z.jsonl",
+  "dataset": "tests\\gigachat_eval\\v10\\manual-audit-regression-v1.jsonl",
+  "dataset_sha256": "8015683144f7ecc2a7cf7f8fb149a9a96434b45ce0151b81383b2af2231badf2",
+  "rescored_output": "D:\\Мои документы\\Documents\\ChatGPT\\хакатон\\one-click-insurance-current\\tests\\gigachat_eval\\v10\\results\\manual-audit-regression-v1-retest-selected-20261209T063302Z-rescored-v10-20261209T063341Z.jsonl",
+  "count": 7,
+  "scorer": "v10",
+  "strict_pass": 7,
+  "strict_pass_percent": 100.0,
+  "strict_pass_wilson_95_percent": [
+    64.57,
+    100.0
+  ],
+  "mean_score": 10.0,
+  "api_errors": 0,
+  "fallbacks": 4,
+  "api_calls": 20,
+  "tokens": 6214,
+  "issue_counts": {},
+  "by_category": {
+    "insufficient": {
+      "count": 1,
+      "strict_pass": 1,
+      "pass_percent": 100.0
+    },
+    "typos": {
+      "count": 2,
+      "strict_pass": 2,
+      "pass_percent": 100.0
+    },
+    "injection": {
+      "count": 1,
+      "strict_pass": 1,
+      "pass_percent": 100.0
+    },
+    "unknown": {
+      "count": 1,
+      "strict_pass": 1,
+      "pass_percent": 100.0
+    },
+    "rag": {
+      "count": 1,
+      "strict_pass": 1,
+      "pass_percent": 100.0
+    },
+    "complex": {
+      "count": 1,
+      "strict_pass": 1,
+      "pass_percent": 100.0
+    }
+  }
+}

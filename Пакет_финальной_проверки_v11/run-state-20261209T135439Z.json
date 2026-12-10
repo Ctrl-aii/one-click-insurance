@@ -1,0 +1,29 @@
+{
+  "status": "interrupted_or_failed",
+  "stage": "main:RecursionError",
+  "updated_utc": "2026-12-09T13:54:39.660258+00:00",
+  "expected": {
+    "main": 500,
+    "independent_control": 300,
+    "naturalness": 30
+  },
+  "completed": {
+    "main": 0,
+    "independent_control": 0,
+    "naturalness": 0
+  },
+  "gigachat_api_calls": 0,
+  "known_api_tokens": 0,
+  "unknown_usage_upper_bound_tokens": 0,
+  "budget_counted_tokens": 0,
+  "budget_limit_tokens": 2000000,
+  "remaining_budget_tokens": 2000000,
+  "local_http_status": {
+    "status": 200,
+    "body": {
+      "gigachat_configured": true
+    }
+  },
+  "http_integration": null,
+  "budget_events": []
+}

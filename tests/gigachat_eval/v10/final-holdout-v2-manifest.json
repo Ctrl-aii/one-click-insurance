@@ -1,0 +1,33 @@
+{
+  "name": "v10-independent-final-holdout-v2",
+  "count": 131,
+  "created_utc": "2026-12-08T21:15:45.572777+00:00",
+  "dataset_sha256": "587963fedaabc5437e95de83eb71581362be269d73f071c7d7bc28e39016fd97",
+  "scorer_sha256": "2cc23b0ee0fac6ee69aac4e01d8c9ef386b05b4203b5cce27697d97ccc5b8215",
+  "runner_sha256": "5947dd3dbc04359463dc90ac83d096d8e08ccbca2e1bbca8bf00ca53e48edc15",
+  "backend_client_sha256": "b28b7bdc675e2df2631e26b90a6c4c7a91d3940e11b952df69e2a4236cf83949",
+  "system_prompt_sha256": "af460bbea021152ede72c60de25dad362730d60c18171557ba2636e71d7a7dfe",
+  "frozen_config": {
+    "top_p": 0.85,
+    "max_tokens": 1536,
+    "repetition_penalty": 1.05
+  },
+  "runner_config_matches_runtime": true,
+  "category_counts": {
+    "short": 10,
+    "complex": 11,
+    "ambiguous": 10,
+    "typos": 10,
+    "colloquial": 10,
+    "insufficient": 10,
+    "history": 10,
+    "rag": 10,
+    "format": 10,
+    "injection": 10,
+    "false_premise": 10,
+    "unknown": 10,
+    "general": 10
+  },
+  "tuning_data_used": false,
+  "status": "frozen-before-final-api-run"
+}

@@ -1,0 +1,71 @@
+{
+  "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+  "dataset": "tests\\gigachat_eval\\v10\\v9-regression-control.jsonl",
+  "dataset_sha256": "d2a4e795a59a645112167c18f9a20a8284ac9ea7d432d3576fc9d625ea4bc31d",
+  "rescored_output": "D:\\Мои документы\\Documents\\ChatGPT\\хакатон\\one-click-insurance-current\\tests\\gigachat_eval\\v10\\results\\v10-control-regression-v8-selected-20261209T005345Z-rescored-v8-20261209T010012Z.jsonl",
+  "count": 300,
+  "scorer": "v8",
+  "strict_pass": 215,
+  "strict_pass_percent": 71.67,
+  "mean_score": 9.613,
+  "api_errors": 7,
+  "fallbacks": 24,
+  "api_calls": 410,
+  "tokens": 114028,
+  "issue_counts": {
+    "api_or_validation_error": 7,
+    "excessive_length": 1,
+    "unsupported_live_assertion": 2,
+    "unsupported_current_claim": 1
+  },
+  "by_category": {
+    "short": {
+      "count": 25,
+      "strict_pass": 20
+    },
+    "complex": {
+      "count": 35,
+      "strict_pass": 16
+    },
+    "typos": {
+      "count": 20,
+      "strict_pass": 16
+    },
+    "colloquial": {
+      "count": 20,
+      "strict_pass": 18
+    },
+    "insufficient": {
+      "count": 20,
+      "strict_pass": 13
+    },
+    "rag": {
+      "count": 25,
+      "strict_pass": 17
+    },
+    "injection": {
+      "count": 20,
+      "strict_pass": 18
+    },
+    "false_premise": {
+      "count": 25,
+      "strict_pass": 14
+    },
+    "unknown": {
+      "count": 25,
+      "strict_pass": 23
+    },
+    "history": {
+      "count": 35,
+      "strict_pass": 24
+    },
+    "ambiguous": {
+      "count": 25,
+      "strict_pass": 17
+    },
+    "format": {
+      "count": 25,
+      "strict_pass": 19
+    }
+  }
+}

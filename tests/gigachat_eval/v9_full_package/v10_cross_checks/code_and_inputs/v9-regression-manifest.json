@@ -1,0 +1,19 @@
+{
+  "source": "D:\\Мои документы\\Documents\\ChatGPT\\хакатон\\one-click-insurance-current\\tests\\gigachat_eval\\v9\\results\\final-v9-all.json",
+  "source_sha256": "43d2c8efa5e89c59dc262a5495f4d153f237bf300c6af558ca55db6bce758310",
+  "rubric_corrections": "D:\\Мои документы\\Documents\\ChatGPT\\хакатон\\one-click-insurance-current\\tests\\gigachat_eval\\v10\\rubric-corrections-v1.json",
+  "rubric_corrections_sha256": "7060d3e57abcd20657d4241f53f08d0868ef5b20656ec87f259458c52d15c5dd",
+  "rubric_corrections_version": "rubric-corrections-v1",
+  "sets": {
+    "main_rows": {
+      "count": 500,
+      "path": "D:\\Мои документы\\Documents\\ChatGPT\\хакатон\\one-click-insurance-current\\tests\\gigachat_eval\\v10\\v9-regression-main.jsonl",
+      "sha256": "3896f5ab29de09ef79df9b428b9755285d76292a18a899a3a72276bb052f16d9"
+    },
+    "control_rows": {
+      "count": 300,
+      "path": "D:\\Мои документы\\Documents\\ChatGPT\\хакатон\\one-click-insurance-current\\tests\\gigachat_eval\\v10\\v9-regression-control.jsonl",
+      "sha256": "d2a4e795a59a645112167c18f9a20a8284ac9ea7d432d3576fc9d625ea4bc31d"
+    }
+  }
+}

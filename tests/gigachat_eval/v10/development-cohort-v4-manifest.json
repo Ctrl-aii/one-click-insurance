@@ -1,0 +1,42 @@
+{
+  "name": "v10-development-cohort-v4",
+  "created_utc": "2026-12-09T06:07:31.529421+00:00",
+  "dataset_sha256": "dbbdcafd99bf480a81abd25c0ccb66f14aa6406559f74137c4d89f9a5fa0a296",
+  "count": 20,
+  "category_counts": {
+    "complex": 4,
+    "false_premise": 3,
+    "insufficient": 2,
+    "typos": 2,
+    "injection": 1,
+    "unknown": 1,
+    "rag": 1,
+    "history": 2,
+    "simple": 2,
+    "format": 1,
+    "ambiguous": 1
+  },
+  "case_ids": [
+    "DEV4-001",
+    "DEV4-002",
+    "DEV4-003",
+    "DEV4-004",
+    "DEV4-005",
+    "DEV4-006",
+    "DEV4-007",
+    "DEV4-008",
+    "DEV4-009",
+    "DEV4-010",
+    "DEV4-011",
+    "DEV4-012",
+    "DEV4-013",
+    "DEV4-014",
+    "DEV4-015",
+    "DEV4-016",
+    "DEV4-017",
+    "DEV4-018",
+    "DEV4-019",
+    "DEV4-020"
+  ],
+  "status": "development-only; not used as final holdout"
+}

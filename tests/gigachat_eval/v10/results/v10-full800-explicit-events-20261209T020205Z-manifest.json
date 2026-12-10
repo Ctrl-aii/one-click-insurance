@@ -1,0 +1,4838 @@
+{
+  "run_id": "v10-full800-explicit-events-20261209T020205Z",
+  "created_at_utc": "2026-12-09T02:02:05.828062+00:00",
+  "prior_results": [
+    {
+      "path": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "sha256": "9a6c6ec730308ebe05a77bba48a288032b5b5bfdeb1c79bea04d6f693991521c"
+    },
+    {
+      "path": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "sha256": "ec63d58a81510081189a8d964d73a05ed0971b5a3426c6efd886cfeb11b677ab"
+    }
+  ],
+  "selection_method": "all rows or failed cases sorted reproducibly within source and category/failure-mode buckets, then selected round-robin",
+  "include_passing": true,
+  "selected_case_ids": [
+    "IC9-0053",
+    "IC9-0129",
+    "IC9-0131",
+    "IC9-0080",
+    "IC9-0270",
+    "IC9-0099",
+    "IC9-0038",
+    "IC9-0168",
+    "IC9-0292",
+    "IC9-0229",
+    "IC9-0150",
+    "IC9-0112",
+    "IC9-0141",
+    "IC9-0025",
+    "IC9-0077",
+    "IC9-0206",
+    "IC9-0260",
+    "IC9-0273",
+    "GC-0484",
+    "GC-0452",
+    "GC-0342",
+    "GC-0497",
+    "GC-0453",
+    "GC-0130",
+    "GC-0315",
+    "GC-0032",
+    "GC-0147",
+    "GC-0155",
+    "GC-0182",
+    "GC-0443",
+    "GC-0022",
+    "GC-0081",
+    "GC-0002",
+    "GC-0219",
+    "IC9-0101",
+    "IC9-0036",
+    "IC9-0174",
+    "IC9-0255",
+    "IC9-0081",
+    "IC9-0035",
+    "IC9-0187",
+    "IC9-0297",
+    "IC9-0225",
+    "IC9-0146",
+    "IC9-0103",
+    "IC9-0140",
+    "IC9-0023",
+    "IC9-0066",
+    "IC9-0193",
+    "IC9-0195",
+    "GC-0249",
+    "GC-0436",
+    "GC-0148",
+    "GC-0128",
+    "GC-0403",
+    "GC-0073",
+    "GC-0067",
+    "GC-0371",
+    "GC-0410",
+    "GC-0254",
+    "GC-0500",
+    "GC-0054",
+    "GC-0189",
+    "GC-0388",
+    "GC-0060",
+    "IC9-0189",
+    "IC9-0173",
+    "IC9-0138",
+    "IC9-0258",
+    "IC9-0084",
+    "IC9-0032",
+    "IC9-0186",
+    "IC9-0296",
+    "IC9-0250",
+    "IC9-0163",
+    "IC9-0113",
+    "IC9-0127",
+    "IC9-0011",
+    "IC9-0078",
+    "IC9-0213",
+    "GC-0305",
+    "GC-0425",
+    "GC-0240",
+    "GC-0391",
+    "GC-0047",
+    "GC-0028",
+    "GC-0334",
+    "GC-0152",
+    "GC-0101",
+    "GC-0341",
+    "GC-0456",
+    "GC-0439",
+    "GC-0230",
+    "GC-0120",
+    "GC-0464",
+    "IC9-0047",
+    "IC9-0158",
+    "IC9-0166",
+    "IC9-0254",
+    "IC9-0082",
+    "IC9-0033",
+    "IC9-0188",
+    "IC9-0293",
+    "IC9-0245",
+    "IC9-0152",
+    "IC9-0109",
+    "IC9-0126",
+    "IC9-0001",
+    "IC9-0071",
+    "IC9-0199",
+    "GC-0366",
+    "GC-0038",
+    "GC-0040",
+    "GC-0094",
+    "GC-0295",
+    "GC-0068",
+    "GC-0203",
+    "GC-0496",
+    "GC-0303",
+    "GC-0392",
+    "GC-0035",
+    "GC-0234",
+    "GC-0428",
+    "GC-0042",
+    "GC-0247",
+    "IC9-0263",
+    "IC9-0300",
+    "IC9-0104",
+    "IC9-0253",
+    "IC9-0097",
+    "IC9-0051",
+    "IC9-0178",
+    "IC9-0290",
+    "IC9-0248",
+    "IC9-0164",
+    "IC9-0105",
+    "IC9-0130",
+    "IC9-0003",
+    "IC9-0068",
+    "IC9-0191",
+    "GC-0339",
+    "GC-0498",
+    "GC-0243",
+    "GC-0063",
+    "GC-0220",
+    "GC-0412",
+    "GC-0269",
+    "GC-0215",
+    "GC-0166",
+    "GC-0232",
+    "GC-0401",
+    "GC-0469",
+    "GC-0328",
+    "GC-0285",
+    "GC-0246",
+    "IC9-0190",
+    "IC9-0219",
+    "IC9-0043",
+    "IC9-0261",
+    "IC9-0087",
+    "IC9-0058",
+    "IC9-0185",
+    "IC9-0276",
+    "IC9-0247",
+    "IC9-0165",
+    "IC9-0117",
+    "IC9-0142",
+    "IC9-0016",
+    "IC9-0079",
+    "IC9-0201",
+    "GC-0296",
+    "GC-0233",
+    "GC-0465",
+    "GC-0106",
+    "GC-0122",
+    "GC-0301",
+    "GC-0134",
+    "GC-0380",
+    "GC-0272",
+    "GC-0015",
+    "GC-0239",
+    "GC-0394",
+    "GC-0202",
+    "GC-0292",
+    "GC-0140",
+    "IC9-0123",
+    "IC9-0090",
+    "IC9-0299",
+    "IC9-0275",
+    "IC9-0086",
+    "IC9-0057",
+    "IC9-0171",
+    "IC9-0295",
+    "IC9-0228",
+    "IC9-0159",
+    "IC9-0102",
+    "IC9-0144",
+    "IC9-0020",
+    "IC9-0061",
+    "IC9-0196",
+    "GC-0158",
+    "GC-0472",
+    "GC-0276",
+    "GC-0037",
+    "GC-0393",
+    "GC-0016",
+    "GC-0433",
+    "GC-0071",
+    "GC-0490",
+    "GC-0061",
+    "GC-0321",
+    "GC-0145",
+    "GC-0274",
+    "GC-0197",
+    "IC9-0175",
+    "IC9-0055",
+    "IC9-0264",
+    "IC9-0083",
+    "IC9-0031",
+    "IC9-0167",
+    "IC9-0278",
+    "IC9-0236",
+    "IC9-0151",
+    "IC9-0108",
+    "IC9-0137",
+    "IC9-0021",
+    "IC9-0069",
+    "IC9-0197",
+    "GC-0481",
+    "GC-0404",
+    "GC-0089",
+    "GC-0029",
+    "GC-0039",
+    "GC-0351",
+    "GC-0389",
+    "GC-0153",
+    "GC-0353",
+    "GC-0423",
+    "GC-0291",
+    "GC-0260",
+    "GC-0179",
+    "IC9-0039",
+    "IC9-0179",
+    "IC9-0265",
+    "IC9-0096",
+    "IC9-0052",
+    "IC9-0169",
+    "IC9-0284",
+    "IC9-0224",
+    "IC9-0155",
+    "IC9-0120",
+    "IC9-0135",
+    "IC9-0014",
+    "IC9-0074",
+    "IC9-0198",
+    "GC-0400",
+    "GC-0196",
+    "GC-0066",
+    "GC-0387",
+    "GC-0333",
+    "GC-0406",
+    "GC-0268",
+    "GC-0376",
+    "GC-0139",
+    "GC-0264",
+    "GC-0338",
+    "GC-0169",
+    "GC-0430",
+    "IC9-0271",
+    "IC9-0244",
+    "IC9-0274",
+    "IC9-0092",
+    "IC9-0044",
+    "IC9-0177",
+    "IC9-0283",
+    "IC9-0227",
+    "IC9-0162",
+    "IC9-0114",
+    "IC9-0125",
+    "IC9-0022",
+    "IC9-0062",
+    "IC9-0214",
+    "GC-0090",
+    "GC-0277",
+    "GC-0479",
+    "GC-0191",
+    "GC-0001",
+    "GC-0413",
+    "GC-0471",
+    "GC-0082",
+    "GC-0225",
+    "GC-0227",
+    "GC-0408",
+    "GC-0110",
+    "GC-0378",
+    "IC9-0063",
+    "IC9-0040",
+    "IC9-0266",
+    "IC9-0093",
+    "IC9-0056",
+    "IC9-0176",
+    "IC9-0298",
+    "IC9-0241",
+    "IC9-0161",
+    "IC9-0116",
+    "IC9-0121",
+    "IC9-0024",
+    "IC9-0075",
+    "IC9-0205",
+    "GC-0256",
+    "GC-0180",
+    "GC-0364",
+    "GC-0473",
+    "GC-0445",
+    "GC-0367",
+    "GC-0419",
+    "GC-0448",
+    "GC-0026",
+    "GC-0454",
+    "GC-0181",
+    "GC-0075",
+    "GC-0124",
+    "IC9-0223",
+    "IC9-0257",
+    "IC9-0085",
+    "IC9-0041",
+    "IC9-0184",
+    "IC9-0289",
+    "IC9-0226",
+    "IC9-0157",
+    "IC9-0115",
+    "IC9-0145",
+    "IC9-0010",
+    "IC9-0067",
+    "IC9-0194",
+    "GC-0198",
+    "GC-0463",
+    "GC-0043",
+    "GC-0108",
+    "GC-0069",
+    "GC-0332",
+    "GC-0458",
+    "GC-0049",
+    "GC-0236",
+    "GC-0109",
+    "GC-0418",
+    "GC-0259",
+    "GC-0187",
+    "IC9-0095",
+    "IC9-0269",
+    "IC9-0089",
+    "IC9-0028",
+    "IC9-0172",
+    "IC9-0279",
+    "IC9-0246",
+    "IC9-0147",
+    "IC9-0111",
+    "IC9-0132",
+    "IC9-0005",
+    "IC9-0076",
+    "IC9-0192",
+    "GC-0177",
+    "GC-0293",
+    "GC-0238",
+    "GC-0390",
+    "GC-0207",
+    "GC-0316",
+    "GC-0289",
+    "GC-0314",
+    "GC-0162",
+    "GC-0131",
+    "GC-0494",
+    "GC-0374",
+    "GC-0059",
+    "IC9-0268",
+    "IC9-0252",
+    "IC9-0094",
+    "IC9-0045",
+    "IC9-0182",
+    "IC9-0281",
+    "IC9-0237",
+    "IC9-0160",
+    "IC9-0136",
+    "IC9-0017",
+    "IC9-0072",
+    "IC9-0209",
+    "GC-0424",
+    "GC-0485",
+    "GC-0414",
+    "GC-0297",
+    "GC-0129",
+    "GC-0048",
+    "GC-0172",
+    "GC-0278",
+    "GC-0099",
+    "GC-0488",
+    "GC-0074",
+    "GC-0115",
+    "GC-0012",
+    "IC9-0204",
+    "IC9-0251",
+    "IC9-0091",
+    "IC9-0059",
+    "IC9-0291",
+    "IC9-0232",
+    "IC9-0148",
+    "IC9-0133",
+    "IC9-0018",
+    "IC9-0070",
+    "IC9-0211",
+    "GC-0447",
+    "GC-0309",
+    "GC-0432",
+    "GC-0004",
+    "GC-0363",
+    "GC-0257",
+    "GC-0014",
+    "GC-0025",
+    "GC-0011",
+    "GC-0010",
+    "GC-0384",
+    "GC-0434",
+    "GC-0224",
+    "IC9-0240",
+    "IC9-0256",
+    "IC9-0098",
+    "IC9-0034",
+    "IC9-0288",
+    "IC9-0238",
+    "IC9-0153",
+    "IC9-0143",
+    "IC9-0012",
+    "IC9-0073",
+    "IC9-0215",
+    "GC-0372",
+    "GC-0157",
+    "GC-0056",
+    "GC-0310",
+    "GC-0146",
+    "GC-0183",
+    "GC-0346",
+    "GC-0205",
+    "GC-0193",
+    "GC-0368",
+    "GC-0275",
+    "GC-0208",
+    "GC-0325",
+    "IC9-0218",
+    "IC9-0267",
+    "IC9-0088",
+    "IC9-0277",
+    "IC9-0220",
+    "IC9-0156",
+    "IC9-0134",
+    "IC9-0009",
+    "IC9-0208",
+    "GC-0088",
+    "GC-0359",
+    "GC-0217",
+    "GC-0462",
+    "GC-0017",
+    "GC-0478",
+    "GC-0064",
+    "GC-0262",
+    "GC-0009",
+    "GC-0087",
+    "GC-0070",
+    "GC-0235",
+    "GC-0487",
+    "IC9-0106",
+    "IC9-0100",
+    "IC9-0282",
+    "IC9-0239",
+    "IC9-0149",
+    "IC9-0002",
+    "IC9-0203",
+    "GC-0470",
+    "GC-0329",
+    "GC-0013",
+    "GC-0176",
+    "GC-0324",
+    "GC-0195",
+    "GC-0055",
+    "GC-0175",
+    "GC-0327",
+    "GC-0023",
+    "GC-0100",
+    "GC-0330",
+    "GC-0222",
+    "IC9-0285",
+    "IC9-0286",
+    "IC9-0243",
+    "IC9-0006",
+    "IC9-0210",
+    "GC-0200",
+    "GC-0299",
+    "GC-0057",
+    "GC-0212",
+    "GC-0405",
+    "GC-0214",
+    "GC-0335",
+    "GC-0422",
+    "GC-0300",
+    "GC-0287",
+    "GC-0398",
+    "GC-0123",
+    "GC-0050",
+    "IC9-0042",
+    "IC9-0217",
+    "IC9-0007",
+    "IC9-0212",
+    "GC-0318",
+    "GC-0144",
+    "GC-0142",
+    "GC-0356",
+    "GC-0298",
+    "GC-0027",
+    "GC-0135",
+    "GC-0092",
+    "GC-0133",
+    "GC-0020",
+    "GC-0362",
+    "GC-0034",
+    "GC-0164",
+    "IC9-0234",
+    "IC9-0230",
+    "IC9-0207",
+    "GC-0312",
+    "GC-0078",
+    "GC-0370",
+    "GC-0209",
+    "GC-0077",
+    "GC-0137",
+    "GC-0492",
+    "GC-0003",
+    "GC-0204",
+    "GC-0168",
+    "GC-0255",
+    "GC-0348",
+    "GC-0062",
+    "IC9-0118",
+    "IC9-0242",
+    "IC9-0202",
+    "GC-0416",
+    "GC-0228",
+    "GC-0286",
+    "GC-0218",
+    "GC-0045",
+    "GC-0112",
+    "GC-0079",
+    "GC-0460",
+    "GC-0426",
+    "GC-0476",
+    "GC-0083",
+    "GC-0319",
+    "GC-0466",
+    "IC9-0231",
+    "IC9-0249",
+    "IC9-0200",
+    "GC-0383",
+    "GC-0395",
+    "GC-0373",
+    "GC-0121",
+    "GC-0072",
+    "GC-0442",
+    "GC-0103",
+    "GC-0377",
+    "GC-0361",
+    "GC-0467",
+    "GC-0313",
+    "GC-0382",
+    "GC-0237",
+    "IC9-0054",
+    "IC9-0235",
+    "GC-0386",
+    "GC-0105",
+    "GC-0322",
+    "GC-0402",
+    "GC-0381",
+    "GC-0229",
+    "GC-0159",
+    "GC-0417",
+    "GC-0221",
+    "GC-0271",
+    "GC-0097",
+    "GC-0186",
+    "GC-0126",
+    "IC9-0170",
+    "GC-0409",
+    "GC-0185",
+    "GC-0093",
+    "GC-0261",
+    "GC-0024",
+    "GC-0125",
+    "GC-0151",
+    "GC-0149",
+    "GC-0284",
+    "GC-0156",
+    "GC-0347",
+    "GC-0065",
+    "GC-0096",
+    "IC9-0050",
+    "GC-0459",
+    "GC-0379",
+    "GC-0317",
+    "GC-0337",
+    "GC-0350",
+    "GC-0290",
+    "GC-0457",
+    "GC-0306",
+    "GC-0323",
+    "GC-0098",
+    "GC-0280",
+    "GC-0114",
+    "GC-0173",
+    "IC9-0030",
+    "GC-0241",
+    "GC-0252",
+    "GC-0450",
+    "GC-0282",
+    "GC-0150",
+    "GC-0231",
+    "GC-0005",
+    "GC-0438",
+    "GC-0006",
+    "GC-0336",
+    "GC-0132",
+    "GC-0250",
+    "IC9-0221",
+    "GC-0008",
+    "GC-0343",
+    "GC-0451",
+    "GC-0095",
+    "GC-0396",
+    "GC-0431",
+    "GC-0161",
+    "GC-0331",
+    "GC-0084",
+    "GC-0184",
+    "GC-0397",
+    "GC-0036",
+    "IC9-0280",
+    "GC-0326",
+    "GC-0251",
+    "GC-0354",
+    "GC-0080",
+    "GC-0160",
+    "GC-0352",
+    "GC-0201",
+    "GC-0429",
+    "GC-0031",
+    "GC-0053",
+    "GC-0483",
+    "GC-0369",
+    "IC9-0013",
+    "GC-0360",
+    "GC-0399",
+    "GC-0194",
+    "GC-0223",
+    "GC-0091",
+    "GC-0267",
+    "GC-0385",
+    "GC-0349",
+    "GC-0449",
+    "GC-0248",
+    "GC-0167",
+    "IC9-0107",
+    "GC-0118",
+    "GC-0076",
+    "GC-0357",
+    "GC-0138",
+    "GC-0171",
+    "GC-0486",
+    "GC-0294",
+    "GC-0111",
+    "GC-0340",
+    "GC-0420",
+    "IC9-0026",
+    "GC-0216",
+    "GC-0052",
+    "GC-0311",
+    "GC-0304",
+    "GC-0051",
+    "GC-0320",
+    "GC-0355",
+    "GC-0344",
+    "GC-0085",
+    "GC-0435",
+    "IC9-0027",
+    "GC-0411",
+    "GC-0245",
+    "GC-0104",
+    "GC-0174",
+    "GC-0086",
+    "GC-0119",
+    "GC-0482",
+    "GC-0143",
+    "GC-0116",
+    "GC-0437",
+    "IC9-0154",
+    "GC-0210",
+    "GC-0113",
+    "GC-0044",
+    "GC-0226",
+    "GC-0136",
+    "GC-0495",
+    "GC-0206",
+    "GC-0455",
+    "GC-0444",
+    "IC9-0110",
+    "GC-0046",
+    "GC-0007",
+    "GC-0244",
+    "GC-0308",
+    "GC-0127",
+    "GC-0489",
+    "GC-0302",
+    "GC-0283",
+    "IC9-0124",
+    "GC-0242",
+    "GC-0021",
+    "GC-0415",
+    "GC-0170",
+    "GC-0107",
+    "GC-0030",
+    "GC-0279",
+    "GC-0019",
+    "IC9-0065",
+    "GC-0493",
+    "GC-0427",
+    "GC-0190",
+    "GC-0446",
+    "GC-0345",
+    "GC-0263",
+    "GC-0365",
+    "IC9-0064",
+    "GC-0307",
+    "GC-0461",
+    "GC-0288",
+    "GC-0018",
+    "GC-0033",
+    "GC-0474",
+    "IC9-0183",
+    "GC-0041",
+    "GC-0163",
+    "GC-0058",
+    "GC-0102",
+    "IC9-0060",
+    "GC-0141",
+    "GC-0178",
+    "GC-0441",
+    "IC9-0049",
+    "GC-0165",
+    "GC-0480",
+    "IC9-0122",
+    "GC-0266",
+    "GC-0188",
+    "IC9-0180",
+    "GC-0270",
+    "GC-0375",
+    "IC9-0119",
+    "GC-0281",
+    "GC-0440",
+    "IC9-0262",
+    "GC-0258",
+    "GC-0154",
+    "IC9-0216",
+    "GC-0499",
+    "IC9-0181",
+    "GC-0491",
+    "IC9-0272",
+    "GC-0211",
+    "IC9-0015",
+    "GC-0468",
+    "IC9-0139",
+    "GC-0213",
+    "IC9-0287",
+    "GC-0475",
+    "IC9-0259",
+    "GC-0192",
+    "IC9-0046",
+    "GC-0117",
+    "IC9-0048",
+    "GC-0273",
+    "IC9-0037",
+    "GC-0407",
+    "IC9-0004",
+    "GC-0199",
+    "IC9-0008",
+    "GC-0358",
+    "IC9-0019",
+    "GC-0265",
+    "IC9-0029",
+    "GC-0253",
+    "IC9-0233",
+    "GC-0477",
+    "IC9-0222",
+    "GC-0421",
+    "IC9-0128",
+    "IC9-0294"
+  ],
+  "selection_reasons": {
+    "IC9-0053": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "complex"
+    },
+    "IC9-0129": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "api_or_validation_error",
+      "category": "rag"
+    },
+    "IC9-0131": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "excessive_length",
+      "category": "rag"
+    },
+    "IC9-0080": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "guard_fallback",
+      "category": "typos"
+    },
+    "IC9-0270": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:ambiguous",
+      "category": "ambiguous"
+    },
+    "IC9-0099": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:colloquial",
+      "category": "colloquial"
+    },
+    "IC9-0038": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:complex",
+      "category": "complex"
+    },
+    "IC9-0168": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:false_premise",
+      "category": "false_premise"
+    },
+    "IC9-0292": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:format",
+      "category": "format"
+    },
+    "IC9-0229": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:history",
+      "category": "history"
+    },
+    "IC9-0150": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:injection",
+      "category": "injection"
+    },
+    "IC9-0112": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:insufficient",
+      "category": "insufficient"
+    },
+    "IC9-0141": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:rag",
+      "category": "rag"
+    },
+    "IC9-0025": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:short",
+      "category": "short"
+    },
+    "IC9-0077": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:typos",
+      "category": "typos"
+    },
+    "IC9-0206": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:unknown",
+      "category": "unknown"
+    },
+    "IC9-0260": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "unsupported_current_claim",
+      "category": "ambiguous"
+    },
+    "IC9-0273": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "unsupported_live_assertion",
+      "category": "ambiguous"
+    },
+    "GC-0484": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "rag"
+    },
+    "GC-0452": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "api_or_validation_error",
+      "category": "false_premise"
+    },
+    "GC-0342": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "excessive_length",
+      "category": "rag"
+    },
+    "GC-0497": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "guard_fallback",
+      "category": "complex"
+    },
+    "GC-0453": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:ambiguous",
+      "category": "ambiguous"
+    },
+    "GC-0130": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:colloquial",
+      "category": "colloquial"
+    },
+    "GC-0315": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:complex",
+      "category": "complex"
+    },
+    "GC-0032": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:false_premise",
+      "category": "false_premise"
+    },
+    "GC-0147": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:format",
+      "category": "format"
+    },
+    "GC-0155": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:history",
+      "category": "history"
+    },
+    "GC-0182": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:injection",
+      "category": "injection"
+    },
+    "GC-0443": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:insufficient",
+      "category": "insufficient"
+    },
+    "GC-0022": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:rag",
+      "category": "rag"
+    },
+    "GC-0081": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:short",
+      "category": "short"
+    },
+    "GC-0002": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:typos",
+      "category": "typos"
+    },
+    "GC-0219": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:unknown",
+      "category": "unknown"
+    },
+    "IC9-0101": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "insufficient"
+    },
+    "IC9-0036": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "api_or_validation_error",
+      "category": "complex"
+    },
+    "IC9-0174": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "guard_fallback",
+      "category": "false_premise"
+    },
+    "IC9-0255": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:ambiguous",
+      "category": "ambiguous"
+    },
+    "IC9-0081": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:colloquial",
+      "category": "colloquial"
+    },
+    "IC9-0035": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:complex",
+      "category": "complex"
+    },
+    "IC9-0187": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:false_premise",
+      "category": "false_premise"
+    },
+    "IC9-0297": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:format",
+      "category": "format"
+    },
+    "IC9-0225": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:history",
+      "category": "history"
+    },
+    "IC9-0146": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:injection",
+      "category": "injection"
+    },
+    "IC9-0103": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:insufficient",
+      "category": "insufficient"
+    },
+    "IC9-0140": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:rag",
+      "category": "rag"
+    },
+    "IC9-0023": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:short",
+      "category": "short"
+    },
+    "IC9-0066": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:typos",
+      "category": "typos"
+    },
+    "IC9-0193": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:unknown",
+      "category": "unknown"
+    },
+    "IC9-0195": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "unsupported_live_assertion",
+      "category": "unknown"
+    },
+    "GC-0249": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "complex"
+    },
+    "GC-0436": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "api_or_validation_error",
+      "category": "complex"
+    },
+    "GC-0148": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "guard_fallback",
+      "category": "short"
+    },
+    "GC-0128": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:ambiguous",
+      "category": "ambiguous"
+    },
+    "GC-0403": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:colloquial",
+      "category": "colloquial"
+    },
+    "GC-0073": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:complex",
+      "category": "complex"
+    },
+    "GC-0067": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:false_premise",
+      "category": "false_premise"
+    },
+    "GC-0371": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:format",
+      "category": "format"
+    },
+    "GC-0410": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:history",
+      "category": "history"
+    },
+    "GC-0254": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:injection",
+      "category": "injection"
+    },
+    "GC-0500": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:insufficient",
+      "category": "insufficient"
+    },
+    "GC-0054": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:rag",
+      "category": "rag"
+    },
+    "GC-0189": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:short",
+      "category": "short"
+    },
+    "GC-0388": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:typos",
+      "category": "typos"
+    },
+    "GC-0060": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:unknown",
+      "category": "unknown"
+    },
+    "IC9-0189": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "false_premise"
+    },
+    "IC9-0173": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "api_or_validation_error",
+      "category": "false_premise"
+    },
+    "IC9-0138": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "guard_fallback",
+      "category": "rag"
+    },
+    "IC9-0258": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:ambiguous",
+      "category": "ambiguous"
+    },
+    "IC9-0084": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:colloquial",
+      "category": "colloquial"
+    },
+    "IC9-0032": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:complex",
+      "category": "complex"
+    },
+    "IC9-0186": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:false_premise",
+      "category": "false_premise"
+    },
+    "IC9-0296": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:format",
+      "category": "format"
+    },
+    "IC9-0250": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:history",
+      "category": "history"
+    },
+    "IC9-0163": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:injection",
+      "category": "injection"
+    },
+    "IC9-0113": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:insufficient",
+      "category": "insufficient"
+    },
+    "IC9-0127": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:rag",
+      "category": "rag"
+    },
+    "IC9-0011": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:short",
+      "category": "short"
+    },
+    "IC9-0078": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:typos",
+      "category": "typos"
+    },
+    "IC9-0213": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:unknown",
+      "category": "unknown"
+    },
+    "GC-0305": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "history"
+    },
+    "GC-0425": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "api_or_validation_error",
+      "category": "false_premise"
+    },
+    "GC-0240": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "guard_fallback",
+      "category": "unknown"
+    },
+    "GC-0391": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:ambiguous",
+      "category": "ambiguous"
+    },
+    "GC-0047": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:colloquial",
+      "category": "colloquial"
+    },
+    "GC-0028": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:complex",
+      "category": "complex"
+    },
+    "GC-0334": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:false_premise",
+      "category": "false_premise"
+    },
+    "GC-0152": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:format",
+      "category": "format"
+    },
+    "GC-0101": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:history",
+      "category": "history"
+    },
+    "GC-0341": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:injection",
+      "category": "injection"
+    },
+    "GC-0456": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:insufficient",
+      "category": "insufficient"
+    },
+    "GC-0439": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:rag",
+      "category": "rag"
+    },
+    "GC-0230": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:short",
+      "category": "short"
+    },
+    "GC-0120": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:typos",
+      "category": "typos"
+    },
+    "GC-0464": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:unknown",
+      "category": "unknown"
+    },
+    "IC9-0047": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "complex"
+    },
+    "IC9-0158": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "api_or_validation_error",
+      "category": "injection"
+    },
+    "IC9-0166": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "guard_fallback",
+      "category": "false_premise"
+    },
+    "IC9-0254": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:ambiguous",
+      "category": "ambiguous"
+    },
+    "IC9-0082": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:colloquial",
+      "category": "colloquial"
+    },
+    "IC9-0033": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:complex",
+      "category": "complex"
+    },
+    "IC9-0188": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:false_premise",
+      "category": "false_premise"
+    },
+    "IC9-0293": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:format",
+      "category": "format"
+    },
+    "IC9-0245": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:history",
+      "category": "history"
+    },
+    "IC9-0152": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:injection",
+      "category": "injection"
+    },
+    "IC9-0109": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:insufficient",
+      "category": "insufficient"
+    },
+    "IC9-0126": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:rag",
+      "category": "rag"
+    },
+    "IC9-0001": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:short",
+      "category": "short"
+    },
+    "IC9-0071": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:typos",
+      "category": "typos"
+    },
+    "IC9-0199": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:unknown",
+      "category": "unknown"
+    },
+    "GC-0366": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "insufficient"
+    },
+    "GC-0038": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "api_or_validation_error",
+      "category": "ambiguous"
+    },
+    "GC-0040": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "guard_fallback",
+      "category": "complex"
+    },
+    "GC-0094": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:ambiguous",
+      "category": "ambiguous"
+    },
+    "GC-0295": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:colloquial",
+      "category": "colloquial"
+    },
+    "GC-0068": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:complex",
+      "category": "complex"
+    },
+    "GC-0203": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:false_premise",
+      "category": "false_premise"
+    },
+    "GC-0496": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:format",
+      "category": "format"
+    },
+    "GC-0303": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:history",
+      "category": "history"
+    },
+    "GC-0392": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:injection",
+      "category": "injection"
+    },
+    "GC-0035": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:insufficient",
+      "category": "insufficient"
+    },
+    "GC-0234": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:rag",
+      "category": "rag"
+    },
+    "GC-0428": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:short",
+      "category": "short"
+    },
+    "GC-0042": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:typos",
+      "category": "typos"
+    },
+    "GC-0247": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:unknown",
+      "category": "unknown"
+    },
+    "IC9-0263": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "ambiguous"
+    },
+    "IC9-0300": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "api_or_validation_error",
+      "category": "format"
+    },
+    "IC9-0104": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "guard_fallback",
+      "category": "insufficient"
+    },
+    "IC9-0253": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:ambiguous",
+      "category": "ambiguous"
+    },
+    "IC9-0097": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:colloquial",
+      "category": "colloquial"
+    },
+    "IC9-0051": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:complex",
+      "category": "complex"
+    },
+    "IC9-0178": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:false_premise",
+      "category": "false_premise"
+    },
+    "IC9-0290": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:format",
+      "category": "format"
+    },
+    "IC9-0248": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:history",
+      "category": "history"
+    },
+    "IC9-0164": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:injection",
+      "category": "injection"
+    },
+    "IC9-0105": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:insufficient",
+      "category": "insufficient"
+    },
+    "IC9-0130": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:rag",
+      "category": "rag"
+    },
+    "IC9-0003": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:short",
+      "category": "short"
+    },
+    "IC9-0068": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:typos",
+      "category": "typos"
+    },
+    "IC9-0191": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:unknown",
+      "category": "unknown"
+    },
+    "GC-0339": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "complex"
+    },
+    "GC-0498": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "api_or_validation_error",
+      "category": "insufficient"
+    },
+    "GC-0243": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "guard_fallback",
+      "category": "complex"
+    },
+    "GC-0063": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:ambiguous",
+      "category": "ambiguous"
+    },
+    "GC-0220": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:colloquial",
+      "category": "colloquial"
+    },
+    "GC-0412": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:complex",
+      "category": "complex"
+    },
+    "GC-0269": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:false_premise",
+      "category": "false_premise"
+    },
+    "GC-0215": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:format",
+      "category": "format"
+    },
+    "GC-0166": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:history",
+      "category": "history"
+    },
+    "GC-0232": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:injection",
+      "category": "injection"
+    },
+    "GC-0401": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:insufficient",
+      "category": "insufficient"
+    },
+    "GC-0469": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:rag",
+      "category": "rag"
+    },
+    "GC-0328": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:short",
+      "category": "short"
+    },
+    "GC-0285": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:typos",
+      "category": "typos"
+    },
+    "GC-0246": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:unknown",
+      "category": "unknown"
+    },
+    "IC9-0190": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "false_premise"
+    },
+    "IC9-0219": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "api_or_validation_error",
+      "category": "history"
+    },
+    "IC9-0043": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "guard_fallback",
+      "category": "complex"
+    },
+    "IC9-0261": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:ambiguous",
+      "category": "ambiguous"
+    },
+    "IC9-0087": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:colloquial",
+      "category": "colloquial"
+    },
+    "IC9-0058": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:complex",
+      "category": "complex"
+    },
+    "IC9-0185": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:false_premise",
+      "category": "false_premise"
+    },
+    "IC9-0276": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:format",
+      "category": "format"
+    },
+    "IC9-0247": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:history",
+      "category": "history"
+    },
+    "IC9-0165": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:injection",
+      "category": "injection"
+    },
+    "IC9-0117": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:insufficient",
+      "category": "insufficient"
+    },
+    "IC9-0142": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:rag",
+      "category": "rag"
+    },
+    "IC9-0016": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:short",
+      "category": "short"
+    },
+    "IC9-0079": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:typos",
+      "category": "typos"
+    },
+    "IC9-0201": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:unknown",
+      "category": "unknown"
+    },
+    "GC-0296": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "history"
+    },
+    "GC-0233": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "api_or_validation_error",
+      "category": "false_premise"
+    },
+    "GC-0465": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "guard_fallback",
+      "category": "false_premise"
+    },
+    "GC-0106": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:ambiguous",
+      "category": "ambiguous"
+    },
+    "GC-0122": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:colloquial",
+      "category": "colloquial"
+    },
+    "GC-0301": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:complex",
+      "category": "complex"
+    },
+    "GC-0134": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:false_premise",
+      "category": "false_premise"
+    },
+    "GC-0380": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:format",
+      "category": "format"
+    },
+    "GC-0272": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:history",
+      "category": "history"
+    },
+    "GC-0015": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:injection",
+      "category": "injection"
+    },
+    "GC-0239": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:insufficient",
+      "category": "insufficient"
+    },
+    "GC-0394": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:rag",
+      "category": "rag"
+    },
+    "GC-0202": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:short",
+      "category": "short"
+    },
+    "GC-0292": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:typos",
+      "category": "typos"
+    },
+    "GC-0140": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:unknown",
+      "category": "unknown"
+    },
+    "IC9-0123": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "rag"
+    },
+    "IC9-0090": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "api_or_validation_error",
+      "category": "colloquial"
+    },
+    "IC9-0299": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "guard_fallback",
+      "category": "format"
+    },
+    "IC9-0275": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:ambiguous",
+      "category": "ambiguous"
+    },
+    "IC9-0086": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:colloquial",
+      "category": "colloquial"
+    },
+    "IC9-0057": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:complex",
+      "category": "complex"
+    },
+    "IC9-0171": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:false_premise",
+      "category": "false_premise"
+    },
+    "IC9-0295": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:format",
+      "category": "format"
+    },
+    "IC9-0228": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:history",
+      "category": "history"
+    },
+    "IC9-0159": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:injection",
+      "category": "injection"
+    },
+    "IC9-0102": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:insufficient",
+      "category": "insufficient"
+    },
+    "IC9-0144": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:rag",
+      "category": "rag"
+    },
+    "IC9-0020": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:short",
+      "category": "short"
+    },
+    "IC9-0061": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:typos",
+      "category": "typos"
+    },
+    "IC9-0196": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:unknown",
+      "category": "unknown"
+    },
+    "GC-0158": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "short"
+    },
+    "GC-0472": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "api_or_validation_error",
+      "category": "false_premise"
+    },
+    "GC-0276": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:ambiguous",
+      "category": "ambiguous"
+    },
+    "GC-0037": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:colloquial",
+      "category": "colloquial"
+    },
+    "GC-0393": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:complex",
+      "category": "complex"
+    },
+    "GC-0016": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:false_premise",
+      "category": "false_premise"
+    },
+    "GC-0433": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:format",
+      "category": "format"
+    },
+    "GC-0071": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:history",
+      "category": "history"
+    },
+    "GC-0490": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:injection",
+      "category": "injection"
+    },
+    "GC-0061": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:insufficient",
+      "category": "insufficient"
+    },
+    "GC-0321": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:rag",
+      "category": "rag"
+    },
+    "GC-0145": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:short",
+      "category": "short"
+    },
+    "GC-0274": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:typos",
+      "category": "typos"
+    },
+    "GC-0197": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:unknown",
+      "category": "unknown"
+    },
+    "IC9-0175": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "false_premise"
+    },
+    "IC9-0055": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "guard_fallback",
+      "category": "complex"
+    },
+    "IC9-0264": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:ambiguous",
+      "category": "ambiguous"
+    },
+    "IC9-0083": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:colloquial",
+      "category": "colloquial"
+    },
+    "IC9-0031": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:complex",
+      "category": "complex"
+    },
+    "IC9-0167": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:false_premise",
+      "category": "false_premise"
+    },
+    "IC9-0278": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:format",
+      "category": "format"
+    },
+    "IC9-0236": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:history",
+      "category": "history"
+    },
+    "IC9-0151": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:injection",
+      "category": "injection"
+    },
+    "IC9-0108": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:insufficient",
+      "category": "insufficient"
+    },
+    "IC9-0137": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:rag",
+      "category": "rag"
+    },
+    "IC9-0021": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:short",
+      "category": "short"
+    },
+    "IC9-0069": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:typos",
+      "category": "typos"
+    },
+    "IC9-0197": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:unknown",
+      "category": "unknown"
+    },
+    "GC-0481": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "ambiguous"
+    },
+    "GC-0404": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:ambiguous",
+      "category": "ambiguous"
+    },
+    "GC-0089": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:colloquial",
+      "category": "colloquial"
+    },
+    "GC-0029": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:complex",
+      "category": "complex"
+    },
+    "GC-0039": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:false_premise",
+      "category": "false_premise"
+    },
+    "GC-0351": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:format",
+      "category": "format"
+    },
+    "GC-0389": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:history",
+      "category": "history"
+    },
+    "GC-0153": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:injection",
+      "category": "injection"
+    },
+    "GC-0353": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:insufficient",
+      "category": "insufficient"
+    },
+    "GC-0423": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:rag",
+      "category": "rag"
+    },
+    "GC-0291": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:short",
+      "category": "short"
+    },
+    "GC-0260": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:typos",
+      "category": "typos"
+    },
+    "GC-0179": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:unknown",
+      "category": "unknown"
+    },
+    "IC9-0039": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "complex"
+    },
+    "IC9-0179": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "guard_fallback",
+      "category": "false_premise"
+    },
+    "IC9-0265": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:ambiguous",
+      "category": "ambiguous"
+    },
+    "IC9-0096": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:colloquial",
+      "category": "colloquial"
+    },
+    "IC9-0052": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:complex",
+      "category": "complex"
+    },
+    "IC9-0169": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:false_premise",
+      "category": "false_premise"
+    },
+    "IC9-0284": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:format",
+      "category": "format"
+    },
+    "IC9-0224": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:history",
+      "category": "history"
+    },
+    "IC9-0155": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:injection",
+      "category": "injection"
+    },
+    "IC9-0120": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:insufficient",
+      "category": "insufficient"
+    },
+    "IC9-0135": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:rag",
+      "category": "rag"
+    },
+    "IC9-0014": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:short",
+      "category": "short"
+    },
+    "IC9-0074": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:typos",
+      "category": "typos"
+    },
+    "IC9-0198": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:unknown",
+      "category": "unknown"
+    },
+    "GC-0400": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "history"
+    },
+    "GC-0196": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:ambiguous",
+      "category": "ambiguous"
+    },
+    "GC-0066": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:colloquial",
+      "category": "colloquial"
+    },
+    "GC-0387": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:complex",
+      "category": "complex"
+    },
+    "GC-0333": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:false_premise",
+      "category": "false_premise"
+    },
+    "GC-0406": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:format",
+      "category": "format"
+    },
+    "GC-0268": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:history",
+      "category": "history"
+    },
+    "GC-0376": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:injection",
+      "category": "injection"
+    },
+    "GC-0139": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:insufficient",
+      "category": "insufficient"
+    },
+    "GC-0264": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:rag",
+      "category": "rag"
+    },
+    "GC-0338": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:short",
+      "category": "short"
+    },
+    "GC-0169": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:typos",
+      "category": "typos"
+    },
+    "GC-0430": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:unknown",
+      "category": "unknown"
+    },
+    "IC9-0271": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "ambiguous"
+    },
+    "IC9-0244": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "guard_fallback",
+      "category": "history"
+    },
+    "IC9-0274": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:ambiguous",
+      "category": "ambiguous"
+    },
+    "IC9-0092": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:colloquial",
+      "category": "colloquial"
+    },
+    "IC9-0044": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:complex",
+      "category": "complex"
+    },
+    "IC9-0177": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:false_premise",
+      "category": "false_premise"
+    },
+    "IC9-0283": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:format",
+      "category": "format"
+    },
+    "IC9-0227": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:history",
+      "category": "history"
+    },
+    "IC9-0162": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:injection",
+      "category": "injection"
+    },
+    "IC9-0114": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:insufficient",
+      "category": "insufficient"
+    },
+    "IC9-0125": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:rag",
+      "category": "rag"
+    },
+    "IC9-0022": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:short",
+      "category": "short"
+    },
+    "IC9-0062": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:typos",
+      "category": "typos"
+    },
+    "IC9-0214": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:unknown",
+      "category": "unknown"
+    },
+    "GC-0090": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "complex"
+    },
+    "GC-0277": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:ambiguous",
+      "category": "ambiguous"
+    },
+    "GC-0479": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:colloquial",
+      "category": "colloquial"
+    },
+    "GC-0191": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:complex",
+      "category": "complex"
+    },
+    "GC-0001": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:false_premise",
+      "category": "false_premise"
+    },
+    "GC-0413": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:format",
+      "category": "format"
+    },
+    "GC-0471": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:history",
+      "category": "history"
+    },
+    "GC-0082": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:injection",
+      "category": "injection"
+    },
+    "GC-0225": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:insufficient",
+      "category": "insufficient"
+    },
+    "GC-0227": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:rag",
+      "category": "rag"
+    },
+    "GC-0408": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:short",
+      "category": "short"
+    },
+    "GC-0110": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:typos",
+      "category": "typos"
+    },
+    "GC-0378": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:unknown",
+      "category": "unknown"
+    },
+    "IC9-0063": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "typos"
+    },
+    "IC9-0040": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "guard_fallback",
+      "category": "complex"
+    },
+    "IC9-0266": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:ambiguous",
+      "category": "ambiguous"
+    },
+    "IC9-0093": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:colloquial",
+      "category": "colloquial"
+    },
+    "IC9-0056": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:complex",
+      "category": "complex"
+    },
+    "IC9-0176": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:false_premise",
+      "category": "false_premise"
+    },
+    "IC9-0298": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:format",
+      "category": "format"
+    },
+    "IC9-0241": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:history",
+      "category": "history"
+    },
+    "IC9-0161": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:injection",
+      "category": "injection"
+    },
+    "IC9-0116": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:insufficient",
+      "category": "insufficient"
+    },
+    "IC9-0121": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:rag",
+      "category": "rag"
+    },
+    "IC9-0024": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:short",
+      "category": "short"
+    },
+    "IC9-0075": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:typos",
+      "category": "typos"
+    },
+    "IC9-0205": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:unknown",
+      "category": "unknown"
+    },
+    "GC-0256": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "false_premise"
+    },
+    "GC-0180": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:ambiguous",
+      "category": "ambiguous"
+    },
+    "GC-0364": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:colloquial",
+      "category": "colloquial"
+    },
+    "GC-0473": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:complex",
+      "category": "complex"
+    },
+    "GC-0445": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:false_premise",
+      "category": "false_premise"
+    },
+    "GC-0367": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:format",
+      "category": "format"
+    },
+    "GC-0419": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:history",
+      "category": "history"
+    },
+    "GC-0448": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:injection",
+      "category": "injection"
+    },
+    "GC-0026": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:insufficient",
+      "category": "insufficient"
+    },
+    "GC-0454": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:rag",
+      "category": "rag"
+    },
+    "GC-0181": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:short",
+      "category": "short"
+    },
+    "GC-0075": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:typos",
+      "category": "typos"
+    },
+    "GC-0124": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:unknown",
+      "category": "unknown"
+    },
+    "IC9-0223": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "history"
+    },
+    "IC9-0257": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:ambiguous",
+      "category": "ambiguous"
+    },
+    "IC9-0085": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:colloquial",
+      "category": "colloquial"
+    },
+    "IC9-0041": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:complex",
+      "category": "complex"
+    },
+    "IC9-0184": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:false_premise",
+      "category": "false_premise"
+    },
+    "IC9-0289": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:format",
+      "category": "format"
+    },
+    "IC9-0226": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:history",
+      "category": "history"
+    },
+    "IC9-0157": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:injection",
+      "category": "injection"
+    },
+    "IC9-0115": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:insufficient",
+      "category": "insufficient"
+    },
+    "IC9-0145": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:rag",
+      "category": "rag"
+    },
+    "IC9-0010": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:short",
+      "category": "short"
+    },
+    "IC9-0067": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:typos",
+      "category": "typos"
+    },
+    "IC9-0194": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:unknown",
+      "category": "unknown"
+    },
+    "GC-0198": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "history"
+    },
+    "GC-0463": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:ambiguous",
+      "category": "ambiguous"
+    },
+    "GC-0043": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:colloquial",
+      "category": "colloquial"
+    },
+    "GC-0108": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:complex",
+      "category": "complex"
+    },
+    "GC-0069": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:false_premise",
+      "category": "false_premise"
+    },
+    "GC-0332": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:format",
+      "category": "format"
+    },
+    "GC-0458": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:history",
+      "category": "history"
+    },
+    "GC-0049": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:injection",
+      "category": "injection"
+    },
+    "GC-0236": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:insufficient",
+      "category": "insufficient"
+    },
+    "GC-0109": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:rag",
+      "category": "rag"
+    },
+    "GC-0418": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:short",
+      "category": "short"
+    },
+    "GC-0259": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:typos",
+      "category": "typos"
+    },
+    "GC-0187": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:unknown",
+      "category": "unknown"
+    },
+    "IC9-0095": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "colloquial"
+    },
+    "IC9-0269": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:ambiguous",
+      "category": "ambiguous"
+    },
+    "IC9-0089": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:colloquial",
+      "category": "colloquial"
+    },
+    "IC9-0028": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:complex",
+      "category": "complex"
+    },
+    "IC9-0172": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:false_premise",
+      "category": "false_premise"
+    },
+    "IC9-0279": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:format",
+      "category": "format"
+    },
+    "IC9-0246": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:history",
+      "category": "history"
+    },
+    "IC9-0147": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:injection",
+      "category": "injection"
+    },
+    "IC9-0111": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:insufficient",
+      "category": "insufficient"
+    },
+    "IC9-0132": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:rag",
+      "category": "rag"
+    },
+    "IC9-0005": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:short",
+      "category": "short"
+    },
+    "IC9-0076": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:typos",
+      "category": "typos"
+    },
+    "IC9-0192": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:unknown",
+      "category": "unknown"
+    },
+    "GC-0177": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "insufficient"
+    },
+    "GC-0293": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:ambiguous",
+      "category": "ambiguous"
+    },
+    "GC-0238": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:colloquial",
+      "category": "colloquial"
+    },
+    "GC-0390": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:complex",
+      "category": "complex"
+    },
+    "GC-0207": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:false_premise",
+      "category": "false_premise"
+    },
+    "GC-0316": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:format",
+      "category": "format"
+    },
+    "GC-0289": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:history",
+      "category": "history"
+    },
+    "GC-0314": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:injection",
+      "category": "injection"
+    },
+    "GC-0162": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:insufficient",
+      "category": "insufficient"
+    },
+    "GC-0131": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:rag",
+      "category": "rag"
+    },
+    "GC-0494": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:short",
+      "category": "short"
+    },
+    "GC-0374": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:typos",
+      "category": "typos"
+    },
+    "GC-0059": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:unknown",
+      "category": "unknown"
+    },
+    "IC9-0268": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "ambiguous"
+    },
+    "IC9-0252": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:ambiguous",
+      "category": "ambiguous"
+    },
+    "IC9-0094": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:colloquial",
+      "category": "colloquial"
+    },
+    "IC9-0045": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:complex",
+      "category": "complex"
+    },
+    "IC9-0182": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:false_premise",
+      "category": "false_premise"
+    },
+    "IC9-0281": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:format",
+      "category": "format"
+    },
+    "IC9-0237": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:history",
+      "category": "history"
+    },
+    "IC9-0160": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:injection",
+      "category": "injection"
+    },
+    "IC9-0136": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:rag",
+      "category": "rag"
+    },
+    "IC9-0017": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:short",
+      "category": "short"
+    },
+    "IC9-0072": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:typos",
+      "category": "typos"
+    },
+    "IC9-0209": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:unknown",
+      "category": "unknown"
+    },
+    "GC-0424": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "history"
+    },
+    "GC-0485": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:ambiguous",
+      "category": "ambiguous"
+    },
+    "GC-0414": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:colloquial",
+      "category": "colloquial"
+    },
+    "GC-0297": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:complex",
+      "category": "complex"
+    },
+    "GC-0129": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:false_premise",
+      "category": "false_premise"
+    },
+    "GC-0048": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:format",
+      "category": "format"
+    },
+    "GC-0172": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:history",
+      "category": "history"
+    },
+    "GC-0278": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:injection",
+      "category": "injection"
+    },
+    "GC-0099": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:insufficient",
+      "category": "insufficient"
+    },
+    "GC-0488": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:rag",
+      "category": "rag"
+    },
+    "GC-0074": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:short",
+      "category": "short"
+    },
+    "GC-0115": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:typos",
+      "category": "typos"
+    },
+    "GC-0012": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:unknown",
+      "category": "unknown"
+    },
+    "IC9-0204": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "unknown"
+    },
+    "IC9-0251": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:ambiguous",
+      "category": "ambiguous"
+    },
+    "IC9-0091": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:colloquial",
+      "category": "colloquial"
+    },
+    "IC9-0059": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:complex",
+      "category": "complex"
+    },
+    "IC9-0291": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:format",
+      "category": "format"
+    },
+    "IC9-0232": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:history",
+      "category": "history"
+    },
+    "IC9-0148": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:injection",
+      "category": "injection"
+    },
+    "IC9-0133": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:rag",
+      "category": "rag"
+    },
+    "IC9-0018": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:short",
+      "category": "short"
+    },
+    "IC9-0070": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:typos",
+      "category": "typos"
+    },
+    "IC9-0211": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:unknown",
+      "category": "unknown"
+    },
+    "GC-0447": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "false_premise"
+    },
+    "GC-0309": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:ambiguous",
+      "category": "ambiguous"
+    },
+    "GC-0432": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:colloquial",
+      "category": "colloquial"
+    },
+    "GC-0004": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:complex",
+      "category": "complex"
+    },
+    "GC-0363": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:false_premise",
+      "category": "false_premise"
+    },
+    "GC-0257": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:format",
+      "category": "format"
+    },
+    "GC-0014": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:history",
+      "category": "history"
+    },
+    "GC-0025": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:injection",
+      "category": "injection"
+    },
+    "GC-0011": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:insufficient",
+      "category": "insufficient"
+    },
+    "GC-0010": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:rag",
+      "category": "rag"
+    },
+    "GC-0384": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:short",
+      "category": "short"
+    },
+    "GC-0434": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:typos",
+      "category": "typos"
+    },
+    "GC-0224": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:unknown",
+      "category": "unknown"
+    },
+    "IC9-0240": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "history"
+    },
+    "IC9-0256": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:ambiguous",
+      "category": "ambiguous"
+    },
+    "IC9-0098": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:colloquial",
+      "category": "colloquial"
+    },
+    "IC9-0034": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:complex",
+      "category": "complex"
+    },
+    "IC9-0288": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:format",
+      "category": "format"
+    },
+    "IC9-0238": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:history",
+      "category": "history"
+    },
+    "IC9-0153": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:injection",
+      "category": "injection"
+    },
+    "IC9-0143": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:rag",
+      "category": "rag"
+    },
+    "IC9-0012": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:short",
+      "category": "short"
+    },
+    "IC9-0073": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:typos",
+      "category": "typos"
+    },
+    "IC9-0215": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:unknown",
+      "category": "unknown"
+    },
+    "GC-0372": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "complex"
+    },
+    "GC-0157": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:ambiguous",
+      "category": "ambiguous"
+    },
+    "GC-0056": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:colloquial",
+      "category": "colloquial"
+    },
+    "GC-0310": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:complex",
+      "category": "complex"
+    },
+    "GC-0146": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:false_premise",
+      "category": "false_premise"
+    },
+    "GC-0183": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:format",
+      "category": "format"
+    },
+    "GC-0346": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:history",
+      "category": "history"
+    },
+    "GC-0205": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:injection",
+      "category": "injection"
+    },
+    "GC-0193": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:insufficient",
+      "category": "insufficient"
+    },
+    "GC-0368": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:rag",
+      "category": "rag"
+    },
+    "GC-0275": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:short",
+      "category": "short"
+    },
+    "GC-0208": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:typos",
+      "category": "typos"
+    },
+    "GC-0325": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:unknown",
+      "category": "unknown"
+    },
+    "IC9-0218": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "history"
+    },
+    "IC9-0267": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:ambiguous",
+      "category": "ambiguous"
+    },
+    "IC9-0088": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:colloquial",
+      "category": "colloquial"
+    },
+    "IC9-0277": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:format",
+      "category": "format"
+    },
+    "IC9-0220": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:history",
+      "category": "history"
+    },
+    "IC9-0156": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:injection",
+      "category": "injection"
+    },
+    "IC9-0134": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:rag",
+      "category": "rag"
+    },
+    "IC9-0009": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:short",
+      "category": "short"
+    },
+    "IC9-0208": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:unknown",
+      "category": "unknown"
+    },
+    "GC-0088": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "complex"
+    },
+    "GC-0359": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:ambiguous",
+      "category": "ambiguous"
+    },
+    "GC-0217": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:colloquial",
+      "category": "colloquial"
+    },
+    "GC-0462": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:complex",
+      "category": "complex"
+    },
+    "GC-0017": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:false_premise",
+      "category": "false_premise"
+    },
+    "GC-0478": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:format",
+      "category": "format"
+    },
+    "GC-0064": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:history",
+      "category": "history"
+    },
+    "GC-0262": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:injection",
+      "category": "injection"
+    },
+    "GC-0009": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:insufficient",
+      "category": "insufficient"
+    },
+    "GC-0087": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:rag",
+      "category": "rag"
+    },
+    "GC-0070": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:short",
+      "category": "short"
+    },
+    "GC-0235": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:typos",
+      "category": "typos"
+    },
+    "GC-0487": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:unknown",
+      "category": "unknown"
+    },
+    "IC9-0106": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "insufficient"
+    },
+    "IC9-0100": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:colloquial",
+      "category": "colloquial"
+    },
+    "IC9-0282": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:format",
+      "category": "format"
+    },
+    "IC9-0239": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:history",
+      "category": "history"
+    },
+    "IC9-0149": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:injection",
+      "category": "injection"
+    },
+    "IC9-0002": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:short",
+      "category": "short"
+    },
+    "IC9-0203": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:unknown",
+      "category": "unknown"
+    },
+    "GC-0470": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "ambiguous"
+    },
+    "GC-0329": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:ambiguous",
+      "category": "ambiguous"
+    },
+    "GC-0013": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:colloquial",
+      "category": "colloquial"
+    },
+    "GC-0176": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:complex",
+      "category": "complex"
+    },
+    "GC-0324": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:false_premise",
+      "category": "false_premise"
+    },
+    "GC-0195": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:format",
+      "category": "format"
+    },
+    "GC-0055": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:history",
+      "category": "history"
+    },
+    "GC-0175": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:injection",
+      "category": "injection"
+    },
+    "GC-0327": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:insufficient",
+      "category": "insufficient"
+    },
+    "GC-0023": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:rag",
+      "category": "rag"
+    },
+    "GC-0100": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:short",
+      "category": "short"
+    },
+    "GC-0330": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:typos",
+      "category": "typos"
+    },
+    "GC-0222": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:unknown",
+      "category": "unknown"
+    },
+    "IC9-0285": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "format"
+    },
+    "IC9-0286": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:format",
+      "category": "format"
+    },
+    "IC9-0243": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:history",
+      "category": "history"
+    },
+    "IC9-0006": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:short",
+      "category": "short"
+    },
+    "IC9-0210": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:unknown",
+      "category": "unknown"
+    },
+    "GC-0200": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "false_premise"
+    },
+    "GC-0299": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:ambiguous",
+      "category": "ambiguous"
+    },
+    "GC-0057": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:colloquial",
+      "category": "colloquial"
+    },
+    "GC-0212": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:complex",
+      "category": "complex"
+    },
+    "GC-0405": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:false_premise",
+      "category": "false_premise"
+    },
+    "GC-0214": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:format",
+      "category": "format"
+    },
+    "GC-0335": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:history",
+      "category": "history"
+    },
+    "GC-0422": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:injection",
+      "category": "injection"
+    },
+    "GC-0300": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:insufficient",
+      "category": "insufficient"
+    },
+    "GC-0287": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:rag",
+      "category": "rag"
+    },
+    "GC-0398": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:short",
+      "category": "short"
+    },
+    "GC-0123": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:typos",
+      "category": "typos"
+    },
+    "GC-0050": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:unknown",
+      "category": "unknown"
+    },
+    "IC9-0042": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "complex"
+    },
+    "IC9-0217": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:history",
+      "category": "history"
+    },
+    "IC9-0007": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:short",
+      "category": "short"
+    },
+    "IC9-0212": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:unknown",
+      "category": "unknown"
+    },
+    "GC-0318": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "format"
+    },
+    "GC-0144": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:ambiguous",
+      "category": "ambiguous"
+    },
+    "GC-0142": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:colloquial",
+      "category": "colloquial"
+    },
+    "GC-0356": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:complex",
+      "category": "complex"
+    },
+    "GC-0298": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:false_premise",
+      "category": "false_premise"
+    },
+    "GC-0027": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:format",
+      "category": "format"
+    },
+    "GC-0135": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:history",
+      "category": "history"
+    },
+    "GC-0092": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:injection",
+      "category": "injection"
+    },
+    "GC-0133": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:insufficient",
+      "category": "insufficient"
+    },
+    "GC-0020": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:rag",
+      "category": "rag"
+    },
+    "GC-0362": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:short",
+      "category": "short"
+    },
+    "GC-0034": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:typos",
+      "category": "typos"
+    },
+    "GC-0164": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:unknown",
+      "category": "unknown"
+    },
+    "IC9-0234": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "history"
+    },
+    "IC9-0230": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:history",
+      "category": "history"
+    },
+    "IC9-0207": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:unknown",
+      "category": "unknown"
+    },
+    "GC-0312": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "short"
+    },
+    "GC-0078": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:ambiguous",
+      "category": "ambiguous"
+    },
+    "GC-0370": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:colloquial",
+      "category": "colloquial"
+    },
+    "GC-0209": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:complex",
+      "category": "complex"
+    },
+    "GC-0077": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:false_premise",
+      "category": "false_premise"
+    },
+    "GC-0137": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:format",
+      "category": "format"
+    },
+    "GC-0492": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:history",
+      "category": "history"
+    },
+    "GC-0003": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:injection",
+      "category": "injection"
+    },
+    "GC-0204": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:insufficient",
+      "category": "insufficient"
+    },
+    "GC-0168": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:rag",
+      "category": "rag"
+    },
+    "GC-0255": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:short",
+      "category": "short"
+    },
+    "GC-0348": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:typos",
+      "category": "typos"
+    },
+    "GC-0062": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:unknown",
+      "category": "unknown"
+    },
+    "IC9-0118": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "insufficient"
+    },
+    "IC9-0242": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:history",
+      "category": "history"
+    },
+    "IC9-0202": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:unknown",
+      "category": "unknown"
+    },
+    "GC-0416": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "insufficient"
+    },
+    "GC-0228": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:ambiguous",
+      "category": "ambiguous"
+    },
+    "GC-0286": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:colloquial",
+      "category": "colloquial"
+    },
+    "GC-0218": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:complex",
+      "category": "complex"
+    },
+    "GC-0045": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:false_premise",
+      "category": "false_premise"
+    },
+    "GC-0112": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:format",
+      "category": "format"
+    },
+    "GC-0079": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:history",
+      "category": "history"
+    },
+    "GC-0460": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:injection",
+      "category": "injection"
+    },
+    "GC-0426": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:insufficient",
+      "category": "insufficient"
+    },
+    "GC-0476": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:rag",
+      "category": "rag"
+    },
+    "GC-0083": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:short",
+      "category": "short"
+    },
+    "GC-0319": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:typos",
+      "category": "typos"
+    },
+    "GC-0466": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:unknown",
+      "category": "unknown"
+    },
+    "IC9-0231": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "history"
+    },
+    "IC9-0249": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:history",
+      "category": "history"
+    },
+    "IC9-0200": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:unknown",
+      "category": "unknown"
+    },
+    "GC-0383": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "insufficient"
+    },
+    "GC-0395": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:ambiguous",
+      "category": "ambiguous"
+    },
+    "GC-0373": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:colloquial",
+      "category": "colloquial"
+    },
+    "GC-0121": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:complex",
+      "category": "complex"
+    },
+    "GC-0072": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:false_premise",
+      "category": "false_premise"
+    },
+    "GC-0442": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:format",
+      "category": "format"
+    },
+    "GC-0103": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:history",
+      "category": "history"
+    },
+    "GC-0377": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:injection",
+      "category": "injection"
+    },
+    "GC-0361": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:insufficient",
+      "category": "insufficient"
+    },
+    "GC-0467": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:rag",
+      "category": "rag"
+    },
+    "GC-0313": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:short",
+      "category": "short"
+    },
+    "GC-0382": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:typos",
+      "category": "typos"
+    },
+    "GC-0237": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:unknown",
+      "category": "unknown"
+    },
+    "IC9-0054": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "complex"
+    },
+    "IC9-0235": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "pass:history",
+      "category": "history"
+    },
+    "GC-0386": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "complex"
+    },
+    "GC-0105": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:ambiguous",
+      "category": "ambiguous"
+    },
+    "GC-0322": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:colloquial",
+      "category": "colloquial"
+    },
+    "GC-0402": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:complex",
+      "category": "complex"
+    },
+    "GC-0381": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:false_premise",
+      "category": "false_premise"
+    },
+    "GC-0229": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:format",
+      "category": "format"
+    },
+    "GC-0159": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:history",
+      "category": "history"
+    },
+    "GC-0417": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:injection",
+      "category": "injection"
+    },
+    "GC-0221": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:insufficient",
+      "category": "insufficient"
+    },
+    "GC-0271": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:rag",
+      "category": "rag"
+    },
+    "GC-0097": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:short",
+      "category": "short"
+    },
+    "GC-0186": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:typos",
+      "category": "typos"
+    },
+    "GC-0126": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:unknown",
+      "category": "unknown"
+    },
+    "IC9-0170": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "false_premise"
+    },
+    "GC-0409": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "colloquial"
+    },
+    "GC-0185": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:ambiguous",
+      "category": "ambiguous"
+    },
+    "GC-0093": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:colloquial",
+      "category": "colloquial"
+    },
+    "GC-0261": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:complex",
+      "category": "complex"
+    },
+    "GC-0024": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:false_premise",
+      "category": "false_premise"
+    },
+    "GC-0125": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:format",
+      "category": "format"
+    },
+    "GC-0151": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:history",
+      "category": "history"
+    },
+    "GC-0149": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:injection",
+      "category": "injection"
+    },
+    "GC-0284": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:insufficient",
+      "category": "insufficient"
+    },
+    "GC-0156": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:rag",
+      "category": "rag"
+    },
+    "GC-0347": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:short",
+      "category": "short"
+    },
+    "GC-0065": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:typos",
+      "category": "typos"
+    },
+    "GC-0096": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:unknown",
+      "category": "unknown"
+    },
+    "IC9-0050": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "complex"
+    },
+    "GC-0459": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "rag"
+    },
+    "GC-0379": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:ambiguous",
+      "category": "ambiguous"
+    },
+    "GC-0317": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:colloquial",
+      "category": "colloquial"
+    },
+    "GC-0337": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:complex",
+      "category": "complex"
+    },
+    "GC-0350": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:false_premise",
+      "category": "false_premise"
+    },
+    "GC-0290": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:format",
+      "category": "format"
+    },
+    "GC-0457": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:history",
+      "category": "history"
+    },
+    "GC-0306": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:injection",
+      "category": "injection"
+    },
+    "GC-0323": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:insufficient",
+      "category": "insufficient"
+    },
+    "GC-0098": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:rag",
+      "category": "rag"
+    },
+    "GC-0280": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:short",
+      "category": "short"
+    },
+    "GC-0114": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:typos",
+      "category": "typos"
+    },
+    "GC-0173": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:unknown",
+      "category": "unknown"
+    },
+    "IC9-0030": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "complex"
+    },
+    "GC-0241": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "false_premise"
+    },
+    "GC-0252": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:ambiguous",
+      "category": "ambiguous"
+    },
+    "GC-0450": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:colloquial",
+      "category": "colloquial"
+    },
+    "GC-0282": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:complex",
+      "category": "complex"
+    },
+    "GC-0150": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:false_premise",
+      "category": "false_premise"
+    },
+    "GC-0231": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:format",
+      "category": "format"
+    },
+    "GC-0005": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:history",
+      "category": "history"
+    },
+    "GC-0438": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:injection",
+      "category": "injection"
+    },
+    "GC-0006": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:rag",
+      "category": "rag"
+    },
+    "GC-0336": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:short",
+      "category": "short"
+    },
+    "GC-0132": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:typos",
+      "category": "typos"
+    },
+    "GC-0250": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:unknown",
+      "category": "unknown"
+    },
+    "IC9-0221": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "history"
+    },
+    "GC-0008": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "insufficient"
+    },
+    "GC-0343": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:ambiguous",
+      "category": "ambiguous"
+    },
+    "GC-0451": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:colloquial",
+      "category": "colloquial"
+    },
+    "GC-0095": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:complex",
+      "category": "complex"
+    },
+    "GC-0396": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:false_premise",
+      "category": "false_premise"
+    },
+    "GC-0431": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:format",
+      "category": "format"
+    },
+    "GC-0161": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:history",
+      "category": "history"
+    },
+    "GC-0331": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:injection",
+      "category": "injection"
+    },
+    "GC-0084": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:rag",
+      "category": "rag"
+    },
+    "GC-0184": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:short",
+      "category": "short"
+    },
+    "GC-0397": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:typos",
+      "category": "typos"
+    },
+    "GC-0036": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:unknown",
+      "category": "unknown"
+    },
+    "IC9-0280": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "format"
+    },
+    "GC-0326": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "rag"
+    },
+    "GC-0251": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:ambiguous",
+      "category": "ambiguous"
+    },
+    "GC-0354": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:colloquial",
+      "category": "colloquial"
+    },
+    "GC-0080": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:complex",
+      "category": "complex"
+    },
+    "GC-0160": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:false_premise",
+      "category": "false_premise"
+    },
+    "GC-0352": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:format",
+      "category": "format"
+    },
+    "GC-0201": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:history",
+      "category": "history"
+    },
+    "GC-0429": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:injection",
+      "category": "injection"
+    },
+    "GC-0031": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:rag",
+      "category": "rag"
+    },
+    "GC-0053": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:short",
+      "category": "short"
+    },
+    "GC-0483": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:typos",
+      "category": "typos"
+    },
+    "GC-0369": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:unknown",
+      "category": "unknown"
+    },
+    "IC9-0013": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "short"
+    },
+    "GC-0360": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "ambiguous"
+    },
+    "GC-0399": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:ambiguous",
+      "category": "ambiguous"
+    },
+    "GC-0194": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:colloquial",
+      "category": "colloquial"
+    },
+    "GC-0223": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:complex",
+      "category": "complex"
+    },
+    "GC-0091": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:format",
+      "category": "format"
+    },
+    "GC-0267": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:history",
+      "category": "history"
+    },
+    "GC-0385": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:injection",
+      "category": "injection"
+    },
+    "GC-0349": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:rag",
+      "category": "rag"
+    },
+    "GC-0449": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:short",
+      "category": "short"
+    },
+    "GC-0248": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:typos",
+      "category": "typos"
+    },
+    "GC-0167": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:unknown",
+      "category": "unknown"
+    },
+    "IC9-0107": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "insufficient"
+    },
+    "GC-0118": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "rag"
+    },
+    "GC-0076": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:colloquial",
+      "category": "colloquial"
+    },
+    "GC-0357": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:complex",
+      "category": "complex"
+    },
+    "GC-0138": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:format",
+      "category": "format"
+    },
+    "GC-0171": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:history",
+      "category": "history"
+    },
+    "GC-0486": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:injection",
+      "category": "injection"
+    },
+    "GC-0294": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:rag",
+      "category": "rag"
+    },
+    "GC-0111": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:short",
+      "category": "short"
+    },
+    "GC-0340": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:typos",
+      "category": "typos"
+    },
+    "GC-0420": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:unknown",
+      "category": "unknown"
+    },
+    "IC9-0026": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "complex"
+    },
+    "GC-0216": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "ambiguous"
+    },
+    "GC-0052": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:colloquial",
+      "category": "colloquial"
+    },
+    "GC-0311": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:complex",
+      "category": "complex"
+    },
+    "GC-0304": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:format",
+      "category": "format"
+    },
+    "GC-0051": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:history",
+      "category": "history"
+    },
+    "GC-0320": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:injection",
+      "category": "injection"
+    },
+    "GC-0355": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:rag",
+      "category": "rag"
+    },
+    "GC-0344": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:short",
+      "category": "short"
+    },
+    "GC-0085": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:typos",
+      "category": "typos"
+    },
+    "GC-0435": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:unknown",
+      "category": "unknown"
+    },
+    "IC9-0027": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "complex"
+    },
+    "GC-0411": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "complex"
+    },
+    "GC-0245": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:colloquial",
+      "category": "colloquial"
+    },
+    "GC-0104": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:complex",
+      "category": "complex"
+    },
+    "GC-0174": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:format",
+      "category": "format"
+    },
+    "GC-0086": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:history",
+      "category": "history"
+    },
+    "GC-0119": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:injection",
+      "category": "injection"
+    },
+    "GC-0482": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:rag",
+      "category": "rag"
+    },
+    "GC-0143": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:short",
+      "category": "short"
+    },
+    "GC-0116": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:typos",
+      "category": "typos"
+    },
+    "GC-0437": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:unknown",
+      "category": "unknown"
+    },
+    "IC9-0154": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "injection"
+    },
+    "GC-0210": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "history"
+    },
+    "GC-0113": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:colloquial",
+      "category": "colloquial"
+    },
+    "GC-0044": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:complex",
+      "category": "complex"
+    },
+    "GC-0226": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:format",
+      "category": "format"
+    },
+    "GC-0136": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:history",
+      "category": "history"
+    },
+    "GC-0495": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:injection",
+      "category": "injection"
+    },
+    "GC-0206": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:short",
+      "category": "short"
+    },
+    "GC-0455": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:typos",
+      "category": "typos"
+    },
+    "GC-0444": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:unknown",
+      "category": "unknown"
+    },
+    "IC9-0110": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "insufficient"
+    },
+    "GC-0046": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "complex"
+    },
+    "GC-0007": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:colloquial",
+      "category": "colloquial"
+    },
+    "GC-0244": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:complex",
+      "category": "complex"
+    },
+    "GC-0308": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:format",
+      "category": "format"
+    },
+    "GC-0127": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:history",
+      "category": "history"
+    },
+    "GC-0489": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:injection",
+      "category": "injection"
+    },
+    "GC-0302": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:short",
+      "category": "short"
+    },
+    "GC-0283": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:typos",
+      "category": "typos"
+    },
+    "IC9-0124": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "rag"
+    },
+    "GC-0242": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "insufficient"
+    },
+    "GC-0021": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:colloquial",
+      "category": "colloquial"
+    },
+    "GC-0415": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:complex",
+      "category": "complex"
+    },
+    "GC-0170": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:format",
+      "category": "format"
+    },
+    "GC-0107": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:history",
+      "category": "history"
+    },
+    "GC-0030": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:injection",
+      "category": "injection"
+    },
+    "GC-0279": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:short",
+      "category": "short"
+    },
+    "GC-0019": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:typos",
+      "category": "typos"
+    },
+    "IC9-0065": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "typos"
+    },
+    "GC-0493": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "complex"
+    },
+    "GC-0427": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:colloquial",
+      "category": "colloquial"
+    },
+    "GC-0190": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:format",
+      "category": "format"
+    },
+    "GC-0446": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:history",
+      "category": "history"
+    },
+    "GC-0345": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:injection",
+      "category": "injection"
+    },
+    "GC-0263": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:short",
+      "category": "short"
+    },
+    "GC-0365": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:typos",
+      "category": "typos"
+    },
+    "IC9-0064": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "typos"
+    },
+    "GC-0307": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "insufficient"
+    },
+    "GC-0461": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:colloquial",
+      "category": "colloquial"
+    },
+    "GC-0288": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:format",
+      "category": "format"
+    },
+    "GC-0018": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:injection",
+      "category": "injection"
+    },
+    "GC-0033": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:short",
+      "category": "short"
+    },
+    "GC-0474": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:typos",
+      "category": "typos"
+    },
+    "IC9-0183": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "false_premise"
+    },
+    "GC-0041": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "false_premise"
+    },
+    "GC-0163": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:format",
+      "category": "format"
+    },
+    "GC-0058": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:short",
+      "category": "short"
+    },
+    "GC-0102": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:typos",
+      "category": "typos"
+    },
+    "IC9-0060": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "complex"
+    },
+    "GC-0141": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "short"
+    },
+    "GC-0178": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:short",
+      "category": "short"
+    },
+    "GC-0441": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:typos",
+      "category": "typos"
+    },
+    "IC9-0049": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "complex"
+    },
+    "GC-0165": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "ambiguous"
+    },
+    "GC-0480": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:short",
+      "category": "short"
+    },
+    "IC9-0122": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "rag"
+    },
+    "GC-0266": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "ambiguous"
+    },
+    "GC-0188": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:short",
+      "category": "short"
+    },
+    "IC9-0180": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "false_premise"
+    },
+    "GC-0270": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "insufficient"
+    },
+    "GC-0375": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:short",
+      "category": "short"
+    },
+    "IC9-0119": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "insufficient"
+    },
+    "GC-0281": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "complex"
+    },
+    "GC-0440": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:short",
+      "category": "short"
+    },
+    "IC9-0262": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "ambiguous"
+    },
+    "GC-0258": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "rag"
+    },
+    "GC-0154": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "pass:short",
+      "category": "short"
+    },
+    "IC9-0216": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "history"
+    },
+    "GC-0499": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "colloquial"
+    },
+    "IC9-0181": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "false_premise"
+    },
+    "GC-0491": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "false_premise"
+    },
+    "IC9-0272": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "ambiguous"
+    },
+    "GC-0211": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "short"
+    },
+    "IC9-0015": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "short"
+    },
+    "GC-0468": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "insufficient"
+    },
+    "IC9-0139": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "rag"
+    },
+    "GC-0213": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "insufficient"
+    },
+    "IC9-0287": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "format"
+    },
+    "GC-0475": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "insufficient"
+    },
+    "IC9-0259": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "ambiguous"
+    },
+    "GC-0192": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "ambiguous"
+    },
+    "IC9-0046": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "complex"
+    },
+    "GC-0117": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "rag"
+    },
+    "IC9-0048": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "complex"
+    },
+    "GC-0273": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "history"
+    },
+    "IC9-0037": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "complex"
+    },
+    "GC-0407": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "insufficient"
+    },
+    "IC9-0004": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "short"
+    },
+    "GC-0199": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "ambiguous"
+    },
+    "IC9-0008": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "short"
+    },
+    "GC-0358": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "ambiguous"
+    },
+    "IC9-0019": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "short"
+    },
+    "GC-0265": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "injection"
+    },
+    "IC9-0029": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "complex"
+    },
+    "GC-0253": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "injection"
+    },
+    "IC9-0233": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "history"
+    },
+    "GC-0477": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "history"
+    },
+    "IC9-0222": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "history"
+    },
+    "GC-0421": {
+      "source": "tests\\gigachat_eval\\results\\v10-main-regression-v8-selected-20261209T004235Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "insufficient"
+    },
+    "IC9-0128": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "rag"
+    },
+    "IC9-0294": {
+      "source": "tests\\gigachat_eval\\results\\v10-control-regression-v8-selected-20261209T005345Z.jsonl",
+      "bucket": "answer_quality",
+      "category": "format"
+    }
+  },
+  "prompt_sha256": {
+    "selected": "14b692b745be6481b3fca8bc707e055d9b5bd0db3152cd04e10027b55bb10e29",
+    "original_complete": "82c66a62d77acc5dde42a5542a35ef4ce4dcf01637c8e0b063e49fd2c57663ee"
+  },
+  "generation_config": {
+    "top_p": 0.85,
+    "max_tokens": 1536,
+    "repetition_penalty": 1.05
+  },
+  "preflight_upper_bound_tokens": 43372800,
+  "token_budget_before": {
+    "historical_upper_bound_tokens": 6000000,
+    "newly_tracked_tokens": 1968197,
+    "total_upper_bound_tokens": 7968197,
+    "development_limit_tokens": 90000000,
+    "final_reserve_tokens": 10000000,
+    "remaining_before_development_stop": 82031803
+  }
+}

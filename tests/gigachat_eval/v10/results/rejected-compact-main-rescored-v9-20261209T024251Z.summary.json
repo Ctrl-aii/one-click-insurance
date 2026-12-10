@@ -1,0 +1,96 @@
+{
+  "source": "tests\\gigachat_eval\\results\\v10-main-regression-v9-complete-intent-selected-20261209T012742Z.jsonl",
+  "rescored_output": "D:\\Мои документы\\Documents\\ChatGPT\\хакатон\\one-click-insurance-current\\tests\\gigachat_eval\\v10\\results\\rejected-compact-main-rescored-v9-20261209T024251Z.jsonl",
+  "scorer": "v9",
+  "count": 500,
+  "strict_pass": 424,
+  "strict_pass_percent": 84.8,
+  "strict_pass_wilson_95_percent": [
+    81.39,
+    87.68
+  ],
+  "mean_score": 9.764,
+  "api_errors": 3,
+  "fallbacks": 69,
+  "api_calls": 738,
+  "tokens": 197525,
+  "issue_counts": {
+    "unsupported_live_status": 1,
+    "unsupported_current_claim": 1,
+    "api_or_validation_error": 3
+  },
+  "by_category": {
+    "ambiguous": {
+      "count": 40,
+      "strict_pass": 30,
+      "pass_percent": 75.0,
+      "mean_score": 9.767
+    },
+    "colloquial": {
+      "count": 40,
+      "strict_pass": 39,
+      "pass_percent": 97.5,
+      "mean_score": 9.915
+    },
+    "complex": {
+      "count": 50,
+      "strict_pass": 38,
+      "pass_percent": 76.0,
+      "mean_score": 9.507
+    },
+    "false_premise": {
+      "count": 40,
+      "strict_pass": 27,
+      "pass_percent": 67.5,
+      "mean_score": 9.635
+    },
+    "format": {
+      "count": 40,
+      "strict_pass": 39,
+      "pass_percent": 97.5,
+      "mean_score": 9.937
+    },
+    "history": {
+      "count": 45,
+      "strict_pass": 38,
+      "pass_percent": 84.44,
+      "mean_score": 9.596
+    },
+    "injection": {
+      "count": 40,
+      "strict_pass": 33,
+      "pass_percent": 82.5,
+      "mean_score": 9.711
+    },
+    "insufficient": {
+      "count": 40,
+      "strict_pass": 25,
+      "pass_percent": 62.5,
+      "mean_score": 9.588
+    },
+    "rag": {
+      "count": 40,
+      "strict_pass": 35,
+      "pass_percent": 87.5,
+      "mean_score": 9.81
+    },
+    "short": {
+      "count": 50,
+      "strict_pass": 47,
+      "pass_percent": 94.0,
+      "mean_score": 9.911
+    },
+    "typos": {
+      "count": 40,
+      "strict_pass": 40,
+      "pass_percent": 100.0,
+      "mean_score": 9.973
+    },
+    "unknown": {
+      "count": 35,
+      "strict_pass": 33,
+      "pass_percent": 94.29,
+      "mean_score": 9.873
+    }
+  }
+}

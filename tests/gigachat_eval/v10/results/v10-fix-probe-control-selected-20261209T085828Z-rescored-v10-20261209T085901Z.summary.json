@@ -1,0 +1,42 @@
+{
+  "source": "tests\\gigachat_eval\\results\\v10-fix-probe-control-selected-20261209T085828Z.jsonl",
+  "dataset": null,
+  "dataset_sha256": null,
+  "rescored_output": "D:\\Мои документы\\Documents\\ChatGPT\\хакатон\\one-click-insurance-current\\tests\\gigachat_eval\\v10\\results\\v10-fix-probe-control-selected-20261209T085828Z-rescored-v10-20261209T085901Z.jsonl",
+  "count": 7,
+  "scorer": "v10",
+  "strict_pass": 5,
+  "strict_pass_percent": 71.43,
+  "strict_pass_wilson_95_percent": [
+    35.89,
+    91.78
+  ],
+  "mean_score": 9.643,
+  "api_errors": 0,
+  "fallbacks": 5,
+  "api_calls": 18,
+  "tokens": 7984,
+  "issue_counts": {},
+  "by_category": {
+    "short": {
+      "count": 1,
+      "strict_pass": 1,
+      "pass_percent": 100.0
+    },
+    "complex": {
+      "count": 3,
+      "strict_pass": 2,
+      "pass_percent": 66.67
+    },
+    "typos": {
+      "count": 2,
+      "strict_pass": 1,
+      "pass_percent": 50.0
+    },
+    "colloquial": {
+      "count": 1,
+      "strict_pass": 1,
+      "pass_percent": 100.0
+    }
+  }
+}

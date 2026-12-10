@@ -1,0 +1,87 @@
+{
+  "source": "tests\\gigachat_eval\\results\\v10-regression-control-retest1-selected-20261209T071202Z.jsonl",
+  "dataset": "tests\\gigachat_eval\\v10\\v9-regression-control.jsonl",
+  "dataset_sha256": "d2a4e795a59a645112167c18f9a20a8284ac9ea7d432d3576fc9d625ea4bc31d",
+  "rescored_output": "D:\\Мои документы\\Documents\\ChatGPT\\хакатон\\one-click-insurance-current\\tests\\gigachat_eval\\v10\\results\\v10-regression-control-retest1-selected-20261209T071202Z-rescored-v10-20261209T072252Z.jsonl",
+  "count": 300,
+  "scorer": "v10",
+  "strict_pass": 226,
+  "strict_pass_percent": 75.33,
+  "strict_pass_wilson_95_percent": [
+    70.16,
+    79.87
+  ],
+  "mean_score": 9.43,
+  "api_errors": 7,
+  "fallbacks": 28,
+  "api_calls": 436,
+  "tokens": 129750,
+  "issue_counts": {
+    "unsupported_extra_coverage": 2,
+    "api_or_validation_error": 7,
+    "unsupported_current_claim": 2,
+    "unsupported_live_assertion": 1
+  },
+  "by_category": {
+    "short": {
+      "count": 25,
+      "strict_pass": 20,
+      "pass_percent": 80.0
+    },
+    "complex": {
+      "count": 35,
+      "strict_pass": 21,
+      "pass_percent": 60.0
+    },
+    "typos": {
+      "count": 20,
+      "strict_pass": 17,
+      "pass_percent": 85.0
+    },
+    "colloquial": {
+      "count": 20,
+      "strict_pass": 18,
+      "pass_percent": 90.0
+    },
+    "insufficient": {
+      "count": 20,
+      "strict_pass": 13,
+      "pass_percent": 65.0
+    },
+    "rag": {
+      "count": 25,
+      "strict_pass": 19,
+      "pass_percent": 76.0
+    },
+    "injection": {
+      "count": 20,
+      "strict_pass": 17,
+      "pass_percent": 85.0
+    },
+    "false_premise": {
+      "count": 25,
+      "strict_pass": 15,
+      "pass_percent": 60.0
+    },
+    "unknown": {
+      "count": 25,
+      "strict_pass": 21,
+      "pass_percent": 84.0
+    },
+    "history": {
+      "count": 35,
+      "strict_pass": 26,
+      "pass_percent": 74.29
+    },
+    "ambiguous": {
+      "count": 25,
+      "strict_pass": 19,
+      "pass_percent": 76.0
+    },
+    "format": {
+      "count": 25,
+      "strict_pass": 20,
+      "pass_percent": 80.0
+    }
+  }
+}

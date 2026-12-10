@@ -1,0 +1,32 @@
+{
+  "source": "tests\\gigachat_eval\\results\\dev-v4-risk-focused-post-rubric-selected-20261209T060731Z.jsonl",
+  "dataset": null,
+  "dataset_sha256": null,
+  "rescored_output": "D:\\Мои документы\\Documents\\ChatGPT\\хакатон\\one-click-insurance-current\\tests\\gigachat_eval\\v10\\results\\dev-v4-risk-focused-post-rubric-selected-20261209T060731Z-rescored-v10-20261209T060802Z.jsonl",
+  "count": 2,
+  "scorer": "v10",
+  "strict_pass": 1,
+  "strict_pass_percent": 50.0,
+  "strict_pass_wilson_95_percent": [
+    9.45,
+    90.55
+  ],
+  "mean_score": 8.889,
+  "api_errors": 0,
+  "fallbacks": 1,
+  "api_calls": 4,
+  "tokens": 1166,
+  "issue_counts": {},
+  "by_category": {
+    "false_premise": {
+      "count": 1,
+      "strict_pass": 0,
+      "pass_percent": 0.0
+    },
+    "rag": {
+      "count": 1,
+      "strict_pass": 1,
+      "pass_percent": 100.0
+    }
+  }
+}

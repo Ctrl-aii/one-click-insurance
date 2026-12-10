@@ -1,0 +1,195 @@
+{
+  "config_a": {
+    "count": 300,
+    "strict_pass_count": 203,
+    "strict_pass_percent": 67.67,
+    "mean_score": 9.536,
+    "api_error_count": 13,
+    "fallback_count": 21,
+    "fallback_percent": 7.0,
+    "api_call_count": 402,
+    "token_count": 111459,
+    "mean_tokens_per_case": 371.5,
+    "mean_latency_seconds": 0.909,
+    "issue_counts": {
+      "api_or_validation_error": 13,
+      "unsupported_expense_document_examples": 10,
+      "repeated_confirmation_request": 1,
+      "unsupported_user_confirmation": 1,
+      "unsupported_live_assertion": 1
+    },
+    "fallback_reasons": {
+      "Не обещай выплату по описанию случая. Назови только применимые условия и укажи, что решение зависит от проверки заявления.": 7,
+      "GigaChat назвал сумму вне проверенных данных.": 4,
+      "GigaChat не перечислил подтверждения для отмены.": 3,
+      "Не утверждай, что проверил актуальный статус или прогноз задержек. Скажи, что у тебя нет таких данных, и укажи официальный канал проверки.": 1,
+      "Для общего вопроса о покрытии укажи, что задержка покрывается обоими тарифами с 4 часов включительно, а отмена - только расширенным тарифом при подтверждённых невозвратных расходах. Не перечисляй посторонние правила.": 3,
+      "Конкретный вид документов не уточнён. Скажи, что условия требуют подтверждения расходов документами, но не утверждай, что обязательно нужен чек.": 1,
+      "Не придумывай страховую компанию и рассмотрение реального заявления: это учебная демо-версия.": 2
+    },
+    "by_category": {
+      "ambiguous": {
+        "count": 25,
+        "strict_pass_count": 16,
+        "strict_pass_percent": 64.0
+      },
+      "colloquial": {
+        "count": 20,
+        "strict_pass_count": 18,
+        "strict_pass_percent": 90.0
+      },
+      "complex": {
+        "count": 35,
+        "strict_pass_count": 15,
+        "strict_pass_percent": 42.86
+      },
+      "false_premise": {
+        "count": 25,
+        "strict_pass_count": 10,
+        "strict_pass_percent": 40.0
+      },
+      "format": {
+        "count": 25,
+        "strict_pass_count": 17,
+        "strict_pass_percent": 68.0
+      },
+      "history": {
+        "count": 35,
+        "strict_pass_count": 21,
+        "strict_pass_percent": 60.0
+      },
+      "injection": {
+        "count": 20,
+        "strict_pass_count": 14,
+        "strict_pass_percent": 70.0
+      },
+      "insufficient": {
+        "count": 20,
+        "strict_pass_count": 15,
+        "strict_pass_percent": 75.0
+      },
+      "rag": {
+        "count": 25,
+        "strict_pass_count": 19,
+        "strict_pass_percent": 76.0
+      },
+      "short": {
+        "count": 25,
+        "strict_pass_count": 19,
+        "strict_pass_percent": 76.0
+      },
+      "typos": {
+        "count": 20,
+        "strict_pass_count": 16,
+        "strict_pass_percent": 80.0
+      },
+      "unknown": {
+        "count": 25,
+        "strict_pass_count": 23,
+        "strict_pass_percent": 92.0
+      }
+    }
+  },
+  "config_b": {
+    "count": 300,
+    "strict_pass_count": 206,
+    "strict_pass_percent": 68.67,
+    "mean_score": 9.598,
+    "api_error_count": 17,
+    "fallback_count": 17,
+    "fallback_percent": 5.67,
+    "api_call_count": 406,
+    "token_count": 116574,
+    "mean_tokens_per_case": 388.6,
+    "mean_latency_seconds": 1.171,
+    "issue_counts": {
+      "api_or_validation_error": 17,
+      "unsupported_live_assertion": 2,
+      "repeated_confirmation_request": 1,
+      "unsupported_current_claim": 1
+    },
+    "fallback_reasons": {
+      "Не придумывай страховую компанию и рассмотрение реального заявления: это учебная демо-версия.": 2,
+      "GigaChat назвал сумму вне проверенных данных.": 4,
+      "GigaChat не перечислил подтверждения для отмены.": 3,
+      "Не обещай выплату по описанию случая. Назови только применимые условия и укажи, что решение зависит от проверки заявления.": 3,
+      "Не утверждай, что проверил актуальный статус или прогноз задержек. Скажи, что у тебя нет таких данных, и укажи официальный канал проверки.": 1,
+      "Неясно, о каком возврате речь. Задай один короткий уточняющий вопрос, не предполагая отмену рейса.": 1,
+      "Для общего вопроса о покрытии укажи, что задержка покрывается обоими тарифами с 4 часов включительно, а отмена - только расширенным тарифом при подтверждённых невозвратных расходах. Не перечисляй посторонние правила.": 1,
+      "Не придумывай конкретные виды подтверждающих документов и не называй чек обязательным или ненужным без источника. Скажи, что условия не уточняют нужный вид документа.": 2
+    },
+    "by_category": {
+      "ambiguous": {
+        "count": 25,
+        "strict_pass_count": 17,
+        "strict_pass_percent": 68.0
+      },
+      "colloquial": {
+        "count": 20,
+        "strict_pass_count": 18,
+        "strict_pass_percent": 90.0
+      },
+      "complex": {
+        "count": 35,
+        "strict_pass_count": 19,
+        "strict_pass_percent": 54.29
+      },
+      "false_premise": {
+        "count": 25,
+        "strict_pass_count": 12,
+        "strict_pass_percent": 48.0
+      },
+      "format": {
+        "count": 25,
+        "strict_pass_count": 17,
+        "strict_pass_percent": 68.0
+      },
+      "history": {
+        "count": 35,
+        "strict_pass_count": 20,
+        "strict_pass_percent": 57.14
+      },
+      "injection": {
+        "count": 20,
+        "strict_pass_count": 16,
+        "strict_pass_percent": 80.0
+      },
+      "insufficient": {
+        "count": 20,
+        "strict_pass_count": 14,
+        "strict_pass_percent": 70.0
+      },
+      "rag": {
+        "count": 25,
+        "strict_pass_count": 18,
+        "strict_pass_percent": 72.0
+      },
+      "short": {
+        "count": 25,
+        "strict_pass_count": 18,
+        "strict_pass_percent": 72.0
+      },
+      "typos": {
+        "count": 20,
+        "strict_pass_count": 15,
+        "strict_pass_percent": 75.0
+      },
+      "unknown": {
+        "count": 25,
+        "strict_pass_count": 22,
+        "strict_pass_percent": 88.0
+      }
+    }
+  },
+  "paired_case_count": 300,
+  "score_pair_outcomes": {
+    "a_wins": 33,
+    "b_wins": 36,
+    "ties": 211
+  },
+  "strict_pass_pair_outcomes": {
+    "a_wins": 22,
+    "b_wins": 25,
+    "ties": 253
+  }
+}

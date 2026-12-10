@@ -24,7 +24,7 @@ GigaChat понимает запрос, учитывает переданную 
 
 ### Быстрый старт для команды (Windows / PowerShell)
 
-Нужны Git и Python 3.12 или совместимая версия. Просто откройте PowerShell обычным способом, например через меню «Пуск». Папку заранее выбирать не нужно: команда сама скачает проект в папку `one-click-insurance-feature-menu`. Вставьте этот блок целиком:
+Нужны Git и Python 3.12 или совместимая версия. Откройте PowerShell и вставьте команды ниже:
 
 ```powershell
 git clone --branch feature-menu --single-branch https://github.com/Ctrl-aii/one-click-insurance.git one-click-insurance-feature-menu

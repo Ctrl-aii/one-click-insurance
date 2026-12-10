@@ -21,49 +21,25 @@ GigaChat понимает запрос, учитывает переданную 
 
 ### Быстрый старт для команды (Windows / PowerShell)
 
-Один раз скачайте ветку и подготовьте окружение:
+Нужны Git и Python 3.12 или совместимая версия. Один раз вставьте этот блок в PowerShell:
 
 ```powershell
 git clone --branch feature-menu --single-branch https://github.com/Ctrl-aii/one-click-insurance.git
-cd one-click-insurance
+Set-Location one-click-insurance
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 Copy-Item .env.local.example .env.local
-notepad .env.local
-```
-
-В `.env.local` укажите действующие реквизиты GigaChat в `GIGACHAT_CREDENTIALS`. У каждого участника должны быть свои доступные реквизиты. Файл `.env.local` исключён из Git: не отправляйте его и не вставляйте ключ в чат или браузер.
-
-Для поиска городов и рейсов также заполните `YANDEX_RASP_API_KEY`. Для проверки одного ответа GigaChat этот ключ не требуется.
-
-Запустите сервер:
-
-```powershell
+Start-Process -FilePath notepad.exe -ArgumentList '.env.local' -WorkingDirectory (Get-Location).Path -Wait
 .\.venv\Scripts\python.exe -m uvicorn backend.server:app --host 127.0.0.1 --port 8767
 ```
 
-Откройте [http://127.0.0.1:8767/](http://127.0.0.1:8767/). Чтобы проверить один реальный ответ GigaChat, откройте второе окно PowerShell и выполните:
+В открывшемся файле впишите свои реквизиты в `GIGACHAT_CREDENTIALS`, сохраните его и закройте Блокнот. Сервер запустится в этом окне PowerShell - не закрывайте его.
 
-```powershell
-$r = Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8767/api/mvp/assistant" -ContentType "application/json" -Body (@{ question = "Что покрывает базовый тариф?"; external_ai_consent = $true } | ConvertTo-Json)
-$r | Select-Object mode, answer
-```
+Откройте [http://127.0.0.1:8767/](http://127.0.0.1:8767/), откройте чат GigaChat и спросите, например: «Что покрывает базовый тариф?». Для этого ответа нужен только `GIGACHAT_CREDENTIALS`. Чтобы искать города и рейсы, дополнительно заполните `YANDEX_RASP_API_KEY` в `.env.local`.
 
-Для ответа от GigaChat значение `mode` должно быть `GIGACHAT`. `LOCAL` означает локальный ответ, а `FALLBACK` - что запрос к GigaChat завершился ошибкой.
+Не отправляйте `.env.local` в GitHub и не вставляйте ключ в чат или браузер. Оба ключа остаются локальными.
 
-
-Нужен Python 3.12 или совместимая версия. Установите зависимости и запустите backend из корня проекта:
-
-```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-python -m uvicorn backend.server:app --host 127.0.0.1 --port 8767
-```
-
-Скопируйте `.env.local.example` в `.env.local` и заполните нужные ключи только локально. `GIGACHAT_CREDENTIALS` нужен для ответов GigaChat; `YANDEX_RASP_API_KEY` - для расписания. Ключи не передаются в браузер. `.env.local` исключён из Git и резервной копии. Docker/Compose для этой локальной проверки не требуются; их сборка отдельно не подтверждалась.
-
-Откройте [`http://127.0.0.1:8767/`](http://127.0.0.1:8767/). Версию runtime и наличие настроек можно проверить на [`http://127.0.0.1:8767/api/mvp/assistant/status`](http://127.0.0.1:8767/api/mvp/assistant/status). Эта проверка не отправляет запрос GigaChat. Поле `gigachat_configured: true` подтверждает только наличие локального ключа, но не проверяет его доступность у провайдера.
+Версию runtime и наличие настроек можно проверить на [`http://127.0.0.1:8767/api/mvp/assistant/status`](http://127.0.0.1:8767/api/mvp/assistant/status). Эта проверка подтверждает наличие ключа, но не проверяет его доступность у провайдера.
 
 ## Локальные тесты без GigaChat API
 

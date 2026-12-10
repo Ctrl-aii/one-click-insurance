@@ -19,6 +19,37 @@ GigaChat понимает запрос, учитывает переданную 
 
 ## Локальный запуск
 
+### Быстрый старт для команды (Windows / PowerShell)
+
+Один раз скачайте ветку и подготовьте окружение:
+
+```powershell
+git clone --branch feature-menu --single-branch https://github.com/Ctrl-aii/one-click-insurance.git
+cd one-click-insurance
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+Copy-Item .env.local.example .env.local
+notepad .env.local
+```
+
+В `.env.local` укажите действующие реквизиты GigaChat в `GIGACHAT_CREDENTIALS`. У каждого участника должны быть свои доступные реквизиты. Файл `.env.local` исключён из Git: не отправляйте его и не вставляйте ключ в чат или браузер.
+
+Запустите сервер:
+
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn backend.server:app --host 127.0.0.1 --port 8767
+```
+
+Откройте [http://127.0.0.1:8767/](http://127.0.0.1:8767/). Чтобы проверить один реальный ответ GigaChat, откройте второе окно PowerShell и выполните:
+
+```powershell
+$r = Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8767/api/mvp/assistant" -ContentType "application/json" -Body (@{ question = "Что покрывает базовый тариф?"; external_ai_consent = $true } | ConvertTo-Json)
+$r | Select-Object mode, answer
+```
+
+Для ответа от GigaChat значение `mode` должно быть `GIGACHAT`. `LOCAL` означает локальный ответ, а `FALLBACK` - что запрос к GigaChat завершился ошибкой.
+
+
 Нужен Python 3.12 или совместимая версия. Установите зависимости и запустите backend из корня проекта:
 
 ```powershell

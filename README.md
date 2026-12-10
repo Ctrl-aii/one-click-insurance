@@ -21,11 +21,12 @@ GigaChat понимает запрос, учитывает переданную 
 
 ### Быстрый старт для команды (Windows / PowerShell)
 
-Нужны Git и Python 3.12 или совместимая версия. Один раз вставьте этот блок в PowerShell:
+Нужны Git и Python 3.12 или совместимая версия. Откройте PowerShell в папке, где хотите разместить проект, и один раз вставьте этот блок:
 
 ```powershell
-git clone --branch feature-menu --single-branch https://github.com/Ctrl-aii/one-click-insurance.git
-Set-Location one-click-insurance
+git clone --branch feature-menu --single-branch https://github.com/Ctrl-aii/one-click-insurance.git one-click-insurance-feature-menu
+if ($LASTEXITCODE -ne 0) { throw 'Не удалось скачать ветку feature-menu. Проверьте, что папка one-click-insurance-feature-menu ещё не существует.' }
+Set-Location one-click-insurance-feature-menu
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 if (-not (Test-Path .env.local)) { Copy-Item .env.local.example .env.local }

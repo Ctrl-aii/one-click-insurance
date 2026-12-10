@@ -28,7 +28,7 @@ git clone --branch feature-menu --single-branch https://github.com/Ctrl-aii/one-
 Set-Location one-click-insurance
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-Copy-Item .env.local.example .env.local
+if (-not (Test-Path .env.local)) { Copy-Item .env.local.example .env.local }
 Start-Process -FilePath notepad.exe -ArgumentList '.env.local' -WorkingDirectory (Get-Location).Path -Wait
 .\.venv\Scripts\python.exe -m uvicorn backend.server:app --host 127.0.0.1 --port 8767
 ```

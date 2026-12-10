@@ -476,12 +476,13 @@ CITY_ALIASES = {
 def question_destination(question: str) -> str | None:
     match = re.search(r"\b(?:в|во|до)\s+(?:городе?\s+)?([а-яё]+(?:-[а-яё]+)?)\b", question, re.IGNORECASE)
     if not match:
+        match = re.search(r"\b(?:погода|погоду|погоде|прогноз(?:\s+погоды)?)\s+([а-яё]+(?:-[а-яё]+)?)\b", question, re.IGNORECASE)
+    if not match:
         return None
     city = match.group(1)
     if city.lower() in {"аэропорту", "рейсе", "полете", "декабре", "январе", "феврале"}:
         return None
     return city
-
 
 def question_origin(question: str) -> str | None:
     match = re.search(r"\bиз\s+(?:города\s+)?([а-яё]+(?:-[а-яё]+)?)\b", question, re.IGNORECASE)
@@ -489,10 +490,25 @@ def question_origin(question: str) -> str | None:
 
 
 def question_date(question: str) -> date | None:
+    normalized = question.lower().replace("ё", "е")
     months = "|".join(MONTHS)
-    match = re.search(rf"\b(\d{{1,2}})\s+({months})(?:\s+(20\d{{2}}))?\b", question.lower().replace("ё", "е"))
+    match = re.search(rf"\b(\d{{1,2}})\s+({months})(?:\s+(20\d{{2}}))?\b", normalized)
     if not match:
-        normalized = question.lower().replace("ё", "е")
+        day_match = re.search(r"\b(\d{1,2})(?:\s*[-‑]\s*(?:е|го))?\s+числа\b", normalized)
+        if day_match:
+            today = date.today()
+            requested_day = int(day_match.group(1))
+            for offset in range(13):
+                month_index = today.month - 1 + offset
+                year = today.year + month_index // 12
+                month = month_index % 12 + 1
+                try:
+                    candidate = date(year, month, requested_day)
+                except ValueError:
+                    continue
+                if candidate >= today:
+                    return candidate
+            return None
         if "послезавтра" in normalized:
             return date.today() + timedelta(days=2)
         if "завтра" in normalized:
@@ -500,15 +516,15 @@ def question_date(question: str) -> date | None:
         if "сегодня" in normalized:
             return date.today()
         return None
-    year = int(match.group(3)) if match.group(3) else date.today().year
+    today = date.today()
+    year = int(match.group(3)) if match.group(3) else today.year
     month = MONTHS[match.group(2)]
-    if not match.group(3) and date.today().month == 12 and month < 12:
+    if not match.group(3) and (month, int(match.group(1))) < (today.month, today.day):
         year += 1
     try:
         return date(year, month, int(match.group(1)))
     except ValueError:
         return None
-
 
 def resolve_question_city(name: str) -> dict | None:
     candidates = [CITY_ALIASES.get(name.casefold(), name)]
@@ -540,6 +556,9 @@ def flight_advice(body: FlightAdviceInput):
     origin_name = question_origin(body.question)
     origin = resolve_question_city(origin_name) if origin_name else resolve_place(body.origin_id) if body.origin_id else None
     target = question_date(body.question) or body.departure_date
+    if not place and (city_name or body.destination_id):
+        city = city_name or "выбранного города"
+        return {"answer": f"Город {city} указан, но найти прогноз для него сейчас не удалось. Попробуйте выбрать город ещё раз.", "source_status": "CITY_UNAVAILABLE"}
     if not place or not target:
         missing = "город и дату" if not place and not target else "город" if not place else "дату"
         return {"answer": f"Уточните {missing} рейса, и я проверю прогноз. Без этих данных нельзя оценить погодные условия.", "source_status": "MISSING_CONTEXT"}

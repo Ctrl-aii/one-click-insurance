@@ -6,6 +6,7 @@
     <meta name="theme-color" content="#ffffff">
     <title>Страховка в один клик — защита перелёта</title>
     <link rel="stylesheet" href="styles.css?v=nav-v2">
+    <link rel="stylesheet" href="widget/widget.css">
   </head>
   <body>
     <header class="topbar">
@@ -153,6 +154,8 @@
         </div>
       </section>
 
+      <div id="insurance-widget"></div>
+
       <section id="policy-chat" class="policy-chat" aria-labelledby="policy-chat-title" role="dialog" aria-modal="false" hidden>
         <div class="chat-heading">
           <span class="chat-avatar" aria-hidden="true">?</span>
@@ -236,6 +239,8 @@
       </section>
     </div>
     <button id="chat-toggle" class="chat-toggle" type="button" aria-label="Открыть чат со страховым помощником" aria-controls="policy-chat" aria-expanded="false"><span aria-hidden="true">?</span></button>
+    <script src="claims/engine.js" defer></script>
+    <script src="widget/widget.js" defer></script>
     <script src="assistant.js" defer></script>
     <script src="app.js" defer></script>
   </body>

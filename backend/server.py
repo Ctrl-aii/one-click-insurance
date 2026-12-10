@@ -8,6 +8,11 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+try:
+    from .claims import evaluate_claim, load_models
+except ImportError:  # запуск как `python backend/server.py` без пакета
+    from claims import evaluate_claim, load_models
+
 
 ROOT = Path(__file__).resolve().parent.parent
 STATIC_DIR = ROOT / "frontend"
@@ -57,6 +62,11 @@ TOPIC_KEYWORDS = {
     "claim": ("обращен", "заявлен", "подать", "произошло событие"),
     "product": ("помощник", "что это", "демополис", "условия"),
 }
+TOPIC_LINKS = {
+    "weather": {"title": "Примеры учебного прогноза", "url": "https://github.com/Ctrl-aii/one-click-insurance/blob/main/docs/forecast-contract.md"},
+    "claim": {"title": "Подать обращение", "url": "claim.html"},
+}
+DEFAULT_LINK = {"title": "Условия и расчёт выплат", "url": "https://github.com/Ctrl-aii/one-click-insurance/blob/main/docs/policy-calc.md"}
 KNOWLEDGE_BY_TOPIC = {item[0]: item for item in KNOWLEDGE_BASE}
 
 app = FastAPI(title="Страховка в один клик")
@@ -78,6 +88,26 @@ class AssistantTurn(BaseModel):
 class AssistantRequest(BaseModel):
     question: str = Field(min_length=1, max_length=1000)
     history: list[AssistantTurn] = Field(default_factory=list, max_length=12)
+
+
+class CalcRequest(BaseModel):
+    policy_id: str = Field(min_length=1, max_length=40)
+    delay_minutes: int | None = Field(default=None, ge=0, le=43200)
+    carrier_confirmation: bool = False
+    policy_active: bool = True
+    cause_covered: bool = True
+    receipts_present: bool = False
+    expenses_by_hour: dict[str, float] | None = None
+
+
+CALC_DEFAULTS = {
+    "document_fraud_confirmed": False,
+    "passenger_late": False,
+    "arrival_only": False,
+    "registered": True,
+    "voluntary_refusal": False,
+    "aggregate_sufficient": True,
+}
 
 
 def connect_database():
@@ -165,8 +195,33 @@ def answer_insurance_question(request: AssistantRequest):
     return {
         "answer": entry["answer"],
         "source": f"Учебная база условий · {entry['version']}",
-        "topic": topic
+        "topic": topic,
+        "link": TOPIC_LINKS.get(topic, DEFAULT_LINK)
     }
+
+
+@app.get("/api/models")
+def list_models():
+    """Карточки полисов для сравнения. Числа берутся из frontend/terms/demo_models.json."""
+    data = load_models()
+    return {
+        "status": "PROPOSED",
+        "models": [
+            {"policy_id": policy_id, "version": model["version"], "kind": model["kind"], "currency": model["currency"], **model["card"]}
+            for policy_id, model in data.items()
+            if model.get("mode") != "LIVE_GUARD" and "card" in model
+        ],
+    }
+
+
+@app.post("/api/calc")
+def calculate_payout(request: CalcRequest):
+    """Решение и сумма считаются кодом по правилам выбранного полиса. Модель ИИ в расчёте не участвует."""
+    if request.policy_id not in load_models():
+        raise HTTPException(status_code=404, detail="Неизвестный полис. Выберите один из списка.")
+    inputs = {**CALC_DEFAULTS, **request.model_dump()}
+    inputs.pop("policy_id")
+    return evaluate_claim(request.policy_id, inputs)
 
 
 @app.post("/api/policies")

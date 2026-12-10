@@ -1,0 +1,284 @@
+{
+  "status": "PROPOSED",
+  "note": "Учебные модели для демо. Это не коммерческие полисы и не решение страховщика. Значения предложены в docs/policy-calc-workbook.xlsx и ждут согласования команды (задача #2).",
+  "models": {
+    "demo-v1": {
+      "version": "DEMO-ALFA-V1",
+      "mode": "DEMO",
+      "kind": "HOURLY",
+      "currency": "RUB",
+      "threshold_minutes": 240,
+      "free_hours": 3,
+      "rate": 1250,
+      "max_paid_hours": 12,
+      "cap": 15000,
+      "tax_basis": "GROSS",
+      "basis": {
+        "threshold": "S04 4.1.5.10",
+        "amount": "S04 4.1.5.10; 10.18",
+        "documents": "S04 10.17.4.5"
+      },
+      "limitation": "Учебная модель: сумма до НДФЛ, трактовка 4-го часа предварительная.",
+      "exclusions": [
+        {
+          "field": "policy_active",
+          "equals": false,
+          "reason": "POLICY_NOT_ACTIVE",
+          "basis": "S04 8.4; 7.7.1",
+          "text": "Полис не оплачен или не действует."
+        },
+        {
+          "field": "cause_covered",
+          "equals": false,
+          "reason": "CAUSE_EXCLUDED",
+          "basis": "S04 5.1.2",
+          "text": "Причина задержки не входит в покрытие."
+        },
+        {
+          "field": "document_fraud_confirmed",
+          "equals": true,
+          "reason": "DOCUMENT_FRAUD",
+          "basis": "S04 5.1.8",
+          "text": "Подтверждена недостоверность документов."
+        },
+        {
+          "field": "passenger_late",
+          "equals": true,
+          "reason": "PASSENGER_LATE",
+          "basis": "S04 4.1.5.10",
+          "text": "Пассажир опоздал на рейс сам."
+        },
+        {
+          "field": "arrival_only",
+          "equals": true,
+          "reason": "ARRIVAL_DELAY_ONLY",
+          "basis": "S04 4.1.5.10",
+          "text": "Задерживалось прибытие, а не вылет."
+        }
+      ],
+      "card": {
+        "title": "Демополис demo-v1",
+        "kind_label": "Почасовая выплата",
+        "threshold": "Задержка больше 4 часов (240 мин)",
+        "formula": "1 250 ₽ за каждый полный час сверх первых 3, но не больше 12 оплачиваемых часов",
+        "limit": "до 15 000 ₽",
+        "documents": "Подтверждение задержки от перевозчика",
+        "examples": [
+          {
+            "label": "Ниже порога · 3 ч 59 мин",
+            "delay_minutes": 239,
+            "carrier_confirmation": true
+          },
+          {
+            "label": "Ровно на пороге · 4 ч",
+            "delay_minutes": 240,
+            "carrier_confirmation": true
+          },
+          {
+            "label": "Выше порога · 6 ч",
+            "delay_minutes": 360,
+            "carrier_confirmation": true
+          },
+          {
+            "label": "Мало данных",
+            "delay_minutes": null,
+            "carrier_confirmation": false
+          }
+        ]
+      }
+    },
+    "demo-evro-v1": {
+      "version": "DEMO-EVRO-V1",
+      "mode": "DEMO",
+      "kind": "FIXED",
+      "currency": "EUR",
+      "deny_up_to_minutes": 180,
+      "manual_review_up_to_minutes": 239,
+      "amount": 50,
+      "tax_basis": "REFERENCE_EQUIVALENT",
+      "basis": {
+        "threshold": "S07 37.1.1; 37.2",
+        "amount": "S07 37.1.1; 37.2; S06",
+        "documents": "S07 39.3.1"
+      },
+      "limitation": "Учебная модель: 50 EUR как расчётный эквивалент, без конвертации. Валюта договора у страховщика не установлена, рублёвую сумму не обещать.",
+      "exclusions": [
+        {
+          "field": "policy_active",
+          "equals": false,
+          "reason": "POLICY_NOT_ACTIVE",
+          "basis": null,
+          "text": "Полис не оплачен или не действует."
+        },
+        {
+          "field": "registered",
+          "equals": false,
+          "reason": "NOT_REGISTERED",
+          "basis": "S07 38.1.3",
+          "text": "Пассажир не прошёл регистрацию на рейс."
+        },
+        {
+          "field": "voluntary_refusal",
+          "equals": true,
+          "reason": "VOLUNTARY_REFUSAL",
+          "basis": "S07 38.1.6",
+          "text": "Пассажир отказался от рейса добровольно."
+        },
+        {
+          "field": "aggregate_sufficient",
+          "equals": false,
+          "reason": "AGGREGATE_LIMIT_EXHAUSTED",
+          "basis": "S07 37.4",
+          "text": "Совокупный лимит по договору исчерпан."
+        }
+      ],
+      "card": {
+        "title": "Демополис «Европа» demo-evro-v1",
+        "kind_label": "Фиксированная выплата",
+        "threshold": "От 240 мин; 181–239 мин уходят на ручную проверку; до 180 мин отказ",
+        "formula": "Фиксированно 50 EUR (расчётный эквивалент, без конвертации)",
+        "limit": "50 EUR",
+        "documents": "Подтверждение задержки от перевозчика",
+        "examples": [
+          {
+            "label": "Ниже порога · 2 ч",
+            "delay_minutes": 120,
+            "carrier_confirmation": true
+          },
+          {
+            "label": "Ровно 180 мин",
+            "delay_minutes": 180,
+            "carrier_confirmation": true
+          },
+          {
+            "label": "Ровно на пороге · 4 ч",
+            "delay_minutes": 240,
+            "carrier_confirmation": true
+          },
+          {
+            "label": "Мало данных",
+            "delay_minutes": null,
+            "carrier_confirmation": false
+          }
+        ]
+      }
+    },
+    "demo-abs-v1": {
+      "version": "DEMO-ABS-V1",
+      "mode": "DEMO",
+      "kind": "EXPENSE_BASED",
+      "currency": "USD",
+      "threshold_minutes": 240,
+      "first_paid_hour": 5,
+      "hourly_cap": 62.5,
+      "cap": 500,
+      "tax_basis": "REFERENCE_EQUIVALENT",
+      "basis": {
+        "threshold": "S10 12.6; 6.6.2.12.4",
+        "amount": "S10 12.6; 6.6.2.12.4; S09",
+        "documents": "S10 12.3"
+      },
+      "limitation": "Учебная модель: возмещаются подтверждённые расходы за час, не больше 62,5 USD в час и 500 USD всего. Без конвертации. Неполные часы проверяются вручную.",
+      "exclusions": [
+        {
+          "field": "policy_active",
+          "equals": false,
+          "reason": "POLICY_NOT_ACTIVE",
+          "basis": null,
+          "text": "Полис не оплачен или не действует."
+        },
+        {
+          "field": "cause_covered",
+          "equals": false,
+          "reason": "CAUSE_EXCLUDED",
+          "basis": "S10 7.1.4",
+          "text": "Причина задержки не входит в покрытие."
+        }
+      ],
+      "card": {
+        "title": "Демополис «По расходам» demo-abs-v1",
+        "kind_label": "Возмещение расходов",
+        "threshold": "Задержка больше 240 мин, оплачиваются часы с 5-го",
+        "formula": "Подтверждённые расходы за каждый час, но не больше 62,5 USD в час",
+        "limit": "до 500 USD",
+        "documents": "Подтверждение перевозчика и оплаченные счета",
+        "examples": [
+          {
+            "label": "Ниже порога · 3 ч",
+            "delay_minutes": 180,
+            "carrier_confirmation": true
+          },
+          {
+            "label": "Ровно на пороге · 4 ч",
+            "delay_minutes": 240,
+            "carrier_confirmation": true
+          },
+          {
+            "label": "Выше порога · 6 ч, 40 USD в час",
+            "delay_minutes": 360,
+            "carrier_confirmation": true,
+            "receipts_present": true,
+            "expense_per_hour": 40
+          },
+          {
+            "label": "Мало данных",
+            "delay_minutes": null,
+            "carrier_confirmation": false
+          }
+        ],
+        "first_paid_hour": 5
+      }
+    },
+    "ALFA-SR": {
+      "version": "ALFA-2026-11-26",
+      "mode": "LIVE_GUARD",
+      "basis": {
+        "guard": "S02; S04; S05"
+      },
+      "limitation": "Коммерческое предложение BLOCKED: редакция и применимость условий не подтверждены. Автоматического решения нет.",
+      "exclusions": [
+        {
+          "field": "policy_active",
+          "equals": false,
+          "reason": "POLICY_NOT_ACTIVE",
+          "basis": "S04 8.4; 7.7.1",
+          "text": "Полис не оплачен или не действует."
+        }
+      ]
+    },
+    "EVRO-SR": {
+      "version": "EVRO-2025-08-25",
+      "mode": "LIVE_GUARD",
+      "basis": {
+        "guard": "S06; S07; S08"
+      },
+      "limitation": "Коммерческое предложение BLOCKED: валюта и программа не подтверждены. Автоматического решения нет.",
+      "exclusions": [
+        {
+          "field": "policy_active",
+          "equals": false,
+          "reason": "POLICY_NOT_ACTIVE",
+          "basis": null,
+          "text": "Полис не оплачен или не действует."
+        }
+      ]
+    },
+    "ABS-SR": {
+      "version": "ABS-2026-04-13",
+      "mode": "LIVE_GUARD",
+      "basis": {
+        "guard": "S09; S10; S11"
+      },
+      "limitation": "Коммерческое предложение BLOCKED: тариф не найден, распределение лимита не установлено. Автоматического решения нет.",
+      "exclusions": [
+        {
+          "field": "policy_active",
+          "equals": false,
+          "reason": "POLICY_NOT_ACTIVE",
+          "basis": null,
+          "text": "Полис не оплачен или не действует."
+        }
+      ]
+    }
+  }
+}

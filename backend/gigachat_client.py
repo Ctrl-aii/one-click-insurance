@@ -1734,7 +1734,7 @@ def explain(question: str, facts: list[dict[str, str]], claim_result: dict | Non
     base_messages = messages[:]
     allowed_amounts = {claim_result["amount_rub"]} if claim_result else money_amounts(source_text)
     token = access_token()
-    for attempt in range(3):
+    for attempt in range(2):
         response = request_json(
             CHAT_URL,
         json.dumps({"model": setting("GIGACHAT_MODEL", "GigaChat-2"), "messages": messages, **generation_parameters(question, CHAT_GENERATION)}, ensure_ascii=False).encode("utf-8"),
@@ -1883,7 +1883,7 @@ def explain(question: str, facts: list[dict[str, str]], claim_result: dict | Non
             return content.strip()
         if trace_callback:
             trace_callback({"attempt_number": attempt + 1, "candidate_answer": content.strip() if isinstance(content, str) else "", "accepted": False, "validation_rejection": str(error)})
-        if attempt == 2:
+        if attempt == 1:
             previous_answer = next((turn.get("content", "").strip() for turn in reversed(history or []) if turn.get("role") == "assistant" and turn.get("content", "").strip()), "")
             if simplify_request and previous_answer:
                 raise GigaChatError(str(error), fallback_answer=previous_answer)
@@ -2044,7 +2044,7 @@ def explain_weather(question: str, weather: dict) -> str:
         {"role": "user", "content": f"Вопрос: {question}\nПроверенные данные: {facts}"},
     ]
     token = access_token()
-    for attempt in range(3):
+    for attempt in range(2):
         response = request_json(
             CHAT_URL,
             json.dumps({"model": setting("GIGACHAT_MODEL", "GigaChat-2"), "messages": messages, **generation_parameters(question, WEATHER_GENERATION)}, ensure_ascii=False).encode("utf-8"),
@@ -2073,7 +2073,7 @@ def explain_weather(question: str, weather: dict) -> str:
                     numbers_match = False
         if mentions_weather and numbers_match and not false_snow and not false_weather_exclusion and not confused_cities and (not asks_flight_risk or explains_uncertainty and gives_next_step):
             return content.strip()
-        if attempt == 2:
+        if attempt == 1:
             raise GigaChatError("GigaChat не дал проверенный совет о погоде.")
         if isinstance(content, str) and content.strip():
             messages.append({"role": "assistant", "content": content})

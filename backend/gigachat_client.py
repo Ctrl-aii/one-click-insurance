@@ -1074,6 +1074,8 @@ def promises_payout_without_claim(question: str, content: str, claim_result: dic
     answer = content.lower().replace("ё", "е")
     if contradicts_denied_guarantee(answer):
         return True
+    if claim_result and claim_result_answer_complete(content, claim_result, question):
+        return False
     asks_about_ticket_refund = bool(re.search(r"(?:билет|тикет).{0,70}(?:возврат|вернут|вернуть|возвращ|деньг|цел\w*)|(?:возврат|вернут|вернуть|возвращ|деньг).{0,70}(?:билет|тикет)", question_text))
     separates_ticket_refund = asks_about_ticket_refund and bool(re.search(r"авиакомпан\w*.{0,100}(?:возврат|вернут|вернуть|цену билета)|(?:возврат|вернут|вернуть|цену билета).{0,100}авиакомпан\w*", answer)) and bool(re.search(r"тариф", answer))
     no_promise_instruction = bool(re.search(r"\bне\s+(?:обещай|обещать|обещайте|гарантируй|гарантировать)\b.{0,45}(?:выплат|компенсац)", question_text))
@@ -1709,14 +1711,15 @@ def explain(question: str, facts: list[dict[str, str]], claim_result: dict | Non
     if claim_result:
         result_text = f"\nРезультат программы: статус {claim_result['status']}, сумма {claim_result['amount_rub']} ₽."
         assessment = claim_result.get("assessment", {})
+        result_task = "Ответь 1-2 короткими предложениями и начни с «По расчёту программы»: скажи, что случай соответствует учебным условиям, и назови предварительную сумму. Не пиши, что выплата положена, будет выплачена или одобрена; не упоминай решение страховой компании. Укажи, что это учебный расчёт по сообщённым данным, документы не проверены."
         if assessment.get("event_type") == "delay":
             duration = format_delay_duration(assessment.get("delay_minutes", 0))
             result_text += f" Учтённая длительность: {duration}."
-            result_task = f"Точно отрази статус учебного расчёта и сумму {claim_result['amount_rub']} ₽. Укажи задержку как {duration}, без округления. Назови сумму предварительной учебной оценкой, не говори, что реальная выплата одобрена или гарантирована."
+            result_task += f" Точно укажи задержку как {duration}, без округления, и сумму {claim_result['amount_rub']} ₽."
         elif assessment.get("event_type") == "cancel":
             amount = f"{claim_result['amount_rub']:,}".replace(",", " ")
             limit = f"{INSURANCE_RULES.cancellation_maximum_rub:,}".replace(",", " ")
-            result_task = f"Точно отрази статус учебного расчёта и сумму {amount} ₽. Обязательно назови лимит отмены {limit} ₽. Не говори, что реальная выплата одобрена или гарантирована; не утверждай, что документы проверены."
+            result_task += f" Точно укажи сумму {amount} ₽ и лимит отмены {limit} ₽."
         if result_task:
             result_task = "\n" + result_task
     simplify_request = bool(re.search(r"не понял[а]?\s*,?\s*попроще|объясни\s+(?:это\s+)?попроще|можно\s+проще|скажи\s+проще", question.lower().replace("ё", "е")))

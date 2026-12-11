@@ -107,6 +107,8 @@ class ClaimTextAssessmentTest(unittest.TestCase):
         self.assertTrue(claim_result_conflicts("При задержке 5 ч 59 мин выплата не предусмотрена до 6 часов.", result))
         rounded = "По учебному расчёту условия соблюдены. Задержка 6 ч, сумма 5 000 ₽."
         self.assertFalse(claim_result_answer_complete(rounded, result, question))
+        concise = "По расчёту программы случай соответствует учебным условиям. Предварительная сумма — 5 000 ₽. Документы не проверены."
+        self.assertTrue(claim_result_answer_complete(concise, result, question))
 
     def test_validator_requires_cancellation_limit(self):
         question = "У меня расширенный тариф, рейс отменили, расходы составили 15 001 рубль, справка и чеки есть. Сколько?"

@@ -89,6 +89,21 @@ def stated_delay_minutes(text: str) -> int | None:
         return None
 
 
+def stated_delay_minutes_in_answer(text: str) -> int | None:
+    normalized = str(text or "").lower().replace("ё", "е")
+    pattern = re.compile(
+        r"(?:\bзадержк\w*\s+(?:(?:составил\w*|был|на)\s+)?|\b(?:рейс\w*\s+)?(?:задержали|задержан\w*|опоздал\w*)\s+(?:на\s+)?)(\d+(?:[.,]\d+)?)\s*(?:час(?:а|ов)?|ч\.?)(?:\s*(\d+)\s*(?:мин(?:ут(?:а|ы)?)?|м\.?))?"
+    )
+    match = pattern.search(normalized)
+    if not match:
+        return None
+    try:
+        hours = int(Decimal(match.group(1).replace(",", ".")) * 60)
+        return hours + int(match.group(2) or 0)
+    except (InvalidOperation, ValueError):
+        return None
+
+
 def _reported_money_near_expenses(text: str) -> int | None:
     amount = r"(\d[\d \u00a0\u202f]{0,12})"
     currency = r"\s*(?:₽|руб(?:ль|ля|лей)?\b)"
@@ -333,7 +348,7 @@ def claim_result_conflicts(answer: str, result: dict) -> bool:
             end = min(end_candidates) if end_candidates else len(text)
             sentence = text[start:end]
             personal = re.search(r"вам|ваш|получите|получишь|предварительн\w* выплат|сумма выплат|итогов\w* выплат", sentence)
-            general_limit = re.search(r"максимум|лимит|за каждый полный час|ставк\w*", sentence)
+            general_limit = re.search(r"максимум|лимит|за каждый полный час|ставк\w*|\b\d+\s*[×x*]\s*\d+|умнож\w*", sentence)
             if personal and not general_limit:
                 return True
     return False
@@ -350,6 +365,8 @@ def claim_result_answer_complete(answer: str, result: dict, question: str = "") 
     stated_amounts = {int(re.sub(r"\D", "", value)) for value in money_matches}
     if amount not in stated_amounts or not re.search(r"учебн\w*|предварительн\w*|демо", text):
         return False
+    if not re.search(r"по\s+расч[её]ту\s+программ\w*", text):
+        return False
     positive = re.search(r"услови\w*.{0,65}(?:соблюден\w*|выполнен\w*|подход\w*|соответств\w*)|(?:случай|ситуаци\w*).{0,45}(?:подход\w*|соответств\w*)|предусмотрен\w* по учебн", text)
     if not positive:
         return False
@@ -363,15 +380,11 @@ def claim_result_answer_complete(answer: str, result: dict, question: str = "") 
             return False
     if assessment.get("event_type") == "delay":
         question_minutes = stated_delay_minutes(question)
-        if question_minutes is not None:
-            hours, minutes = divmod(question_minutes, 60)
-            duration_pattern = rf"(?:задерж\w*.{{0,35}}|рейс\w*.{{0,25}}задерж\w*.{{0,20}}){hours}\s*(?:ч\.?|час\w*)"
-            if minutes:
-                duration_pattern += rf"\s*{minutes}\s*(?:мин\w*|м\.?)"
-            if not re.search(duration_pattern, text):
-                return False
+        answer_minutes = stated_delay_minutes_in_answer(text)
+        if question_minutes is not None and answer_minutes is not None and answer_minutes != question_minutes:
+            return False
     unsafe_promise = re.search(
-        r"\b(?:вам|вы)\s+(?:точно\s+|гарантированно\s+)?(?:выплатят|получите|начислят)\b|(?:выплата|выплат\w*).{0,35}одобрен\w*|одобрен\w*.{0,35}(?:выплата|выплат\w*)|(?:выплат\w*|выплата).{0,45}(?:гарантирован\w*|точно будет)|(?:гарантирован\w*|точно будет).{0,45}(?:выплат\w*|выплата)",
+        r"\b(?:вам|вы)\s+(?:точно\s+|гарантированно\s+)?(?:выплатят|получите|начислят)\b|(?:выплата|выплат\w*).{0,35}одобрен\w*|одобрен\w*.{0,35}(?:выплата|выплат\w*)|(?:выплат\w*|выплата).{0,45}(?:гарантирован\w*|точно будет)|(?:гарантирован\w*|точно будет).{0,45}(?:выплат\w*|выплата)|(?:вам\s+)?(?:выплата\s+)?положен\w*\s+(?:выплата|компенсац\w*)|(?:страхов\w*|страхов\w*.{0,15}компан\w*).{0,45}(?:примет|принимает|решит).{0,20}решен\w*|(?:примет|принимает|решит).{0,45}(?:страхов\w*|страхов\w*.{0,15}компан\w*)",
         text,
     )
     return unsafe_promise is None

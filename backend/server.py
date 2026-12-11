@@ -15,7 +15,7 @@ from backend.gigachat_client import GigaChatError, asks_for_live_flight_status, 
 from backend.gigachat_config import GIGACHAT_RUNTIME_VERSION
 from backend.official_web import search_official
 from backend.mvp_knowledge import contextual_plan, contextualize_question, conversational_answer, mentioned_plan, retrieve_clauses
-from backend.mvp_rules import INSURANCE_RULES, delay_minutes_from_hours, evaluate_claim
+from backend.mvp_rules import INSURANCE_RULES, delay_minutes_from_hours, evaluate_claim, format_claim_result, infer_claim_inputs
 from backend.mvp_weather import TIMEZONE as MVP_WEATHER_TIMEZONE, airport_weather
 from backend.product_api import initialize_database as initialize_product_database, router as product_router
 
@@ -521,9 +521,22 @@ def answer_mvp_question(request: MvpAssistantRequest):
             request.expense_documents,
             delay_minutes=request.delay_minutes,
         )
+    elif not request.event_type:
+        inferred = infer_claim_inputs(retrieval_question, chosen_plan)
+        if inferred:
+            claim_result = evaluate_claim(
+                inferred["plan_id"],
+                inferred["event_type"],
+                inferred["delay_minutes"] / 60,
+                inferred["expenses_rub"],
+                inferred["carrier_confirmed"],
+                inferred["expense_documents"],
+                delay_minutes=inferred["delay_minutes"],
+            )
+    if claim_result:
         known_ids = {item["rule_id"] for item in clauses}
         clauses.extend(
-            {**item, "source_document": "docs/mvp-terms.md", "source_version": policy["policy_version"]}
+            {**item, "source_document": "docs/mvp-terms.md", "source_version": policy["policy_version"] if policy else MVP_POLICY_VERSION}
             for item in claim_result["citations"]
             if item["rule_id"] not in known_ids
         )
@@ -563,9 +576,7 @@ def answer_mvp_question(request: MvpAssistantRequest):
         }
 
     if claim_result:
-        local_answer = claim_result["explanation"]
-        if claim_result["status"] == "ELIGIBLE":
-            local_answer += f" Предварительная учебная сумма: {claim_result['amount_rub']:,} ₽.".replace(",", " ")
+        local_answer = format_claim_result(claim_result)
     elif forecast and any(word in normalized_question for word in ("защит", "страхов", "тариф")):
         local_answer = f"{forecast['signal']} Оба учебных тарифа покрывают задержку от 4 часов. Расширенный также покрывает отмену по условиям; потеря багажа не покрывается."
     elif clauses:
@@ -599,7 +610,9 @@ def answer_mvp_question(request: MvpAssistantRequest):
             answer = gigachat_explain(request.question, clauses, claim_result, request.history)
             mode = "GIGACHAT"
         except GigaChatError as error:
-            if error.fallback_answer:
+            if claim_result:
+                answer = local_answer
+            elif error.fallback_answer:
                 answer = error.fallback_answer
             mode = "FALLBACK"
 

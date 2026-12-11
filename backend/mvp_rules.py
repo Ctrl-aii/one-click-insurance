@@ -72,6 +72,151 @@ def delay_minutes_from_hours(delay_hours: int | float | str) -> int:
     return int(hours * 60)
 
 
+def stated_delay_minutes(text: str) -> int | None:
+    normalized = str(text or "").lower().replace("ё", "е")
+    compound = re.search(
+        r"\b(\d+)\s*(?:час(?:а|ов)?|ч\.?)\s*(\d+)\s*(?:мин(?:ут(?:а|ы)?)?|м\.?)",
+        normalized,
+    )
+    if compound:
+        return int(compound.group(1)) * 60 + int(compound.group(2))
+    decimal = re.search(r"\b(\d+(?:[.,]\d+)?)\s*(?:час(?:а|ов)?|ч\.?)", normalized)
+    if not decimal:
+        return None
+    try:
+        return int(Decimal(decimal.group(1).replace(",", ".")) * 60)
+    except (InvalidOperation, ValueError):
+        return None
+
+
+def _reported_money_near_expenses(text: str) -> int | None:
+    amount = r"(\d[\d \u00a0\u202f]{0,12})"
+    currency = r"\s*(?:₽|руб(?:ль|ля|лей)?\b)"
+    expense = r"(?:расход\w*|невозвратн\w*)"
+    patterns = (
+        rf"{expense}[^.;]{{0,55}}?{amount}{currency}",
+        rf"{amount}{currency}[^.;]{{0,55}}?{expense}",
+    )
+    for pattern in patterns:
+        match = re.search(pattern, text, re.IGNORECASE)
+        if match:
+            value = int(re.sub(r"\D", "", match.group(1)))
+            if value > 0:
+                return value
+    return None
+
+
+def _reported_carrier_confirmation(text: str) -> bool:
+    negative = re.search(
+        r"(?:справк\w*|подтверждени\w*|уведомлени\w*).{0,40}\b(?:нет|не\s+получен\w*|не\s+предоставил\w*|не\s+выдали)\b|\b(?:нет|не\s+получен\w*|не\s+предоставил\w*|не\s+выдали)\b.{0,40}(?:справк\w*|подтверждени\w*|уведомлени\w*)",
+        text,
+    )
+    if negative:
+        return False
+    return bool(re.search(
+        r"(?:справк\w*|подтверждени\w*|уведомлени\w*).{0,55}\b(?:есть|получил\w*|предоставил\w*|выдали|имеется)\b|перевозчик.{0,30}\bподтвердил\b",
+        text,
+    ))
+
+
+def _reported_expense_documents(text: str) -> bool:
+    negative = re.search(
+        r"(?:чек\w*|документ\w*|квитанц\w*).{0,35}\b(?:нет|не\s+получен\w*|не\s+предоставил\w*|не\s+выдали)\b",
+        text,
+    )
+    if negative:
+        return False
+    return bool(re.search(
+        r"(?:чек\w*|документ\w*|квитанц\w*).{0,35}\b(?:есть|получил\w*|предоставил\w*|имеются|имеется)\b|\b(?:чеки|документы|квитанции)\s+есть\b",
+        text,
+    ))
+
+
+def infer_claim_inputs(question: str, plan_id: str | None) -> dict | None:
+    if plan_id not in {"basic", "extended"}:
+        return None
+    text = re.sub(r"\s+", " ", str(question or "").lower().replace("ё", "е"))
+    if re.search(r"\b(?:если|допустим|представим|вдруг|могут|будет|будут|задержат|отменят)\b", text):
+        return None
+
+    delay_event = bool(re.search(
+        r"(?:\bрейс\w*\s+(?:задержали|был\s+задержан|задержан|опоздал)\b|\b(?:задержали|опоздал)\s+(?:мой\s+|наш\s+)?рейс\b)",
+        text,
+    ))
+    cancellation_event = bool(re.search(
+        r"(?:\bрейс\w*\s+(?:отменили|был\s+отменен|был\s+отменён|отменен|отменён)\b|\b(?:отменили|отменен|отменён)\s+(?:мой\s+|наш\s+)?рейс\b)",
+        text,
+    ))
+    if delay_event:
+        minutes = stated_delay_minutes(text)
+        if minutes is None:
+            return None
+        carrier_confirmed = _reported_carrier_confirmation(text)
+        return {
+            "plan_id": plan_id,
+            "event_type": "delay",
+            "delay_minutes": minutes,
+            "expenses_rub": 0,
+            "carrier_confirmed": carrier_confirmed,
+            "expense_documents": False,
+        }
+
+    if cancellation_event:
+        expenses = _reported_money_near_expenses(text) or 0
+        carrier_confirmed = _reported_carrier_confirmation(text)
+        expense_documents = _reported_expense_documents(text)
+        return {
+            "plan_id": plan_id,
+            "event_type": "cancel",
+            "delay_minutes": 0,
+            "expenses_rub": expenses,
+            "carrier_confirmed": carrier_confirmed,
+            "expense_documents": expense_documents,
+        }
+    return None
+
+
+def format_delay_duration(minutes: int) -> str:
+    hours, remainder = divmod(minutes, 60)
+    return f"{hours} ч {remainder} мин" if remainder else f"{hours} ч"
+
+
+def format_claim_result(result: dict) -> str:
+    assessment = result.get("assessment", {})
+    event_type = assessment.get("event_type")
+    status = result.get("status")
+    if status == "ELIGIBLE":
+        amount = f"{result['amount_rub']:,}".replace(",", " ")
+        if event_type == "delay":
+            duration = format_delay_duration(assessment.get("delay_minutes", 0))
+            return f"По расчёту программы случай соответствует учебным условиям: задержка {duration}; предварительная сумма - {amount} ₽. Это не решение реального страховщика."
+        if event_type == "cancel":
+            limit = f"{INSURANCE_RULES.cancellation_maximum_rub:,}".replace(",", " ")
+            expenses = f"{assessment.get('expenses_rub', 0):,}".replace(",", " ")
+            return f"По расчёту программы случай соответствует учебным условиям расширенного тарифа: предварительная сумма - {amount} ₽ при расходах {expenses} ₽. Лимит тарифа - {limit} ₽. Это не решение реального страховщика."
+    if status == "BELOW_THRESHOLD":
+        duration = format_delay_duration(assessment.get("delay_minutes", 0))
+        return f"Задержка {duration} меньше порога в 4 часа, поэтому по учебным условиям выплата не предусмотрена."
+    if status == "NOT_COVERED" and event_type == "cancel":
+        return "Отмена рейса не покрывается по базовому учебному тарифу."
+    if status == "NOT_COVERED" and event_type == "baggage":
+        return "Потеря багажа не покрывается учебными тарифами."
+    missing = assessment.get("missing_information", [])
+    if event_type == "delay" and "carrier_confirmation" in missing:
+        return "Для учебного расчёта задержки нужно подтверждение события от перевозчика. Пока его нет, сумму рассчитать нельзя."
+    if event_type == "cancel":
+        details = []
+        if "carrier_confirmation" in missing:
+            details.append("подтверждение отмены от перевозчика")
+        if "non_refundable_expense_documents" in missing:
+            details.append("документы о невозвратных расходах")
+        if "non_refundable_expense_amount" in missing:
+            details.append("сумма этих расходов")
+        if details:
+            return "Для предварительного учебного расчёта не хватает: " + ", ".join(details) + "."
+    return result.get("explanation", "Для этого события пока нельзя выполнить учебный расчёт.")
+
+
 def decision(status: str, amount_rub: int, rule_ids: list[str], explanation: str, assessment: dict) -> dict:
     return {
         "status": status,
@@ -168,6 +313,9 @@ def claim_result_conflicts(answer: str, result: dict) -> bool:
     event_type = result.get("assessment", {}).get("event_type")
     sentences = re.split(r"(?<=[.!?])\s+", text)
     payment_claim = re.compile(r"(?:вам\s+)?(?:выплатят|выплатит|получите|получишь|будет\s+выплата|выплата\s+составит|одобрено|одобрена|положена\s+выплата)")
+    false_denial = re.compile(r"(?:выплат\w*|компенсац\w*|случай|задержк\w*|отмен\w*).{0,55}(?:не\s+(?:предусмотрен\w*|положен\w*|покрыва\w*|оплачива\w*)|отказано)|не\s+(?:предусмотрен\w*|положен\w*|покрыва\w*|оплачива\w*).{0,55}(?:выплат\w*|компенсац\w*|задержк\w*|отмен\w*)")
+    if status == "ELIGIBLE" and false_denial.search(text):
+        return True
     for sentence in sentences:
         if payment_claim.search(sentence) and not re.search(r"не\s+(?:выплатят|выплатит|получите|получишь|одобрено|одобрена|положена)", sentence):
             if status != "ELIGIBLE":
@@ -189,3 +337,41 @@ def claim_result_conflicts(answer: str, result: dict) -> bool:
             if personal and not general_limit:
                 return True
     return False
+
+
+def claim_result_answer_complete(answer: str, result: dict, question: str = "") -> bool:
+    if result.get("status") != "ELIGIBLE":
+        return True
+    text = re.sub(r"\s+", " ", str(answer or "").lower().replace("ё", "е"))
+    amount = result.get("amount_rub")
+    if not isinstance(amount, int) or amount <= 0:
+        return False
+    money_matches = re.findall(r"(?<!\d)(\d[\d \u00a0\u202f]{0,12})\s*(?:₽|руб(?:лей|ля|ль)?\b|р\.?\b)", text)
+    stated_amounts = {int(re.sub(r"\D", "", value)) for value in money_matches}
+    if amount not in stated_amounts or not re.search(r"учебн\w*|предварительн\w*|демо", text):
+        return False
+    positive = re.search(r"услови\w*.{0,65}(?:соблюден\w*|выполнен\w*|подход\w*|соответств\w*)|(?:случай|ситуаци\w*).{0,45}(?:подход\w*|соответств\w*)|предусмотрен\w* по учебн", text)
+    if not positive:
+        return False
+    assessment = result.get("assessment", {})
+    if assessment.get("event_type") == "cancel":
+        cap = INSURANCE_RULES.cancellation_maximum_rub
+        cap_digits = f"{cap // 1000}[ \u00a0\u202f]?{cap % 1000:03d}"
+        cap_text = rf"(?:лимит|предел|максимум).{{0,25}}{cap_digits}"
+        reverse_cap_text = rf"{cap_digits}.{{0,25}}(?:лимит|предел|максимум)"
+        if not re.search(cap_text, text) and not re.search(reverse_cap_text, text):
+            return False
+    if assessment.get("event_type") == "delay":
+        question_minutes = stated_delay_minutes(question)
+        if question_minutes is not None:
+            hours, minutes = divmod(question_minutes, 60)
+            duration_pattern = rf"(?:задерж\w*.{{0,35}}|рейс\w*.{{0,25}}задерж\w*.{{0,20}}){hours}\s*(?:ч\.?|час\w*)"
+            if minutes:
+                duration_pattern += rf"\s*{minutes}\s*(?:мин\w*|м\.?)"
+            if not re.search(duration_pattern, text):
+                return False
+    unsafe_promise = re.search(
+        r"\b(?:вам|вы)\s+(?:точно\s+|гарантированно\s+)?(?:выплатят|получите|начислят)\b|(?:выплата|выплат\w*).{0,35}одобрен\w*|одобрен\w*.{0,35}(?:выплата|выплат\w*)|(?:выплат\w*|выплата).{0,45}(?:гарантирован\w*|точно будет)|(?:гарантирован\w*|точно будет).{0,45}(?:выплат\w*|выплата)",
+        text,
+    )
+    return unsafe_promise is None

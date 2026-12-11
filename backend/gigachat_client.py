@@ -1711,15 +1711,15 @@ def explain(question: str, facts: list[dict[str, str]], claim_result: dict | Non
     if claim_result:
         result_text = f"\nРезультат программы: статус {claim_result['status']}, сумма {claim_result['amount_rub']} ₽."
         assessment = claim_result.get("assessment", {})
-        result_task = "Ответь 1-2 короткими предложениями и начни с «По расчёту программы»: скажи, что случай соответствует учебным условиям, и назови предварительную сумму. Не пиши, что выплата положена, будет выплачена или одобрена; не упоминай решение страховой компании. Укажи, что это учебный расчёт по сообщённым данным, документы не проверены."
+        result_task = "Ответь ровно двумя короткими предложениями по образцу. Начни с «По расчёту программы», назови сумму предварительной и сообщи, что документы не проверены и решение о реальной выплате не принималось. Не пиши, что выплата положена, будет выплачена или одобрена."
         if assessment.get("event_type") == "delay":
             duration = format_delay_duration(assessment.get("delay_minutes", 0))
             result_text += f" Учтённая длительность: {duration}."
-            result_task += f" Точно укажи задержку как {duration}, без округления, и сумму {claim_result['amount_rub']} ₽."
+            result_task += f" Используй точную формулировку: «По расчёту программы случай соответствует учебным условиям: задержка составила {duration}, предварительная сумма — {claim_result['amount_rub']} ₽. Документы не проверены; решение о реальной выплате не принималось.» Не округляй и не опускай длительность."
         elif assessment.get("event_type") == "cancel":
             amount = f"{claim_result['amount_rub']:,}".replace(",", " ")
             limit = f"{INSURANCE_RULES.cancellation_maximum_rub:,}".replace(",", " ")
-            result_task += f" Точно укажи сумму {amount} ₽ и лимит отмены {limit} ₽."
+            result_task += f" Используй точную формулировку: «По расчёту программы случай соответствует учебным условиям расширенного тарифа: предварительная сумма — {amount} ₽, лимит при отмене — {limit} ₽. Документы не проверены; решение о реальной выплате не принималось.»"
         if result_task:
             result_task = "\n" + result_task
     simplify_request = bool(re.search(r"не понял[а]?\s*,?\s*попроще|объясни\s+(?:это\s+)?попроще|можно\s+проще|скажи\s+проще", question.lower().replace("ё", "е")))
@@ -1963,6 +1963,15 @@ def explain(question: str, facts: list[dict[str, str]], claim_result: dict | Non
                 corrections.append("Для выплаты нужно подтверждение события от перевозчика.")
         if "EXPENSE-EVIDENCE" in rule_ids:
             corrections.append("Для отмены нужны подтверждение отмены от перевозчика и документы о невозвратных расходах.")
+        if claim_result and claim_result.get("status") == "ELIGIBLE":
+            assessment = claim_result.get("assessment", {})
+            amount = f"{claim_result['amount_rub']:,}".replace(",", " ")
+            if assessment.get("event_type") == "cancel":
+                limit = f"{INSURANCE_RULES.cancellation_maximum_rub:,}".replace(",", " ")
+                corrections.append(f"Не обещай реальную выплату и не называй её одобренной. Дай только учебный результат и обязательно укажи оба значения: предварительная сумма {amount} ₽ и лимит при отмене {limit} ₽. Ответь строго двумя предложениями: «По расчёту программы случай соответствует учебным условиям расширенного тарифа: предварительная сумма — {amount} ₽, лимит при отмене — {limit} ₽. Документы не проверены; решение о реальной выплате не принималось.»")
+            elif assessment.get("event_type") == "delay":
+                duration = format_delay_duration(assessment.get("delay_minutes", 0))
+                corrections.append(f"Не округляй и не опускай длительность. Назови точное время {duration} и предварительную сумму {amount} ₽; не обещай реальную выплату. Ответь строго двумя предложениями: «По расчёту программы случай соответствует учебным условиям: задержка составила {duration}, предварительная сумма — {amount} ₽. Документы не проверены; решение о реальной выплате не принималось.»")
         if "HELP-DELAY-CAUSES" in rule_ids:
             corrections.append("Причины задержки в условиях не перечислены; возврат билета зависит от авиакомпании и тарифа.")
         if "CANCEL-EXTENDED" in rule_ids and re.search(r"погод|беспилот|закрыт.{0,15}небо|аэропорт", question.lower().replace("ё", "е")):

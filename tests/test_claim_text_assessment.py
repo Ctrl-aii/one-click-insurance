@@ -1,3 +1,4 @@
+import json
 import unittest
 from unittest.mock import patch
 
@@ -108,7 +109,9 @@ class ClaimTextAssessmentTest(unittest.TestCase):
         rounded = "По учебному расчёту условия соблюдены. Задержка 6 ч, сумма 5 000 ₽."
         self.assertFalse(claim_result_answer_complete(rounded, result, question))
         concise = "По расчёту программы случай соответствует учебным условиям. Предварительная сумма — 5 000 ₽. Документы не проверены."
-        self.assertTrue(claim_result_answer_complete(concise, result, question))
+        self.assertFalse(claim_result_answer_complete(concise, result, question))
+        exact = "По расчёту программы случай соответствует учебным условиям: задержка составила 5 ч 59 мин, предварительная сумма — 5 000 ₽. Документы не проверены; решение о реальной выплате не принималось."
+        self.assertTrue(claim_result_answer_complete(exact, result, question))
 
     def test_validator_requires_cancellation_limit(self):
         question = "У меня расширенный тариф, рейс отменили, расходы составили 15 001 рубль, справка и чеки есть. Сколько?"
@@ -127,6 +130,10 @@ class ClaimTextAssessmentTest(unittest.TestCase):
             answer = gigachat_client.explain(question, result["citations"], result)
         self.assertEqual(answer, format_claim_result(result))
         self.assertEqual(model.call_count, 2)
+        retry_payload = json.loads(model.call_args_list[1].args[1])
+        retry_text = retry_payload["messages"][-1]["content"]
+        self.assertIn("задержка составила 5 ч 59 мин", retry_text)
+        self.assertIn("Документы не проверены", retry_text)
 
     def test_gigachat_retries_cancellation_answer_without_limit(self):
         question = "У меня расширенный тариф, рейс отменили, подтверждённые расходы составили 15 001 рубль, справка от авиакомпании и чеки есть. Сколько?"
@@ -137,6 +144,10 @@ class ClaimTextAssessmentTest(unittest.TestCase):
             answer = gigachat_client.explain(question, result["citations"], result)
         self.assertEqual(answer, format_claim_result(result))
         self.assertEqual(model.call_count, 2)
+        retry_payload = json.loads(model.call_args_list[1].args[1])
+        retry_text = retry_payload["messages"][-1]["content"]
+        self.assertIn("лимит при отмене — 15 000 ₽", retry_text)
+        self.assertIn("Документы не проверены", retry_text)
 
     def test_assistant_endpoint_returns_computed_text_claim_without_policy_id(self):
         question = DELAY_CASES[2][1]

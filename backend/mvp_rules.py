@@ -381,7 +381,7 @@ def claim_result_answer_complete(answer: str, result: dict, question: str = "") 
     if assessment.get("event_type") == "delay":
         question_minutes = stated_delay_minutes(question)
         answer_minutes = stated_delay_minutes_in_answer(text)
-        if question_minutes is not None and answer_minutes is not None and answer_minutes != question_minutes:
+        if question_minutes is not None and answer_minutes != question_minutes:
             return False
     unsafe_promise = re.search(
         r"\b(?:вам|вы)\s+(?:точно\s+|гарантированно\s+)?(?:выплатят|получите|начислят)\b|(?:выплата|выплат\w*).{0,35}одобрен\w*|одобрен\w*.{0,35}(?:выплата|выплат\w*)|(?:выплат\w*|выплата).{0,45}(?:гарантирован\w*|точно будет)|(?:гарантирован\w*|точно будет).{0,45}(?:выплат\w*|выплата)|(?:вам\s+)?(?:выплата\s+)?положен\w*\s+(?:выплата|компенсац\w*)|(?:страхов\w*|страхов\w*.{0,15}компан\w*).{0,45}(?:примет|принимает|решит).{0,20}решен\w*|(?:примет|принимает|решит).{0,45}(?:страхов\w*|страхов\w*.{0,15}компан\w*)",

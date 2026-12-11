@@ -130,7 +130,7 @@ class MvpApiTest(unittest.TestCase):
                 gigachat_client.explain("А чек за гостиницу нужен?", facts, history=history)
         self.assertIn("По задержке уже упомянуто подтверждение перевозчика", raised.exception.fallback_answer)
         self.assertIn("условия не уточняют", raised.exception.fallback_answer.lower())
-        self.assertEqual(model.call_count, 3)
+        self.assertEqual(model.call_count, 2)
 
     def test_general_answer_retries_unnecessary_project_scope_refusal(self):
         responses = [
@@ -497,7 +497,7 @@ class MvpApiTest(unittest.TestCase):
         with patch.object(server, "gigachat_configured", return_value=True) as configured:
             response = self.client.get("/api/mvp/assistant/status")
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json(), {"gigachat_configured": True, "runtime_version": "v12"})
+        self.assertEqual(response.json(), {"gigachat_configured": True, "runtime_version": "v12.1"})
         configured.assert_called_once_with()
 
     def test_hotel_receipt_question_uses_insurance_answerer_and_skips_web_search(self):

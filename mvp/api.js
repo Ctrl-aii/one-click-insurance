@@ -337,6 +337,7 @@ async function askMvpAssistant() {
   } catch (error) {
     const message = error instanceof TypeError ? 'Сервер помощника недоступен.' : error.message;
     placeholder.text = `${message} Попробуйте позже.`;
+    placeholder.failedQuestion = question;
   }
   if (chat) render();
 }

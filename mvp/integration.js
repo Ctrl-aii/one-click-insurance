@@ -369,7 +369,8 @@ askMvpAssistant = async function () {
       answer.text = `${result.mode === 'GIGACHAT' ? 'GigaChat' : 'По учебным условиям'}: ${result.answer}`;
     }
   } catch (error) {
-    answer.text = error.message;
+    answer.text = error instanceof TypeError ? 'Сервер помощника недоступен.' : error.message;
+    answer.failedQuestion = question;
   }
   if (chat) render();
 };
@@ -552,11 +553,11 @@ widget = function () {
   saveAssistantChat();
   const chatOptions = assistantChats.map((item, index) => `<option value="${index}" ${item.id === assistantActiveChat ? 'selected' : ''}>${esc(item.messages.length ? item.title : 'Текущий чат')}</option>`).join('');
   const gigaIcon = '<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M14 0C21.72 0 28 6.26 28 14C28 21.72 21.72 28 14 28C6.26 28 0 21.72 0 14C0 6.26 6.26 0 14 0ZM15.71 1.27C11.59 1.27 7.83 2.97 5.68 5.82C4.75 6.95 4.12 8.21 3.88 9.43C3.82 9.75 3.79 10.05 3.79 10.34C3.79 10.73 3.84 11.11 3.96 11.45C4.4 12.78 5.47 13.85 6.7 14.16C7.2 14.29 7.69 14.34 8.15 14.32L8.27 14.31C11.36 14.06 14.11 12.12 16.4 10.24C17.83 9.04 19.2 7.46 19.29 6.43C17.3 7.4 15.23 8.66 12.86 10.36C12.6 10.55 12.23 10.5 12.04 10.24C10.86 8.72 9.83 7.48 8.8 6.34C8.7 6.23 8.65 6.09 8.65 5.94C8.67 5.78 8.76 5.57 8.89 5.47C12.04 3.1 15.17 1.77 18.21 1.48C17.4 1.34 16.56 1.27 15.71 1.27ZM25.52 10.6C25.17 13.05 23.92 15.08 22.88 16.39C21.27 18.38 19.12 20.09 16.65 21.35C14.21 22.61 11.57 23.36 9.01 23.55C8.58 23.58 8.18 23.59 7.8 23.59C7.35 23.59 6.94 23.57 6.55 23.54C8.6 25.14 11.18 26.1 13.98 26.1C20.65 26.1 26.05 20.69 26.05 14.02C26.05 12.87 25.89 11.75 25.59 10.69C25.56 10.66 25.54 10.63 25.52 10.6Z"/></svg>';
-  const messages = history.map(message => {
+  const messages = history.map((message, index) => {
     if (!message.ai) return `<div class="bubble user">${esc(message.text)}</div>`;
     const answer = message.text.replace(/^Ответ\s*\n?/, '').replace(/^(?:GigaChat|По учебным условиям|Ответ по проверенным условиям):\s*/, '').replace(/\nОснование: «[^»]*»/g, '');
     const sources = (message.sources || []).map(source => `<a href="${esc(source.source_document)}" target="_blank" rel="noopener noreferrer">${esc(source.title || new URL(source.source_document).hostname)} · проверено ${esc(source.checked || '')}</a>`).join('<br>');
-    return `<div class="bubble ai"><b>Ответ</b><div>${esc(answer)}</div>${sources ? `<small class="chatSources">Источники:<br>${sources}</small>` : ''}</div>`;
+    return `<div class="bubble ai"><b>Ответ</b><div>${esc(answer)}</div>${sources ? `<small class="chatSources">Источники:<br>${sources}</small>` : ''}${message.failedQuestion ? `<button type="button" class="retryBtn" onclick="retryMvpAssistant(${index})">Отправить ещё раз</button>` : ''}</div>`;
   }).join('');
   const claimButton = paid && policy && (eventType === 'delay' || eventType === 'cancel' && plan === 'extended') ? btn('Рассчитать компенсацию', 'calc()') : '';
   const quickQuestions = history.length ? '' : `<div class="supportQuickQuestions"><button onclick="quick('Что покрывает полис?')">Что покрывает полис?</button><button onclick="quick('Как получить выплату?')">Как получить выплату?</button><button onclick="quick('Что делать при задержке рейса?')">Что делать при задержке рейса?</button></div>`;
@@ -602,4 +603,15 @@ askMvpAssistant = async function () {
     history = [...target.messages];
     render();
   }
+};
+
+window.retryMvpAssistant = async function (index) {
+  const failed = history[index];
+  const question = failed?.failedQuestion;
+  const field = document.getElementById('msg');
+  if (!question || !field || !failed.ai) return;
+  const start = history[index - 1] && !history[index - 1].ai ? index - 1 : index;
+  history.splice(start, index - start + 1);
+  field.value = question;
+  await askMvpAssistant();
 };

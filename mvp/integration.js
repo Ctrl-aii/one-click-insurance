@@ -557,7 +557,7 @@ widget = function () {
     if (!message.ai) return `<div class="bubble user">${esc(message.text)}</div>`;
     const answer = message.text.replace(/^Ответ\s*\n?/, '').replace(/^(?:GigaChat|По учебным условиям|Ответ по проверенным условиям):\s*/, '').replace(/\nОснование: «[^»]*»/g, '');
     const sources = (message.sources || []).map(source => `<a href="${esc(source.source_document)}" target="_blank" rel="noopener noreferrer">${esc(source.title || new URL(source.source_document).hostname)} · проверено ${esc(source.checked || '')}</a>`).join('<br>');
-    return `<div class="bubble ai"><b>Ответ</b><div>${esc(answer)}</div>${sources ? `<small class="chatSources">Источники:<br>${sources}</small>` : ''}${message.failedQuestion ? `<button type="button" class="retryBtn" onclick="retryMvpAssistant(${index})">Отправить ещё раз</button>` : ''}</div>`;
+    return `<div class="bubble ai"><b>Ответ</b><div>${esc(answer)}</div>${sources ? `<small class="chatSources">Источники:<br>${sources}</small>` : ''}${message.failedQuestion && index === history.length - 1 ? `<button type="button" class="retryBtn" onclick="retryMvpAssistant(${index})">Отправить ещё раз</button>` : ''}</div>`;
   }).join('');
   const claimButton = paid && policy && (eventType === 'delay' || eventType === 'cancel' && plan === 'extended') ? btn('Рассчитать компенсацию', 'calc()') : '';
   const quickQuestions = history.length ? '' : `<div class="supportQuickQuestions"><button onclick="quick('Что покрывает полис?')">Что покрывает полис?</button><button onclick="quick('Как получить выплату?')">Как получить выплату?</button><button onclick="quick('Что делать при задержке рейса?')">Что делать при задержке рейса?</button></div>`;
@@ -609,7 +609,7 @@ window.retryMvpAssistant = async function (index) {
   const failed = history[index];
   const question = failed?.failedQuestion;
   const field = document.getElementById('msg');
-  if (!question || !field || !failed.ai) return;
+  if (!question || !field || !failed.ai || index !== history.length - 1) return;
   const start = history[index - 1] && !history[index - 1].ai ? index - 1 : index;
   history.splice(start, index - start + 1);
   field.value = question;

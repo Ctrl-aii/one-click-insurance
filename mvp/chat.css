@@ -33,3 +33,6 @@
 .floatingChat .chatActions{display:flex;justify-content:center;flex:none;padding-top:8px}
 .floatingChat .chatActions button{width:auto;min-height:36px;padding:8px 18px;border-radius:20px;background:#e6f5e7;color:#137a39;font-size:13px;font-weight:600}
 @media(max-width:767px){.floatingChat{right:12px;bottom:74px;left:auto;top:auto;width:min(390px,calc(100vw - 24px));height:min(560px,calc(100dvh - 100px));padding:18px;border-radius:26px}.floatingChat #chatLog{flex:0 1 auto;min-height:0;max-height:min(240px,34vh)}}
+.floatingChat .retryBtn{display:block;margin-top:12px;padding:9px 16px;border:1px solid #c9d6cc;border-radius:12px;color:#1f3d2b;background:#fff;font:600 15px inherit;font-family:inherit;cursor:pointer}
+.floatingChat .retryBtn:hover{background:#f1f6f2}
+.floatingChat .retryBtn:focus-visible{outline:2px solid #159e49;outline-offset:2px}

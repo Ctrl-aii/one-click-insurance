@@ -258,7 +258,7 @@ render = function () {
     const ticketTotal = ticketPrice * passengerCount;
     const insuranceTotal = insured ? price() : 0;
     if (contact) {
-      contact.innerHTML = `<h2>Контактные данные</h2><p>Заполните почту и телефон. Данные нужны только для демонстрации: они не отправляются и не сохраняются.</p><label>Почта<input id="checkoutEmail" type="email" name="email" autocomplete="email" required value="${esc(checkoutDraft.email)}" oninput="checkoutDraft.email=this.value"></label><label>Телефон<input id="checkoutPhone" type="tel" name="tel" autocomplete="tel" pattern="[+]?[0-9 ()-]{10,20}" required value="${esc(checkoutDraft.phone)}" oninput="checkoutDraft.phone=this.value"></label>`;
+      contact.innerHTML = `<h2>Контактные данные</h2><p>Заполните почту и телефон. Данные нужны только для демонстрации: они не отправляются на сервер и не сохраняются в профиле.</p><label>Почта<input id="checkoutEmail" type="email" name="email" autocomplete="email" required value="${esc(checkoutDraft.email)}" oninput="checkoutDraft.email=this.value"></label><label>Телефон<input id="checkoutPhone" type="tel" name="tel" autocomplete="tel" pattern="[+]?[0-9 ()-]{10,20}" required value="${esc(checkoutDraft.phone)}" oninput="checkoutDraft.phone=this.value"></label>`;
       contact.classList.add('checkoutDemoNote');
     }
     if (summary) {

@@ -22,11 +22,6 @@ function saveCheckoutDraft() {
   if (phone) checkoutDraft.phone = phone.value;
 }
 
-function continueWithoutInsurance() {
-  insured = false;
-  go(3);
-}
-
 async function flightApi(path, options = {}) {
   const response = await fetch('/api/v2' + path, {
     credentials: 'same-origin',
@@ -82,8 +77,13 @@ suggest = function (input, kind) {
 
 const originalTripPolicyOptions = tripPolicyOptions;
 tripPolicyOptions = function () {
-  return originalTripPolicyOptions() + ([1, 3].includes(page) ? '<button class="insuranceSkip" type="button" onclick="continueWithoutInsurance()">Продолжить без страховки</button>' : '');
+  return originalTripPolicyOptions().replace('<span class="tripPolicySelected">✓ Выбрано</span>', '<button class="tripPolicySelected tripPolicyClear" type="button" onclick="clearInsurance()">✓ Выбрано · снять выбор</button>');
 };
+
+function clearInsurance() {
+  insured = false;
+  render();
+}
 
 search = async function () {
   if (cat !== 0) {
@@ -228,11 +228,7 @@ tripLayout = function (cart) {
 function arrangeTripGrid() {
   if (![1, 3].includes(page)) return;
   const grid = app.querySelector('.tripGrid');
-  const flight = grid?.querySelector('.tripLeft .flightCard');
-  const passenger = grid?.querySelector('.tripLeft .passengerCard');
-  const insurance = grid?.querySelector('.tripRight .compactInsurance');
-  if (!grid || !flight || !passenger || !insurance) return;
-  grid.replaceChildren(flight, passenger, insurance);
+  if (!grid?.querySelector('.tripLeft .flightCard') || !grid.querySelector('.tripRight .compactInsurance')) return;
   grid.classList.add('tripGridBalanced');
 }
 

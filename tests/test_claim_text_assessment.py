@@ -2,7 +2,10 @@ import json
 import unittest
 from unittest.mock import patch
 
-from fastapi.testclient import TestClient
+try:
+    from fastapi.testclient import TestClient
+except RuntimeError:
+    from tests.asgi_client import ASGITestClient as TestClient
 
 from backend import gigachat_client, server
 from backend.mvp_rules import (
@@ -148,6 +151,23 @@ class ClaimTextAssessmentTest(unittest.TestCase):
         retry_text = retry_payload["messages"][-1]["content"]
         self.assertIn("лимит при отмене — 15 000 ₽", retry_text)
         self.assertIn("Документы не проверены", retry_text)
+
+    def test_gigachat_adds_requested_weather_signal_to_calculation_explanation(self):
+        question = "Рейс задержали на 5 ч 59 мин, учти прогноз погоды. Сколько по расчёту?"
+        result = evaluate_claim("basic", "delay", 359 / 60, 0, True, False, delay_minutes=359)
+        weather = {
+            "rule_id": "WEATHER-STATUS",
+            "text": "Есть погодные факторы для проверки. Порывы ветра до 50 км/ч. Прогноз не подтверждает задержку конкретного рейса.",
+        }
+        calculation = "По расчёту программы случай соответствует учебным условиям: задержка составила 5 ч 59 мин, предварительная сумма — 5 000 ₽. Документы не проверены; решение о реальной выплате не принималось."
+        response = {"choices": [{"message": {"content": calculation + " Учебный сигнал: порывы ветра до 50 км/ч. Погодный сигнал не подтверждает задержку конкретного рейса."}}]}
+        with patch.object(gigachat_client, "access_token", return_value="test-token"), patch.object(gigachat_client, "request_json", return_value=response) as model:
+            answer = gigachat_client.explain(question, [*result["citations"], weather], result)
+        self.assertIn("порывы ветра до 50 км/ч", answer)
+        self.assertIn("не подтверждает задержку", answer)
+        self.assertEqual(model.call_count, 1)
+        first_payload = json.loads(model.call_args_list[0].args[1])
+        self.assertIn("третье короткое предложение", first_payload["messages"][-1]["content"])
 
     def test_assistant_endpoint_returns_computed_text_claim_without_policy_id(self):
         question = DELAY_CASES[2][1]

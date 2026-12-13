@@ -452,7 +452,7 @@ def answer_mvp_question(request: MvpAssistantRequest):
     if request.policy_id:
         with connect_database() as connection:
             policy = connection.execute(
-                "SELECT policy_id, plan_id, policy_version, departure_date FROM mvp_policies WHERE policy_id = ?",
+                "SELECT policy_id, plan_id, policy_version, flight_id, departure_date FROM mvp_policies WHERE policy_id = ?",
                 (request.policy_id,)
             ).fetchone()
         if not policy:
@@ -497,6 +497,13 @@ def answer_mvp_question(request: MvpAssistantRequest):
             "text": f"{forecast['signal']} {forecast['recommendation']}",
             "source_document": forecast["source_url"],
             "source_version": forecast["forecasted_at"],
+        })
+    if policy and any(word in normalized_question for word in ("рейс", "поездк", "вылет", "погод", "прогноз", "задерж", "отмен")):
+        clauses.insert(0, {
+            "rule_id": "TRIP-CONTEXT",
+            "text": f"Выбран учебный рейс {policy['flight_id']} на {policy['departure_date']}. Это демо-данные; фактический статус рейса не проверен.",
+            "source_document": "user_trip",
+            "source_version": policy["policy_version"],
         })
     asks_current_flight_event = bool(re.search(r"(?:сейчас|сегодня|в данный момент|на данный момент|по состоянию на сегодня).{0,90}(?:причин\w*.{0,30}(?:задерж|отмен)|(?:задерж|отмен)\w*.{0,30}причин|статус рейса)|(?:причин\w*.{0,30}(?:задерж|отмен)|(?:задерж|отмен)\w*.{0,30}причин).{0,90}(?:сейчас|сегодня|аэропорт)|(?:почему|из-за чего).{0,70}(?:отмен\w*|задерж\w*).{0,35}(?:сегодня|сейчас|прямо сейчас)", normalized_question))
     has_live_flight_data = any(item.get("rule_id") == "LIVE-FLIGHT-STATUS" for item in web_sources)
@@ -616,6 +623,20 @@ def answer_mvp_question(request: MvpAssistantRequest):
                 answer = error.fallback_answer
             mode = "FALLBACK"
 
+    if claim_result and forecast and any(word in normalized_question for word in ("погод", "прогноз", "мороз", "ветер", "туман", "снег", "видимост")):
+        normalized_answer = answer.lower().replace("ё", "е")
+        mentions_weather = bool(re.search(r"погод|прогноз|ветер|температур|видимост|снег", normalized_answer))
+        separates_forecast_from_status = bool(re.search(r"не\s+(?:подтверждает|доказывает|показывает).{0,45}задержк|статус рейса.{0,30}не проверен", normalized_answer))
+        note = forecast.get("signal", "Погодный прогноз сейчас недоступен.").rstrip(" .")
+        if forecast.get("source_status") == "LIVE":
+            if not mentions_weather:
+                note = f"{forecast.get('risk_label', 'Погодный сигнал')}: {note}"
+            if not separates_forecast_from_status:
+                note += ". Прогноз не подтверждает задержку конкретного рейса"
+        elif not separates_forecast_from_status:
+            note += ". Статус рейса этим прогнозом не проверен"
+        answer = f"{answer.rstrip()} {note}."
+
     return {
         "answer": answer,
         "mode": mode,
@@ -639,22 +660,15 @@ def find_knowledge(question: str, history: list[AssistantTurn]):
 
 
 @app.post("/api/assistant")
-def answer_insurance_question(request: AssistantRequest):
-    topic = find_knowledge(request.question.strip(), request.history)
-    with connect_database() as connection:
-        entry = connection.execute(
-            "SELECT question, answer, version FROM policy_knowledge WHERE topic = ?",
-            (topic,)
-        ).fetchone()
-
-    if not entry:
-        raise HTTPException(status_code=503, detail="Учебная база условий пока недоступна.")
-
-    return {
-        "answer": entry["answer"],
-        "source": f"Учебная база условий · {entry['version']}",
-        "topic": topic
-    }
+def answer_insurance_question(request: MvpAssistantRequest):
+    result = answer_mvp_question(request)
+    source_names = list(dict.fromkeys(
+        str(item.get("source_document", "")).strip()
+        for item in result.get("citations", [])
+        if item.get("source_document")
+    ))
+    result["source"] = " · ".join(source_names) or "Учебная база условий"
+    return result
 
 
 @app.post("/api/policies")

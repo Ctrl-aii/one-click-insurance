@@ -6,7 +6,10 @@ from datetime import date
 from pathlib import Path
 from unittest.mock import patch
 
-from fastapi.testclient import TestClient
+try:
+    from fastapi.testclient import TestClient
+except RuntimeError:
+    from tests.asgi_client import ASGITestClient as TestClient
 
 from backend import server
 from backend import gigachat_client
@@ -281,6 +284,66 @@ class MvpApiTest(unittest.TestCase):
         self.assertEqual(response.json()["flight_data_status"], "SIMULATED")
         self.assertEqual(future.status_code, 200)
         self.assertEqual(weather.call_args.args[0], date(2026, 12, 25))
+
+    def test_forecast_risk_scenarios_are_reproducible_and_explain_the_signal(self):
+        expected = {
+            "low": "Низкий риск задержки",
+            "medium": "Есть риск задержки",
+            "high": "Высокий риск задержки",
+        }
+        for scenario, label in expected.items():
+            with self.subTest(scenario=scenario):
+                response = self.client.get("/api/forecast", params={
+                    "flight_id": "S7-3007",
+                    "departure_date": "2026-12-25",
+                    "scenario": scenario,
+                })
+                self.assertEqual(response.status_code, 200)
+                result = response.json()
+                self.assertEqual(result["risk_label"], label)
+                self.assertTrue(result["signal"])
+                self.assertTrue(result["recommendation"])
+
+    def test_assistant_compatibility_route_uses_flight_weather_and_calculation_context(self):
+        policy = self.client.post("/api/mvp/policies", json={
+            "booking_id": f"assistant-context-{uuid.uuid4()}",
+            "flight_id": "S7-3007",
+            "departure_date": "2026-12-25",
+            "plan_id": "basic",
+            "consent": True,
+        }).json()
+        weather = {
+            "source_status": "LIVE",
+            "forecast_place": "Аэропорт Якутск (YKS)",
+            "forecast_valid_for": "2026-12-25",
+            "forecasted_at": "2026-12-13T10:00:00+09:00",
+            "risk_level": "MEDIUM",
+            "risk_label": "Есть погодные факторы для проверки",
+            "signal": "Порывы ветра до 50 км/ч.",
+            "recommendation": "Это ориентир, а не статус рейса.",
+            "source_url": "https://open-meteo.com/en/docs",
+        }
+        payload = {
+            "question": "Объясни расчёт задержки моего рейса и прогноз погоды",
+            "policy_id": policy["policy_id"],
+            "event_type": "delay",
+            "delay_minutes": 359,
+            "carrier_confirmed": True,
+            "external_ai_consent": True,
+        }
+        with patch.object(server, "airport_weather", return_value=weather), patch.object(server, "gigachat_configured", return_value=True), patch.object(server, "gigachat_explain", return_value="По учебным правилам задержка 5 ч 59 мин даёт 5 000 ₽ при лимите 10 000 ₽. Погодный прогноз не подтверждает задержку; это не решение страховщика.") as model:
+            response = self.client.post("/api/assistant", json=payload)
+        self.assertEqual(response.status_code, 200)
+        result = response.json()
+        self.assertEqual(result["mode"], "GIGACHAT")
+        self.assertIn("docs/mvp-terms.md", result["source"])
+        self.assertEqual(result["claim_result"]["amount_rub"], 5000)
+        self.assertIn("порывы ветра до 50 км/ч", result["answer"].lower())
+        self.assertIn("не подтверждает задержку", result["answer"].lower())
+        facts = model.call_args.args[1]
+        rule_ids = {item["rule_id"] for item in facts}
+        self.assertTrue({"TRIP-CONTEXT", "WEATHER-STATUS", "DELAY-4H"}.issubset(rule_ids))
+        self.assertIn("S7-3007", str(facts))
 
     def test_policy_requires_consent_and_is_idempotent_per_booking(self):
         payload = {

@@ -147,7 +147,7 @@ function showMvpClaimResult(amount, explanation, canContinue) {
   const formulaElement = document.getElementById('formula');
   const claimButton = document.getElementById('claimBtn');
   if (!amountElement || !formulaElement || !claimButton) return;
-  amountElement.textContent = amount === null ? '—' : `${amount.toLocaleString('ru-RU')} ₽`;
+  amountElement.textContent = amount === null ? '—' : typeof amount === 'string' ? amount : `${amount.toLocaleString('ru-RU')} ₽`;
   formulaElement.textContent = explanation;
   claimButton.disabled = !canContinue;
 }
@@ -333,10 +333,12 @@ async function askMvpAssistant() {
     const result = await response.json();
     if (!response.ok) throw new Error(result.detail || 'Не удалось получить ответ помощника.');
     placeholder.text = `Ответ\n${result.answer}`;
+    placeholder.mode = result.mode || 'LOCAL';
     placeholder.sources = result.citations.filter(item => item.rule_id === 'WEB-OFFICIAL').map(item => ({source_document: item.source_document, title: item.text.split(':').slice(1).join(':').split('. ')[0], checked: new Date().toISOString().slice(0, 10)}));
   } catch (error) {
     const message = error instanceof TypeError ? 'Сервер помощника недоступен.' : error.message;
     placeholder.text = `${message} Попробуйте позже.`;
+    placeholder.failedQuestion = question;
   }
   if (chat) render();
 }

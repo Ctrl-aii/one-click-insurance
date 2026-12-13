@@ -5,7 +5,10 @@ from pathlib import Path
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 
-from fastapi.testclient import TestClient
+try:
+    from fastapi.testclient import TestClient
+except RuntimeError:
+    from tests.asgi_client import ASGITestClient as TestClient
 
 from backend import product_api, server
 

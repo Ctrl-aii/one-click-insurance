@@ -75,7 +75,7 @@ body{min-width:0;background:#eef3f8;font-size:15px;background-attachment:scroll}
 @media(min-width:768px){html{zoom:.8}#app[data-page="5"]>.ticketsGrid{width:100%;max-width:1160px;justify-self:center;grid-template-columns:minmax(0,1.72fr) minmax(0,1fr);align-items:stretch;gap:18px}.ticketsGrid>.flightCard{min-height:0;display:flex;flex-direction:column;justify-content:flex-start;padding:24px}.ticketsGrid>.ticketInsurance{display:flex;flex-direction:column;gap:12px;padding:24px}.ticketBenefits{flex:none;display:block;padding:16px}.ticketBenefits>b{display:block;margin-bottom:12px}.ticketBenefits .productTerms{margin:0;gap:0}.ticketBenefits .productTermLine{padding:12px 0}.ticketBenefits .productTermNote{margin:12px 0}.ticketsGrid>.tripHelp,.ticketsGrid>.ticketCalculatorCard{display:flex;flex-direction:column;gap:10px}.ticketsGrid>.tripHelp h2,.ticketsGrid>.ticketCalculatorCard h2{font-size:21px;margin:0}.ticketsGrid>.tripHelp p,.ticketsGrid>.ticketCalculatorCard p{font-size:15px;line-height:1.45;margin:0}.ticketsGrid>.tripHelp button.alt,.ticketsGrid>.ticketCalculatorCard button{margin-top:auto;min-height:48px}.ticketsGrid>.ticketCalculatorCard button{margin-bottom:0}}
 
 .tripPolicyOptions{display:grid;gap:10px;margin:12px 0}
-.tripPolicyOption{display:grid;gap:6px;padding:12px;border:1px solid #d9e8df;border-radius:14px;background:#ffffffc9}
+.tripPolicyOption{display:grid;gap:6px;min-height:210px;padding:12px;border:1px solid #d9e8df;border-radius:14px;background:#ffffffc9}
 .tripPolicyOption.isSelected{border-color:#00a477;background:#f7fffa}
 .tripPolicyHead{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
 .tripPolicyHead strong{font-size:14px;line-height:1.35}
@@ -87,3 +87,4 @@ body{min-width:0;background:#eef3f8;font-size:15px;background-attachment:scroll}
 .tripPolicySelected{padding-top:4px;color:#008b60;font-size:13px;font-weight:700}
 .compactInsurance .insuranceLinks{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .compactInsurance .insuranceLinks .insuranceAction{min-height:40px;margin:0;padding:8px;font-size:12px;background:#fff;color:#008b60;border:1px solid #cfe5d8}
+.tripPolicyDescription{margin:2px 0;font-size:13px;line-height:1.4}.tripPolicyDescription b,.tripPolicyCaveat b{color:#384c49;font-size:12px}

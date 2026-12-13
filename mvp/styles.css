@@ -72,3 +72,4 @@ body{min-width:0;background:#eef3f8;font-size:15px;background-attachment:scroll}
 .productCompareOption button{margin-top:auto;min-height:46px}
 .compareDisclosure{margin:12px 0 0;font-size:13px}
 @media(max-width:700px){.productCompareGrid{grid-template-columns:1fr}.productCompareOption{padding:17px}.productCompareHead h2{font-size:18px}.productTermLine{grid-template-columns:1fr;gap:5px}.insuranceAction{font-size:12px;padding:8px 6px}}
+@media(min-width:701px){html{zoom:.8}}

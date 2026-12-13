@@ -11,8 +11,9 @@ const flightState = {
   weather: null
 };
 
-const checkoutDraft = {email: '', phone: '', personalConsent: false, termsConsent: false};
-let checkoutStartedWithInsurance = null;
+const checkoutDraft = {email: 'example@demo.ru', phone: '+7 900 000 00 00', personalConsent: false, termsConsent: false};
+const pageHistory = [];
+let searchOriginPage = 0;
 
 function saveCheckoutDraft() {
   const email = document.getElementById('checkoutEmail');
@@ -25,16 +26,9 @@ function saveCheckoutDraft() {
   if (termsConsent) checkoutDraft.termsConsent = termsConsent.checked;
 }
 
-function declineCheckoutInsurance() {
-  saveCheckoutDraft();
+function continueWithoutInsurance() {
   insured = false;
-  render();
-}
-
-function restoreCheckoutInsurance() {
-  saveCheckoutDraft();
-  insured = true;
-  render();
+  go(3);
 }
 
 async function flightApi(path, options = {}) {
@@ -88,6 +82,11 @@ suggest = function (input, kind) {
       box.textContent = error.message;
     }
   }, 240);
+};
+
+const originalTripPolicyOptions = tripPolicyOptions;
+tripPolicyOptions = function () {
+  return originalTripPolicyOptions() + ([1, 3].includes(page) ? '<button class="insuranceSkip" type="button" onclick="continueWithoutInsurance()">Продолжить без страховки</button>' : '');
 };
 
 search = async function () {
@@ -215,6 +214,7 @@ route = function () {
 const originalTripLayout = tripLayout;
 tripLayout = function (cart) {
   let html = originalTripLayout(cart).replace(btn('Сравнить варианты', 'go(15)', 'outlineInsurance'), '');
+  if (!cart && !insured) html = html.replace(btn('Продолжить без страховки', 'go(3)'), btn('Перейти к оформлению', 'go(3)'));
   if (!flightState.selected) return html;
   const passengerCount = Math.max(1, counts.reduce((sum, count) => sum + count, 0));
   const ticketPerPassenger = Number(flightState.selected.price_estimate_rub) || 0;
@@ -229,6 +229,17 @@ tripLayout = function (cart) {
     .replaceAll('${moneyPrice()}', moneyPrice());
 };
 
+function arrangeTripGrid() {
+  if (![1, 3].includes(page)) return;
+  const grid = app.querySelector('.tripGrid');
+  const flight = grid?.querySelector('.tripLeft .flightCard');
+  const passenger = grid?.querySelector('.tripLeft .passengerCard');
+  const insurance = grid?.querySelector('.tripRight .compactInsurance');
+  if (!grid || !flight || !passenger || !insurance) return;
+  grid.replaceChildren(flight, passenger, insurance);
+  grid.classList.add('tripGridBalanced');
+}
+
 function renderAuth() {
   app.insertAdjacentHTML('beforeend', `<div class="overlay"><div class="sheet travelSheet"><button class="close" type="button" onclick="closeFlightAuth()">×</button><h2>Вход в СпасибоТревел</h2>${flightState.user ? `<p>Вы вошли как ${esc(flightState.user.login)}.</p>${btn('Мои билеты', 'closeFlightAuth();go(5)', 'black')}${btn('Выйти', 'logoutFlight()', 'alt')}` : `<p>Войдите, чтобы продолжить оформление выбранного рейса.</p><form id="flight-auth-form"><label>Логин<input name="login" autocomplete="username" minlength="3" maxlength="30" required></label><label>Пароль<input name="password" type="password" autocomplete="current-password" minlength="12" required></label><button name="mode" value="login" type="submit" class="black">Войти</button><button name="mode" value="register" type="submit" class="alt">Зарегистрироваться</button></form>`}<p id="flight-auth-status" role="status"></p></div></div>`);
   document.getElementById('flight-auth-form')?.addEventListener('submit', submitFlightAuth);
@@ -237,6 +248,7 @@ function renderAuth() {
 const originalRender = render;
 render = function () {
   originalRender();
+  arrangeTripGrid();
   if (page === 0 || page === 9) {
     const swap = app.querySelector('.swap');
     if (swap) swap.onclick = () => {
@@ -248,7 +260,6 @@ render = function () {
   }
   if (page === 10) renderScheduleResults();
   if (page === 11 && flightState.selected) {
-    if (checkoutStartedWithInsurance === null) checkoutStartedWithInsurance = insured;
     const heading = app.querySelector('h1');
     if (heading) heading.textContent = 'Демо-оформление поездки';
     const contact = app.querySelector('.contact');
@@ -263,12 +274,7 @@ render = function () {
     }
     if (summary) {
       summary.classList.add('checkoutSummary');
-      const insuranceControl = insured
-        ? '<button class="checkoutInsuranceToggle" type="button" onclick="declineCheckoutInsurance()">Отказаться от страховки</button>'
-        : checkoutStartedWithInsurance
-          ? '<button class="checkoutInsuranceToggle" type="button" onclick="restoreCheckoutInsurance()">Добавить страховку обратно</button>'
-          : '';
-      summary.innerHTML = `<h2>Сумма поездки · ориентир</h2><div class="checkoutPriceLine"><span>Билет · ${passengerCount} пассажир(а)</span><strong>${ticketPrice ? ticketPriceText(ticketTotal) : 'Не рассчитано'}</strong></div><div class="checkoutPriceLine"><span>Учебная страховка</span><strong>${rubText(insuranceTotal)}</strong></div><div class="checkoutPriceLine checkoutTotal"><span>Итого для демо</span><strong>${ticketPrice ? rubText(ticketTotal + insuranceTotal) : 'Цена билета неизвестна'}</strong></div>${insuranceControl}<label class="consent"><input id="c1" type="checkbox" ${checkoutDraft.personalConsent ? 'checked' : ''} onchange="checkoutDraft.personalConsent=this.checked">Даю согласие на обработку персональных данных (демо)</label><label class="consent"><input id="c2" type="checkbox" ${checkoutDraft.termsConsent ? 'checked' : ''} onchange="checkoutDraft.termsConsent=this.checked">Принимаю условия пользовательского соглашения (демо)</label><button id="demoCheckoutSubmit" class="black" type="button" onclick="completeMvpPurchase()">Завершить демо-оформление</button><small>Цена билета рассчитана по расстоянию. Это ориентир, не тариф авиакомпании. Билет не бронируется и деньги не списываются.</small>`;
+      summary.innerHTML = `<h2>Сумма поездки · ориентир</h2><div class="checkoutPriceLine"><span>Билет · ${passengerCount} пассажир(а)</span><strong>${ticketPrice ? ticketPriceText(ticketTotal) : 'Не рассчитано'}</strong></div><div class="checkoutPriceLine"><span>Учебная страховка</span><strong>${rubText(insuranceTotal)}</strong></div><div class="checkoutPriceLine checkoutTotal"><span>Итого для демо</span><strong>${ticketPrice ? rubText(ticketTotal + insuranceTotal) : 'Цена билета неизвестна'}</strong></div><label class="consent"><input id="c1" type="checkbox" ${checkoutDraft.personalConsent ? 'checked' : ''} onchange="checkoutDraft.personalConsent=this.checked">Даю согласие на обработку персональных данных (демо)</label><label class="consent"><input id="c2" type="checkbox" ${checkoutDraft.termsConsent ? 'checked' : ''} onchange="checkoutDraft.termsConsent=this.checked">Принимаю условия пользовательского соглашения (демо)</label><button id="demoCheckoutSubmit" class="black" type="button" onclick="completeMvpPurchase()">Сохранить поездку и открыть билет</button><small>Цена билета рассчитана по расстоянию. Это ориентир, не тариф авиакомпании. Демо не бронирует и не оплачивает билет.</small>`;
     }
   }
   if (page === 5 && paid && policy) {
@@ -305,6 +311,17 @@ render = function () {
   if (page === 14) {
     const heading = app.querySelector('h1');
     if (heading) heading.textContent = 'Калькулятор учебной выплаты';
+  }
+  if (page === 5 && paid && flightState.selected) {
+    const tickets = app.querySelector('.ticketsGrid');
+    if (tickets && !app.querySelector('.ticketSavedNotice')) {
+      const heading = document.createElement('h1');
+      heading.textContent = 'Сохранённая поездка';
+      const notice = document.createElement('p');
+      notice.className = 'ticketSavedNotice';
+      notice.textContent = 'Это учебная запись: билет не оплачен и не является документом для посадки.';
+      tickets.before(heading, notice);
+    }
   }
   if (page === 7 && flightState.selected) {
     const claimRoute = [...app.querySelectorAll('p')].find(item => item.textContent.includes('S7 3007 · Полис №'));
@@ -361,7 +378,7 @@ async function logoutFlight() {
 }
 
 async function selectScheduleFlight(index) {
-  checkoutStartedWithInsurance = null;
+  pageHistory.length = 0;
   flightState.selected = flightState.flights[index];
   flightState.tripId = null;
   flightState.weather = null;
@@ -405,9 +422,29 @@ async function createSelectedTrip() {
 }
 
 const originalGo = go;
+function goBackOneStep() {
+  let previous;
+  while (pageHistory.length) {
+    previous = pageHistory.pop();
+    if (previous !== 12) break;
+  }
+  if (previous !== undefined) {
+    originalGo(previous);
+    return;
+  }
+  const fallback = {9: 0, 10: 9, 1: 10, 2: 1, 3: 1, 11: 3, 4: 3, 5: 0, 6: 5, 7: 6, 8: 5, 13: 5, 14: 5, 15: 1};
+  originalGo(fallback[page] || 0);
+}
+
 go = function (nextPage) {
-  if (nextPage !== 11) checkoutStartedWithInsurance = null;
-  else if (checkoutStartedWithInsurance === null) checkoutStartedWithInsurance = insured;
+  if (nextPage === 12) {
+    pageHistory.length = 0;
+    searchOriginPage = page;
+  } else if (page === 12 && nextPage === 10) {
+    pageHistory.push(searchOriginPage);
+  } else if (nextPage !== page && page !== 12) {
+    pageHistory.push(page);
+  }
   if (nextPage === 5 && !flightState.user) {
     openFlightAuth(() => originalGo(5));
     return;
@@ -455,7 +492,7 @@ completeMvpPurchase = async function () {
   }
   document.getElementById('mvp-purchase-error')?.remove();
   if (!flightState.user) {
-    openFlightAuth();
+    openFlightAuth(() => completeMvpPurchase());
     return;
   }
   if (!flightState.tripId) {
@@ -473,7 +510,9 @@ completeMvpPurchase = async function () {
     await flightApi('/trips/' + flightState.tripId + '/complete', {method: 'POST'});
     paid = true;
     policy = insured;
-    go(4);
+    pageHistory.length = 0;
+    go(5);
+    pageHistory.length = 0;
   } catch (error) {
     showMvpPurchaseError(error.message);
     if (button) button.disabled = false;

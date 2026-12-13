@@ -240,16 +240,22 @@ render = function () {
   }
   if (page === 5 && paid && policy) {
     const productCard = app.querySelector('.ticketInsurance');
-    if (productCard && !productCard.querySelector('.ticketCalculatorAction')) {
+    const ticketsGrid = productCard?.closest('.ticketsGrid');
+    if (productCard && ticketsGrid && !ticketsGrid.querySelector('.ticketCalculatorCard')) {
+      const calculatorCard = document.createElement('section');
+      calculatorCard.className = 'ticketCalculatorCard';
+      const title = document.createElement('h2');
+      title.textContent = 'Калькулятор выплаты';
       const note = document.createElement('p');
       note.className = 'calculatorNote';
-      note.textContent = 'Проверьте примерную выплату по условиям учебной карточки.';
+      note.textContent = 'Проверьте примерный результат учебной формулы для этой поездки.';
       const button = document.createElement('button');
       button.className = 'ticketCalculatorAction';
       button.type = 'button';
       button.textContent = 'Открыть калькулятор выплаты';
       button.onclick = () => { eventType = 'delay'; calc(); };
-      productCard.append(note, button);
+      calculatorCard.append(title, note, button);
+      ticketsGrid.append(calculatorCard);
     }
   }
   if (page === 4 && paid && policy) {

@@ -88,3 +88,7 @@ body{min-width:0;background:#eef3f8;font-size:15px;background-attachment:scroll}
 .compactInsurance .insuranceLinks{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .compactInsurance .insuranceLinks .insuranceAction{min-height:40px;margin:0;padding:8px;font-size:12px;background:#fff;color:#008b60;border:1px solid #cfe5d8}
 .tripPolicyDescription{margin:2px 0;font-size:13px;line-height:1.4}.tripPolicyDescription b,.tripPolicyCaveat b{color:#384c49;font-size:12px}
+
+.tripLeft .flightCard{flex:0 0 auto;justify-content:flex-start}
+.checkoutInsuranceToggle{display:block;width:100%;min-height:44px;margin-top:12px;padding:10px 14px;border:1px solid #c8dfd3;border-radius:12px;background:#fff;color:#087b52;font-weight:700;cursor:pointer}
+.checkoutInsuranceToggle:hover{background:#f1faf5}

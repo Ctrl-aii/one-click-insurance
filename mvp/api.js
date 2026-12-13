@@ -87,7 +87,7 @@ function showMvpPolicyNumber() {
 }
 
 function showMvpPurchaseError(message) {
-  const button = [...document.querySelectorAll('#app button')].find(item => item.textContent.trim() === 'Продолжить');
+  const button = document.getElementById('demoCheckoutSubmit') || [...document.querySelectorAll('#app button')].find(item => item.textContent.trim() === 'Продолжить');
   if (!button) return;
   let status = document.getElementById('mvp-purchase-error');
   if (!status) {

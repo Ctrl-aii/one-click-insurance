@@ -11,6 +11,32 @@ const flightState = {
   weather: null
 };
 
+const checkoutDraft = {email: '', phone: '', personalConsent: false, termsConsent: false};
+let checkoutStartedWithInsurance = null;
+
+function saveCheckoutDraft() {
+  const email = document.getElementById('checkoutEmail');
+  const phone = document.getElementById('checkoutPhone');
+  const personalConsent = document.getElementById('c1');
+  const termsConsent = document.getElementById('c2');
+  if (email) checkoutDraft.email = email.value;
+  if (phone) checkoutDraft.phone = phone.value;
+  if (personalConsent) checkoutDraft.personalConsent = personalConsent.checked;
+  if (termsConsent) checkoutDraft.termsConsent = termsConsent.checked;
+}
+
+function declineCheckoutInsurance() {
+  saveCheckoutDraft();
+  insured = false;
+  render();
+}
+
+function restoreCheckoutInsurance() {
+  saveCheckoutDraft();
+  insured = true;
+  render();
+}
+
 async function flightApi(path, options = {}) {
   const response = await fetch('/api/v2' + path, {
     credentials: 'same-origin',
@@ -222,6 +248,7 @@ render = function () {
   }
   if (page === 10) renderScheduleResults();
   if (page === 11 && flightState.selected) {
+    if (checkoutStartedWithInsurance === null) checkoutStartedWithInsurance = insured;
     const heading = app.querySelector('h1');
     if (heading) heading.textContent = 'Демо-оформление поездки';
     const contact = app.querySelector('.contact');
@@ -231,12 +258,17 @@ render = function () {
     const ticketTotal = ticketPrice * passengerCount;
     const insuranceTotal = insured ? price() : 0;
     if (contact) {
-      contact.innerHTML = '<h2>Демо-оформление</h2><p>Билет здесь не бронируется, деньги не списываются. Можно посмотреть итог по поездке и сохранить её в учебном профиле.</p>';
+      contact.innerHTML = `<h2>Контактные данные</h2><p>Заполните почту и телефон. Данные нужны только для демонстрации: они не отправляются и не сохраняются.</p><label>Почта<input id="checkoutEmail" type="email" name="email" autocomplete="email" required value="${esc(checkoutDraft.email)}" oninput="checkoutDraft.email=this.value"></label><label>Телефон<input id="checkoutPhone" type="tel" name="tel" autocomplete="tel" pattern="[+]?[0-9 ()-]{10,20}" required value="${esc(checkoutDraft.phone)}" oninput="checkoutDraft.phone=this.value"></label>`;
       contact.classList.add('checkoutDemoNote');
     }
     if (summary) {
       summary.classList.add('checkoutSummary');
-      summary.innerHTML = `<h2>Сумма поездки · ориентир</h2><div class="checkoutPriceLine"><span>Билет · ${passengerCount} пассажир(а)</span><strong>${ticketPrice ? ticketPriceText(ticketTotal) : 'Не рассчитано'}</strong></div><div class="checkoutPriceLine"><span>Учебная страховка</span><strong>${rubText(insuranceTotal)}</strong></div><div class="checkoutPriceLine checkoutTotal"><span>Итого для демо</span><strong>${ticketPrice ? rubText(ticketTotal + insuranceTotal) : 'Цена билета неизвестна'}</strong></div><button id="demoCheckoutSubmit" class="black" type="button" onclick="completeMvpPurchase()">Завершить учебное оформление</button><small>Цена билета рассчитана по расстоянию. Это ориентир, не тариф авиакомпании.</small>`;
+      const insuranceControl = insured
+        ? '<button class="checkoutInsuranceToggle" type="button" onclick="declineCheckoutInsurance()">Отказаться от страховки</button>'
+        : checkoutStartedWithInsurance
+          ? '<button class="checkoutInsuranceToggle" type="button" onclick="restoreCheckoutInsurance()">Добавить страховку обратно</button>'
+          : '';
+      summary.innerHTML = `<h2>Сумма поездки · ориентир</h2><div class="checkoutPriceLine"><span>Билет · ${passengerCount} пассажир(а)</span><strong>${ticketPrice ? ticketPriceText(ticketTotal) : 'Не рассчитано'}</strong></div><div class="checkoutPriceLine"><span>Учебная страховка</span><strong>${rubText(insuranceTotal)}</strong></div><div class="checkoutPriceLine checkoutTotal"><span>Итого для демо</span><strong>${ticketPrice ? rubText(ticketTotal + insuranceTotal) : 'Цена билета неизвестна'}</strong></div>${insuranceControl}<label class="consent"><input id="c1" type="checkbox" ${checkoutDraft.personalConsent ? 'checked' : ''} onchange="checkoutDraft.personalConsent=this.checked">Даю согласие на обработку персональных данных (демо)</label><label class="consent"><input id="c2" type="checkbox" ${checkoutDraft.termsConsent ? 'checked' : ''} onchange="checkoutDraft.termsConsent=this.checked">Принимаю условия пользовательского соглашения (демо)</label><button id="demoCheckoutSubmit" class="black" type="button" onclick="completeMvpPurchase()">Завершить демо-оформление</button><small>Цена билета рассчитана по расстоянию. Это ориентир, не тариф авиакомпании. Билет не бронируется и деньги не списываются.</small>`;
     }
   }
   if (page === 5 && paid && policy) {
@@ -329,6 +361,7 @@ async function logoutFlight() {
 }
 
 async function selectScheduleFlight(index) {
+  checkoutStartedWithInsurance = null;
   flightState.selected = flightState.flights[index];
   flightState.tripId = null;
   flightState.weather = null;
@@ -373,6 +406,8 @@ async function createSelectedTrip() {
 
 const originalGo = go;
 go = function (nextPage) {
+  if (nextPage !== 11) checkoutStartedWithInsurance = null;
+  else if (checkoutStartedWithInsurance === null) checkoutStartedWithInsurance = insured;
   if (nextPage === 5 && !flightState.user) {
     openFlightAuth(() => originalGo(5));
     return;
@@ -403,6 +438,22 @@ showMvpForecast = function () {
 };
 
 completeMvpPurchase = async function () {
+  saveCheckoutDraft();
+  const email = document.getElementById('checkoutEmail');
+  const phone = document.getElementById('checkoutPhone');
+  if (!email?.checkValidity()) {
+    email?.reportValidity();
+    return;
+  }
+  if (!phone?.checkValidity()) {
+    phone?.reportValidity();
+    return;
+  }
+  if (!document.getElementById('c1')?.checked || !document.getElementById('c2')?.checked) {
+    showMvpPurchaseError('Отметьте оба демо-согласия.');
+    return;
+  }
+  document.getElementById('mvp-purchase-error')?.remove();
   if (!flightState.user) {
     openFlightAuth();
     return;

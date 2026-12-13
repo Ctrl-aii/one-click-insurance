@@ -308,6 +308,19 @@ render = function () {
     const heading = app.querySelector('h1');
     if (heading) heading.textContent = 'Калькулятор учебной выплаты';
   }
+  if (page === 4 && paid) {
+    const heading = app.querySelector('.confirmHero h1');
+    const intro = app.querySelector('.confirmHero p');
+    const confirmation = app.querySelector('.confirmation');
+    if (heading) heading.textContent = 'Демо-оформление завершено';
+    if (intro) intro.textContent = 'Поездка сохранена. Откройте её в «Моих поездках» или распечатайте демо-билет.';
+    if (confirmation && !confirmation.querySelector('.confirmationNotice')) {
+      const notice = document.createElement('p');
+      notice.className = 'confirmationNotice';
+      notice.textContent = 'Билет не оплачен и не даёт права на посадку. Это учебная поездка.';
+      app.querySelector('.confirmHero')?.after(notice);
+    }
+  }
   if (page === 5 && paid && flightState.selected) {
     const tickets = app.querySelector('.ticketsGrid');
     if (tickets && !app.querySelector('.ticketSavedNotice')) {
@@ -506,7 +519,7 @@ completeMvpPurchase = async function () {
     paid = true;
     policy = insured;
     pageHistory.length = 0;
-    go(5);
+    go(4);
     pageHistory.length = 0;
   } catch (error) {
     showMvpPurchaseError(error.message);

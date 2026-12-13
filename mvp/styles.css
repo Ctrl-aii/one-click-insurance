@@ -89,7 +89,7 @@ body{min-width:0;background:#eef3f8;font-size:15px;background-attachment:scroll}
 .compactInsurance .insuranceLinks .insuranceAction{min-height:40px;margin:0;padding:8px;font-size:12px;background:#fff;color:#008b60;border:1px solid #cfe5d8}
 .tripPolicyDescription{margin:2px 0;font-size:13px;line-height:1.4}.tripPolicyDescription b,.tripPolicyCaveat b{color:#384c49;font-size:12px}
 
-.tripGridBalanced{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);grid-template-areas:"flight ." "passenger insurance";align-items:start}
+.tripGridBalanced{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);grid-template-areas:"flight insurance" "passenger .";align-items:start}
 .tripGridBalanced>.flightCard{grid-area:flight}
 .tripGridBalanced>.passengerCard{grid-area:passenger;align-self:start;min-height:145px}
 .tripGridBalanced>.compactInsurance{grid-area:insurance;align-self:start}
@@ -99,5 +99,6 @@ body{min-width:0;background:#eef3f8;font-size:15px;background-attachment:scroll}
 .compactInsurance .insuranceSkip{display:block;width:100%;min-height:42px;margin:12px 0 0;padding:10px 14px;border:1px solid #b9ddca;border-radius:12px;background:#fff;color:#087b52;font-weight:700;cursor:pointer}
 .compactInsurance .insuranceSkip:hover{background:#f2faf5}
 .ticketSavedNotice{margin:0 0 16px;padding:12px 16px;border-radius:12px;background:#fff3d8;color:#6b5422;line-height:1.45}
+.confirmationNotice{margin:0 0 20px;padding:12px 16px;border-radius:12px;background:#fff3d8;color:#6b5422;line-height:1.45}
 @media(max-width:780px){.tripGridBalanced{grid-template-columns:minmax(0,1fr);grid-template-areas:"flight" "passenger" "insurance"}.tripGridBalanced>.passengerCard{align-self:stretch}}
 @media(max-width:480px){.tripGridBalanced .tripPolicyOptions{grid-template-columns:minmax(0,1fr)}}

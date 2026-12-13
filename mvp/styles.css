@@ -103,4 +103,4 @@ body{min-width:0;background:#eef3f8;font-size:15px;background-attachment:scroll}
 .confirmationNotice{margin:0 0 20px;padding:12px 16px;border-radius:12px;background:#fff3d8;color:#6b5422;line-height:1.45}
 @media(max-width:780px){.tripGridBalanced{grid-template-columns:minmax(0,1fr);grid-template-areas:"left" "right"}.tripGridBalanced>.tripLeft{align-self:stretch}.tripGridBalanced>.tripRight{align-self:stretch}}
 @media(max-width:480px){.tripGridBalanced .tripPolicyOptions{grid-template-columns:minmax(0,1fr)}}
-@media(min-width:768px){main{max-width:2200px}}
+@media(min-width:768px){main{max-width:1240px}body:has(#app[data-page="1"]) main,body:has(#app[data-page="3"]) main{max-width:1550px}}

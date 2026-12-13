@@ -7,16 +7,20 @@ StaticFiles(directory=ROOT), который раздавал весь корен
 import unittest
 from pathlib import Path
 
-from backend import server
-
 try:
     from fastapi.testclient import TestClient
-except (ModuleNotFoundError, RuntimeError):
+    from backend import server
+except ModuleNotFoundError:
+    TestClient = None
+    server = None
+except RuntimeError:
     from tests.asgi_client import ASGITestClient as TestClient
+    from backend import server
 
 ROOT = Path(__file__).resolve().parent.parent
 
 
+@unittest.skipIf(TestClient is None, "нужен FastAPI")
 class StaticExposureTest(unittest.TestCase):
     def setUp(self):
         self.client = TestClient(server.app, follow_redirects=False)

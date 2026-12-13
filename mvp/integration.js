@@ -11,19 +11,15 @@ const flightState = {
   weather: null
 };
 
-const checkoutDraft = {email: 'example@demo.ru', phone: '+7 900 000 00 00', personalConsent: false, termsConsent: false};
+const checkoutDraft = {email: 'example@demo.ru', phone: '+7 900 000 00 00'};
 const pageHistory = [];
 let searchOriginPage = 0;
 
 function saveCheckoutDraft() {
   const email = document.getElementById('checkoutEmail');
   const phone = document.getElementById('checkoutPhone');
-  const personalConsent = document.getElementById('c1');
-  const termsConsent = document.getElementById('c2');
   if (email) checkoutDraft.email = email.value;
   if (phone) checkoutDraft.phone = phone.value;
-  if (personalConsent) checkoutDraft.personalConsent = personalConsent.checked;
-  if (termsConsent) checkoutDraft.termsConsent = termsConsent.checked;
 }
 
 function continueWithoutInsurance() {
@@ -274,7 +270,7 @@ render = function () {
     }
     if (summary) {
       summary.classList.add('checkoutSummary');
-      summary.innerHTML = `<h2>Сумма поездки · ориентир</h2><div class="checkoutPriceLine"><span>Билет · ${passengerCount} пассажир(а)</span><strong>${ticketPrice ? ticketPriceText(ticketTotal) : 'Не рассчитано'}</strong></div><div class="checkoutPriceLine"><span>Учебная страховка</span><strong>${rubText(insuranceTotal)}</strong></div><div class="checkoutPriceLine checkoutTotal"><span>Итого для демо</span><strong>${ticketPrice ? rubText(ticketTotal + insuranceTotal) : 'Цена билета неизвестна'}</strong></div><label class="consent"><input id="c1" type="checkbox" ${checkoutDraft.personalConsent ? 'checked' : ''} onchange="checkoutDraft.personalConsent=this.checked">Даю согласие на обработку персональных данных (демо)</label><label class="consent"><input id="c2" type="checkbox" ${checkoutDraft.termsConsent ? 'checked' : ''} onchange="checkoutDraft.termsConsent=this.checked">Принимаю условия пользовательского соглашения (демо)</label><button id="demoCheckoutSubmit" class="black" type="button" onclick="completeMvpPurchase()">Сохранить поездку и открыть билет</button><small>Цена билета рассчитана по расстоянию. Это ориентир, не тариф авиакомпании. Демо не бронирует и не оплачивает билет.</small>`;
+      summary.innerHTML = `<h2>Сумма поездки · ориентир</h2><div class="checkoutPriceLine"><span>Билет · ${passengerCount} пассажир(а)</span><strong>${ticketPrice ? ticketPriceText(ticketTotal) : 'Не рассчитано'}</strong></div><div class="checkoutPriceLine"><span>Учебная страховка</span><strong>${rubText(insuranceTotal)}</strong></div><div class="checkoutPriceLine checkoutTotal"><span>Итого для демо</span><strong>${ticketPrice ? rubText(ticketTotal + insuranceTotal) : 'Цена билета неизвестна'}</strong></div><button id="demoCheckoutSubmit" class="black" type="button" onclick="completeMvpPurchase()">Сохранить поездку и открыть билет</button><small>Контактные данные остаются в этой форме. Цена билета - ориентир; демо не бронирует и не оплачивает билет.</small>`;
     }
   }
   if (page === 5 && paid && policy) {
@@ -486,10 +482,6 @@ completeMvpPurchase = async function () {
     phone?.reportValidity();
     return;
   }
-  if (!document.getElementById('c1')?.checked || !document.getElementById('c2')?.checked) {
-    showMvpPurchaseError('Отметьте оба демо-согласия.');
-    return;
-  }
   document.getElementById('mvp-purchase-error')?.remove();
   if (!flightState.user) {
     openFlightAuth(() => completeMvpPurchase());
@@ -500,7 +492,10 @@ completeMvpPurchase = async function () {
     return;
   }
   const button = document.getElementById('demoCheckoutSubmit');
-  if (button) button.disabled = true;
+  if (button) {
+    button.disabled = true;
+    button.textContent = 'Сохраняем поездку…';
+  }
   try {
     if (insured) {
       const result = await flightApi('/trips/' + flightState.tripId + '/policy', {method: 'POST', body: JSON.stringify({product_id: plan})});
@@ -515,7 +510,10 @@ completeMvpPurchase = async function () {
     pageHistory.length = 0;
   } catch (error) {
     showMvpPurchaseError(error.message);
-    if (button) button.disabled = false;
+    if (button) {
+      button.disabled = false;
+      button.textContent = 'Сохранить поездку и открыть билет';
+    }
   }
 };
 

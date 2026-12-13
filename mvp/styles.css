@@ -12,7 +12,7 @@ body{min-width:1000px;background:radial-gradient(ellipse at 75% 0,#c6e9fa,transp
 
 /* Desktop v10 refinements */
 #app>.support{max-width:none;justify-self:stretch;width:100%;padding:24px 32px;min-height:100px}.support strong{font-size:21px}.support small{font-size:16px}.support .arrow{font-size:30px}.supportIcon{width:58px;height:58px}
-#app>.originalBanner{width:100%;height:auto;max-height:none;object-fit:contain;display:block;align-self:center;background:transparent;border-radius:26px}#app[data-page="0"]>.originalBanner,#app[data-page="9"]>.originalBanner{grid-column:2;align-self:center}
+#app>.originalBanner{width:100%;height:auto;max-height:none;object-fit:contain;display:block;align-self:start;background:transparent;border-radius:26px}#app[data-page="0"]>.originalBanner,#app[data-page="9"]>.originalBanner{grid-column:2;align-self:start}
 .benefits{gap:20px}.benefits .bonusBenefit{position:relative;overflow:hidden;min-height:190px;padding:30px;display:flex;align-items:center;background:linear-gradient(125deg,#fff 55%,#e0f6e5)}.bonusBenefit>div{max-width:76%;position:relative;z-index:1}.bonusBenefit h2{font-size:25px;line-height:1.25;margin:12px 0}.bonusBenefit p{font-size:18px;color:#59676a;margin:0}.benefitKicker{font-size:14px;font-weight:bold;color:#13833d}.benefitArt{position:absolute;right:24px;bottom:15px;font-size:94px;font-weight:bold;color:#18a94d;text-shadow:3px 5px 0 #087e35,0 8px 18px #13833d30;transform:rotate(-12deg)}.bonusBenefit.earn{background:linear-gradient(125deg,#fff 55%,#dceffc)}.earn .benefitArt{color:#149bd2;text-shadow:3px 5px 0 #087ca8}.earn .benefitKicker{color:#087ca8}
 #app>.sky{grid-column:1/-1;width:100%;min-height:150px;display:flex;flex-direction:column;justify-content:center;font-size:30px;font-weight:bold;background-position:center;border-radius:26px}#app>.sky small{font-size:17px;font-weight:normal;margin-top:8px}.loading{padding:65px 0}.loading h2{font-size:29px}.loading p{font-size:19px}
 #app[data-page="3"]>.pay{max-width:none;justify-self:stretch;padding:30px 34px;display:grid;grid-template-columns:1fr 1fr;gap:12px 32px;align-items:center}#app[data-page="3"]>.pay p{font-size:19px;margin:0;grid-column:1}#app[data-page="3"]>.pay h2{font-size:29px;margin:0;grid-column:1}#app[data-page="3"]>.pay button{grid-column:2;grid-row:1 / span 3;min-height:60px;font-size:19px}
@@ -73,3 +73,17 @@ body{min-width:0;background:#eef3f8;font-size:15px;background-attachment:scroll}
 .compareDisclosure{margin:12px 0 0;font-size:13px}
 @media(max-width:700px){.productCompareGrid{grid-template-columns:1fr}.productCompareOption{padding:17px}.productCompareHead h2{font-size:18px}.productTermLine{grid-template-columns:1fr;gap:5px}.insuranceAction{font-size:12px;padding:8px 6px}}
 @media(min-width:768px){html{zoom:.8}#app[data-page="5"]>.ticketsGrid{width:100%;max-width:1160px;justify-self:center;grid-template-columns:minmax(0,1.72fr) minmax(0,1fr);align-items:stretch;gap:18px}.ticketsGrid>.flightCard{min-height:0;display:flex;flex-direction:column;justify-content:flex-start;padding:24px}.ticketsGrid>.ticketInsurance{display:flex;flex-direction:column;gap:12px;padding:24px}.ticketBenefits{flex:none;display:block;padding:16px}.ticketBenefits>b{display:block;margin-bottom:12px}.ticketBenefits .productTerms{margin:0;gap:0}.ticketBenefits .productTermLine{padding:12px 0}.ticketBenefits .productTermNote{margin:12px 0}.ticketsGrid>.tripHelp,.ticketsGrid>.ticketCalculatorCard{display:flex;flex-direction:column;gap:10px}.ticketsGrid>.tripHelp h2,.ticketsGrid>.ticketCalculatorCard h2{font-size:21px;margin:0}.ticketsGrid>.tripHelp p,.ticketsGrid>.ticketCalculatorCard p{font-size:15px;line-height:1.45;margin:0}.ticketsGrid>.tripHelp button.alt,.ticketsGrid>.ticketCalculatorCard button{margin-top:auto;min-height:48px}.ticketsGrid>.ticketCalculatorCard button{margin-bottom:0}}
+
+.tripPolicyOptions{display:grid;gap:10px;margin:12px 0}
+.tripPolicyOption{display:grid;gap:6px;padding:12px;border:1px solid #d9e8df;border-radius:14px;background:#ffffffc9}
+.tripPolicyOption.isSelected{border-color:#00a477;background:#f7fffa}
+.tripPolicyHead{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.tripPolicyHead strong{font-size:14px;line-height:1.35}
+.tripPolicyHead b{color:#008b60;font-size:15px;white-space:nowrap}
+.tripPolicyOption>small{color:#657579;font-size:12px;line-height:1.4}
+.tripPolicyOption p{margin:2px 0;font-size:13px;font-weight:600;line-height:1.4}
+.tripPolicyOption .tripPolicyCaveat{padding-top:2px}
+.compactInsurance .tripPolicyOption button{min-height:38px;margin:4px 0 0;padding:8px 10px;font-size:13px}
+.tripPolicySelected{padding-top:4px;color:#008b60;font-size:13px;font-weight:700}
+.compactInsurance .insuranceLinks{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.compactInsurance .insuranceLinks .insuranceAction{min-height:40px;margin:0;padding:8px;font-size:12px;background:#fff;color:#008b60;border:1px solid #cfe5d8}

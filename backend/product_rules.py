@@ -16,20 +16,23 @@ PRODUCTS = {
         "threshold_inclusive": False,
         "rate": Decimal("1250"),
         "limit": Decimal("15000"),
-        "source_document": "Карточка_полиса_АльфаСтрахование.xlsx",
+        "source_document": "Карточка_полиса_АльфаСтрахование_MVP.xlsx",
         "source_status": "DEMO_ONLY",
     },
     "EVRO-SR": {
         "product_id": "EVRO-SR",
-        "model_id": "demo-evro-v1",
-        "rules_version": "2025-08-25",
+        "model_id": "demo-evro-v2",
+        "rules_version": "2026-12-13",
         "name": "Евроинс Туристическое Страхование",
         "insurer": "Евроинс",
         "price_rub": Decimal("428.66"),
-        "available_for_demo": False,
+        "currency": "EUR",
+        "fixed_amount": Decimal("50"),
+        "limit": Decimal("50"),
+        "available_for_demo": True,
         "threshold_minutes": 240,
         "threshold_inclusive": True,
-        "source_document": "Карточка_полиса_Евроинс.xlsx",
+        "source_document": "Карточка_полиса_Евроинс_MVP.xlsx",
         "source_status": "DEMO_ONLY",
     },
 }
@@ -44,10 +47,11 @@ FIELD_LABELS = {
     "registration": "подтверждение регистрации на рейс",
     "risk_included": "включение риска задержки в продукт",
     "period_ok": "соответствие периоду действия",
-    "territory_ok": "соответствие территории страхования",
     "purchase_location_ok": "соответствие месту оформления",
     "exclusion_present": "проверка исключений",
     "cause": "причина события",
+    "territory_ok": "соответствие территории полиса",
+    "previous_payout_paid": "информация о предыдущей выплате по общему лимиту",
 }
 
 
@@ -62,46 +66,50 @@ def public_product(product_id: str) -> dict:
         for key, value in product.items()
         if key not in {"rate", "fixed_amount", "limit", "price_rub"}
     } | {
-        "price_rub": int(product["price_rub"].quantize(Decimal("1"), rounding=ROUND_HALF_UP)),
+        "price_rub": float(product["price_rub"]),
+        "price_currency": "RUB",
+        "price_label": "Цена в демо",
         "demo_only": True,
     }
     if product_id == "ALFA-SR":
-        result.update({"limit": float(product["limit"]), "limit_currency": "RUB"})
+        result.update({"fixed_amount": None, "currency": "RUB", "limit": float(product["limit"]), "limit_currency": "RUB", "automatic_calculation": True})
     else:
-        result.update({"price_rub": None, "limit": None, "limit_currency": None, "automatic_calculation": False})
+        result.update({"currency": "EUR", "fixed_amount": float(product["fixed_amount"]), "limit": float(product["limit"]), "limit_currency": "EUR", "automatic_calculation": True, "territory_note": "Применимость зависит от территории, указанной в полисе."})
     return result
 
 
 def product_facts(product_id: str) -> list[dict[str, str]]:
     product = PRODUCTS[product_id]
-    display_price = _money(product["price_rub"].quantize(Decimal("1"), rounding=ROUND_HALF_UP), "RUB") if product_id == "ALFA-SR" else None
+    display_price = _money_text(product["price_rub"], "RUB")
     if product_id == "ALFA-SR":
         terms = (
             "Демо-модель ALFA-SR: для задержки порог строго больше 240 минут. "
-            "Формула карточки: 1 250 ₽ × min(12, floor(общая длительность в минутах / 60) − 3), "
-            "максимум 15 000 ₽ до спорных налоговых коэффициентов. "
-            "В 4 ч 01 мин демо-формула даёт 1 250 ₽, в 5 ч 59 мин — 2 500 ₽, в 15 ч — 15 000 ₽. "
+            "Демо-трактовка: 1 250 ₽ за каждый полный час начиная с четвёртого, максимум 12 оплачиваемых часов и 15 000 ₽. "
+            "На 4 ч 00 мин — 0 ₽, на 4 ч 01 мин — 1 250 ₽, на 6 ч 00 мин — 3 750 ₽. "
+            "Отсчёт с четвёртого полного часа — трактовка для демо, не подтверждённое решение страховщика. "
             "Расчёт зависит от подтверждающих данных и применимости условий. "
-            "Реальные условия, отдельные трактовки и налоги требуют подтверждения страховщика."
+            "Эти данные не являются действующими условиями договора."
         )
     else:
         terms = (
-            "Карточка EVRO-SR не предлагается в текущем выборе. "
-            "Материалы не подтверждают размер выплаты и лимит в рублях, поэтому программа не рассчитывает сумму. "
-            "Карточку можно вернуть в список только после проверки официальных условий страховщика в рублях."
+            "Демо-модель EVRO-SR: порог задержки от 240 минут включительно. "
+            "Если подтверждены остальные условия, включая территорию полиса, разовая выплата составляет 50 €. "
+            "Общий лимит демо-модели — 50 €; если по нему уже была выплата, доступная сумма равна 0 €. "
+            "Это сумма и лимит демо, не цена покупки. Валюта договора и применимость к конкретному рейсу не подтверждены; перевод в рубли не выполняется."
         )
-    price_fact = (
-        f"Цена предложения в таблице: {display_price} ₽. Это справочная цена из сравнения, округлённая до рубля; она не подтверждает покупку или действующую стоимость."
+    recommendation = (
+        "Выбранная карточка Альфа задаёт правила расчёта этой поездки: сумма определяется учебной формулой в рублях. Погода не доказывает задержку конкретного рейса."
         if product_id == "ALFA-SR"
-        else "Эта карточка не включена в список доступных вариантов. Её цену и условия не показывают как предложение для оформления."
+        else "Выбранная карточка Евроинс задаёт правила расчёта этой поездки: фиксированные 50 € при выполнении условий и с учётом территории полиса. Цена покупки указана отдельно в рублях как цена в демо. Погода не доказывает задержку конкретного рейса."
     )
+    price_fact = f"Цена в демо: {display_price} ₽. Это пример для поездки 13–14 января, не актуальный тариф и не цена действующего предложения."
     return [
         {"rule_id": f"{product_id}-PRODUCT", "text": f"{product['insurer']}, продукт «{product['name']}». Источник: {product['source_document']}; редакция карточки {product['rules_version']}. Это учебные данные, не действующий договор.", "source_document": product["source_document"], "source_version": product["rules_version"]},
         {"rule_id": f"{product_id}-PRICE", "text": price_fact, "source_document": "Сравнение_полисов_и_API.xlsx", "source_version": product["rules_version"]},
         {"rule_id": f"{product_id}-DELAY", "text": terms, "source_document": product["source_document"], "source_version": product["rules_version"]},
-        *([{"rule_id": f"{product_id}-LIMIT", "text": f"Учебный предел: {_money(product['limit'], 'RUB')} ₽. Он не подтверждён как реальный лимит договора.", "source_document": product["source_document"], "source_version": product["rules_version"]}] if product_id == "ALFA-SR" else [{"rule_id": f"{product_id}-LIMIT", "text": "Размер выплаты и лимит в рублях по этой карточке не подтверждены. Автоматический расчёт суммы отключён.", "source_document": product["source_document"], "source_version": product["rules_version"]}]),
+        {"rule_id": f"{product_id}-LIMIT", "text": f"Общий предел учебной модели: {_money_text(product['limit'], product['currency'])} {'₽' if product['currency'] == 'RUB' else '€'}. Это не подтверждённый лимит действующего договора.", "source_document": product["source_document"], "source_version": product["rules_version"]},
         {"rule_id": f"{product_id}-DOCUMENTS", "text": "В карточке для расчёта указаны регистрация, подтверждение перевозчика, исходный билет и посадочный талон. Отдельно проверяются включение риска, период, территория и исключения. Карточка не заменяет полный текст договора.", "source_document": product["source_document"], "source_version": product["rules_version"]},
-        {"rule_id": f"{product_id}-RECOMMENDATION", "text": "В текущем выборе доступна только карточка АльфаТревел с учебной формулой в рублях. Карточка Евроинс исключена: её размер выплаты в рублях не подтверждён. Погода не доказывает задержку конкретного рейса и не является основанием для автоматического выбора продукта.", "source_document": "Сравнение_полисов_и_API.xlsx", "source_version": product["rules_version"]},
+        {"rule_id": f"{product_id}-RECOMMENDATION", "text": recommendation, "source_document": "Сравнение_полисов_и_API_MVP.xlsx", "source_version": product["rules_version"]},
         {"rule_id": f"{product_id}-CLAIMS", "text": "Калькулятор выдаёт только предварительный результат по учебным данным. Он не подтверждает событие, не проверяет документы и не принимает решение о реальной выплате.", "source_document": product["source_document"], "source_version": product["rules_version"]},
     ]
 
@@ -109,24 +117,21 @@ def product_facts(product_id: str) -> list[dict[str, str]]:
 def local_product_answer(product_ids: list[str], question: str) -> str:
     normalized = question.lower().replace("ё", "е")
     if len(product_ids) > 1:
-        return "Сейчас доступна одна карточка: АльфаТревел. В учебной модели порог строго больше 4 часов, формула в рублях, предел 15 000 ₽ до спорных налоговых коэффициентов. Вторая карточка исключена, пока её рублёвые условия не подтверждены."
+        return "В демо доступны две карточки. Альфа: строго больше 240 минут, 1 250 ₽ за полный час начиная с четвёртого, максимум 15 000 ₽. Евроинс: от 240 минут включительно, фиксированные 50 €, общий лимит 50 €; применимость зависит от территории полиса. Цены в демо: 133,30 ₽ и 428,66 ₽ соответственно."
     product = PRODUCTS[product_ids[0]]
     if any(term in normalized for term in ("лимит", "максимум", "предел")):
-        if product["product_id"] != "ALFA-SR":
-            return "По этой карточке размер выплаты и предел в рублях не подтверждены. Калькулятор не рассчитывает сумму; нужно свериться с официальными условиями страховщика."
-        limit = f"{_money(product['limit'], 'RUB')} ₽"
-        note = "до спорных налоговых коэффициентов"
-        return f"В учебной модели предел — {limit} ({note}). Действующий лимит страховщика по этой карточке не подтверждён."
+        limit = _money_text(product["limit"], product["currency"])
+        symbol = "₽" if product["currency"] == "RUB" else "€"
+        return f"Общий предел учебной модели — {limit} {symbol}. Это не подтверждённый лимит действующего договора."
     if any(term in normalized for term in ("цен", "стоим", "сколько стоит")):
-        price = _money(product["price_rub"].quantize(Decimal("1"), rounding=ROUND_HALF_UP), "RUB")
-        return f"В таблице сравнения указана справочная цена {price} ₽. Это учебное значение, его актуальность и оформление не подтверждены."
+        return f"Цена в демо — {_money_text(product['price_rub'], 'RUB')} ₽. Это пример для поездки 13–14 января, не актуальный тариф."
     if any(term in normalized for term in ("документ", "билет", "подтвержден", "регистрац", "посадочн")):
         return "Карточка перечисляет регистрацию, подтверждение перевозчика, исходный билет и посадочный талон. Это список для учебного расчёта, а не полный перечень условий договора."
     if any(term in normalized for term in ("отмен", "багаж", "потер")):
         return "Эта учебная карточка автоматически рассчитывает только задержку. Условия по отмене и багажу в ней не подтверждены."
     if product["product_id"] == "ALFA-SR":
-        return "В учебной модели Альфа задержка должна быть строго больше 240 минут. Формула считает сумму в рублях, но реальные условия требуют подтверждения страховщика."
-    return "Карточка Евроинс пока не предлагается: материалы не подтверждают сумму выплаты и лимит в рублях. В текущем выборе доступна только карточка с учебным расчётом в рублях."
+        return "По выбранной карточке Альфа порог строго больше 240 минут. Затем демо начисляет 1 250 ₽ за каждый полный час начиная с четвёртого, максимум 15 000 ₽."
+    return "По выбранной карточке Евроинс порог — от 240 минут включительно. При выполнении остальных условий демо показывает фиксированные 50 €, общий лимит — 50 €. Применимость зависит от территории в полисе."
 
 
 def _duration(minutes: int) -> str:
@@ -142,8 +147,9 @@ def _money(amount: Decimal, currency: str) -> int | float:
 
 
 def _money_text(amount: Decimal, currency: str) -> str:
-    value = _money(amount, currency)
-    return f"{value:,}".replace(",", " ") if currency == "RUB" else str(value)
+    normalized = amount.quantize(Decimal("0.01"))
+    value = f"{normalized:,.2f}".replace(",", " ").replace(".", ",")
+    return value[:-3] if value.endswith(",00") else value
 
 
 def _result(product: dict, status: str, explanation: str, **values) -> dict:
@@ -154,7 +160,7 @@ def _result(product: dict, status: str, explanation: str, **values) -> dict:
     product_currency = product.get("currency", "RUB" if product["product_id"] == "ALFA-SR" else None)
     currency = values.get("currency", product_currency if amount is not None else None)
     limit_currency = product_currency if limit is not None else None
-    limit_text = f"{_money(limit, limit_currency)} ₽" if limit is not None and limit_currency == "RUB" else None
+    limit_text = f"{_money_text(limit, limit_currency)} {'₽' if limit_currency == 'RUB' else '€'}" if limit is not None and limit_currency else None
     if limit_text and limit_text not in explanation:
         explanation = f"{explanation} Демо-предел модели — {limit_text}; он не подтверждён как реальный лимит договора."
     return {
@@ -228,10 +234,7 @@ def evaluate_product_claim(product_id: str, data: dict) -> dict:
     duration = _duration(minutes)
     if below_threshold:
         operator = "от 4 часов включительно" if product["threshold_inclusive"] else "строго больше 4 часов"
-        return _result(product, "DENY", f"Длительность {duration} не достигает порога демо-модели: {operator}.", delay_minutes=minutes, event_type="delay", steps=[f"Задержка: {duration} ({minutes} минут).", f"Порог модели: {operator}.", "По этой учебной формуле сумма не рассчитывается."])
-
-    if product_id == "EVRO-SR":
-        return _result(product, "MANUAL_REVIEW", f"Учебный порог достигнут: задержка {duration}. Размер выплаты и предел в рублях по карточке не подтверждены, поэтому калькулятор не рассчитывает сумму. Для реального случая нужны официальные условия страховщика.", delay_minutes=minutes, event_type="delay")
+        return _result(product, "DENY", f"Длительность {duration} не достигает порога демо-модели: {operator}.", delay_minutes=minutes, event_type="delay", threshold_not_met=True, steps=[f"Задержка: {duration} ({minutes} минут).", f"Порог модели: {operator}.", "По этой учебной формуле сумма не рассчитывается."])
 
     flight_type = str(data.get("flight_type") or "").strip().lower()
     if flight_type and flight_type not in {"regular", "регулярный"}:
@@ -241,24 +244,35 @@ def evaluate_product_claim(product_id: str, data: dict) -> dict:
         value = data.get(field)
         if value is False:
             return _result(product, "DENY", f"По данным формы условие «{FIELD_LABELS[field]}» не выполнено.", delay_minutes=minutes, event_type="delay", failed_condition=field)
+
+    if product_id == "EVRO-SR" and data.get("previous_payout_paid") is True:
+        return _result(product, "DENY", "Общий учебный лимит 50 € уже использован; повторная выплата по нему не рассчитывается.", delay_minutes=minutes, event_type="delay", previous_payout_paid=True, limit_exhausted=True, amount=Decimal("0"), currency="EUR")
     if data.get("exclusion_present") is True:
         return _result(product, "DENY", "По данным формы применимо исключение из учебных условий.", delay_minutes=minutes, event_type="delay")
     if data.get("cause") not in (None, "", "weather", "weather_event", "погода") and product_id == "ALFA-SR":
         return _result(product, "MANUAL_REVIEW", "Карточка не подтверждает автоматический расчёт для указанной причины.", delay_minutes=minutes, event_type="delay", cause=data.get("cause"))
 
-    required = ["carrier_proof"]
-    missing = [field for field in required if data.get(field) is not True]
+    required = {"carrier_proof": True}
+    if product_id == "EVRO-SR":
+        required.update({"territory_ok": True, "previous_payout_paid": False})
+    missing = [field for field, expected in required.items() if data.get(field) is None]
+    missing.extend(field for field, expected in required.items() if data.get(field) is not None and data.get(field) is not expected)
     missing = list(dict.fromkeys(missing))
     if missing:
         labels = ", ".join(FIELD_LABELS.get(field, field) for field in missing)
         return _result(product, "NEED_INFO", f"Для учебного расчёта не хватает данных: {labels}.", delay_minutes=minutes, event_type="delay", missing_fields=missing, steps=[f"Учтённая задержка: {duration}.", "До суммы не хватает подтверждения задержки от перевозчика."])
+
+    if product_id == "EVRO-SR":
+        amount = min(product["fixed_amount"], product["limit"])
+        explanation = f"По демо-правилам при задержке {duration} и выполнении условий карточки сумма составляет {_money_text(amount, 'EUR')} €. Общий лимит — {_money_text(product['limit'], 'EUR')} €. Валюта договора и территория покрытия конкретного рейса не подтверждены; это не решение страховщика."
+        return _result(product, "APPROVE_CONDITIONAL", explanation, amount=amount, currency="EUR", delay_minutes=minutes, event_type="delay", previous_payout_paid=False, steps=[f"Задержка: {duration} ({minutes} минут).", "Порог модели: от 240 минут включительно.", f"Фиксированная сумма: {_money_text(amount, 'EUR')} €.", f"Общий лимит модели: {_money_text(product['limit'], 'EUR')} €."])
 
     if product_id == "ALFA-SR":
         hours_after_rule_start = minutes // 60 - 3
         paid_hours = min(12, max(0, hours_after_rule_start))
         raw_amount = product["rate"] * paid_hours
         amount = min(raw_amount, product["limit"])
-        explanation = f"По демо-формуле задержка {duration} даёт предварительно {_money_text(amount, 'RUB')} ₽. Максимум модели — 15 000 ₽ до спорных налоговых коэффициентов. Это не решение страховщика."
+        explanation = f"По демо-формуле задержка {duration} даёт предварительно {_money_text(amount, 'RUB')} ₽. Максимум модели — 15 000 ₽. Отсчёт с четвёртого полного часа — трактовка для демо, не подтверждённое решение страховщика."
         full_hours = minutes // 60
         steps = [
             f"Задержка: {duration} ({minutes} минут), полных часов: {full_hours}.",

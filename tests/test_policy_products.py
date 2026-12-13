@@ -29,6 +29,7 @@ def claim(product_id, minutes, **overrides):
         "risk_included": True,
         "period_ok": True,
         "territory_ok": True,
+        "previous_payout_paid": False,
         "purchase_location_ok": True,
         "exclusion_present": False,
     }
@@ -38,7 +39,8 @@ def claim(product_id, minutes, **overrides):
 
 class ProductRulesTest(unittest.TestCase):
     def test_alfa_threshold_is_strict_and_keeps_minutes(self):
-        self.assertEqual(claim("ALFA-SR", 240)["status"], "DENY")
+        threshold = claim("ALFA-SR", 240)
+        self.assertEqual((threshold["status"], threshold["amount_rub"], threshold["currency"], threshold["assessment"]["threshold_not_met"]), ("DENY", 0, "RUB", True))
         result = claim("ALFA-SR", 241)
         self.assertEqual((result["status"], result["amount_rub"], result["duration"]), ("APPROVE_CONDITIONAL", 1250, "4 ч 1 мин"))
 
@@ -48,11 +50,15 @@ class ProductRulesTest(unittest.TestCase):
         capped = claim("ALFA-SR", 900)
         self.assertEqual((capped["amount_rub"], capped["limit"], capped["currency"]), (15000, 15000, "RUB"))
 
-    def test_evroins_does_not_invent_an_unconfirmed_ruble_payout(self):
+    def test_evroins_threshold_fixed_euro_amount_and_single_total_limit(self):
         self.assertEqual(claim("EVRO-SR", 239)["status"], "DENY")
         result = claim("EVRO-SR", 240)
-        self.assertEqual((result["status"], result["amount"], result["currency"], result["amount_rub"], result["limit"]), ("MANUAL_REVIEW", None, None, None, None))
-        self.assertIsNone(claim("EVRO-SR", 360)["amount_rub"])
+        self.assertEqual((result["status"], result["amount"], result["currency"], result["amount_rub"], result["limit"], result["limit_currency"]), ("APPROVE_CONDITIONAL", 50, "EUR", None, 50, "EUR"))
+        exhausted = claim("EVRO-SR", 240, previous_payout_paid=True)
+        self.assertEqual((exhausted["status"], exhausted["amount"], exhausted["currency"], exhausted["assessment"]["limit_exhausted"]), ("DENY", 0, "EUR", True))
+        missing = claim("EVRO-SR", 240, territory_ok=None, previous_payout_paid=None)
+        self.assertEqual(missing["status"], "NEED_INFO")
+        self.assertCountEqual(missing["missing_fields"], ["territory_ok", "previous_payout_paid"])
 
     def test_missing_evidence_needs_information_instead_of_denial(self):
         result = claim("ALFA-SR", 360, carrier_proof=None)
@@ -106,10 +112,14 @@ class ProductRulesTest(unittest.TestCase):
     def test_product_facts_mark_unconfirmed_terms(self):
         alfa = " ".join(item["text"] for item in product_facts("ALFA-SR"))
         euro = " ".join(item["text"] for item in product_facts("EVRO-SR"))
-        self.assertIn("не подтверждён как реальный", alfa)
-        self.assertIn("не подтверждают размер выплаты", euro.lower())
+        self.assertIn("не являются действующими условиями договора", alfa)
+        self.assertNotIn("50 €", alfa)
+        self.assertIn("50 €", euro)
+        self.assertIn("428,66 ₽", euro)
+        self.assertIn("территории", euro.lower())
+        self.assertNotIn("строго больше 240 минут", euro)
         self.assertIn("учебн", euro.lower())
-        self.assertNotIn("eur", euro.lower())
+        self.assertIn("перевод в рубли не выполняется", euro.lower())
 
 
 class ProductApiTest(unittest.TestCase):
@@ -146,7 +156,7 @@ class ProductApiTest(unittest.TestCase):
         purchased = self.client.post(f"/api/v2/trips/{self.trip_id}/policy", headers=self.headers, json={"product_id": "ALFA-SR"})
         self.assertEqual(purchased.status_code, 200)
         policy = purchased.json()
-        self.assertEqual((policy["product_id"], policy["model_id"], policy["rules_version"], policy["price_rub"]), ("ALFA-SR", "demo-v1", "2026-11-26", 133))
+        self.assertEqual((policy["product_id"], policy["model_id"], policy["rules_version"], policy["price_rub"]), ("ALFA-SR", "demo-v1", "2026-11-26", 133.3))
         repeated = self.client.post(f"/api/v2/trips/{self.trip_id}/policy", headers=self.headers, json={"product_id": "ALFA-SR"})
         self.assertEqual(repeated.status_code, 200)
         self.assertEqual(repeated.json()["id"], policy["id"])
@@ -168,8 +178,45 @@ class ProductApiTest(unittest.TestCase):
         self.assertEqual(answer.json()["mode"], "GIGACHAT")
         self.assertEqual(answer.json()["calculation"]["amount_rub"], 2500)
         self.assertEqual(model.call_args.args[2]["amount_rub"], 2500)
+        self.assertEqual(model.call_args.args[2]["currency"], "RUB")
         blocked_claim = self.client.post(f"/api/v2/policies/{policy['id']}/claims", headers=self.headers, json={**values, "submission_id": "demo-submit-123456"})
         self.assertEqual(blocked_claim.status_code, 409)
+
+    def test_selected_evro_product_controls_price_calculation_and_chat_context(self):
+        trip = self.client.post("/api/v2/trips", headers=self.headers, json={
+            "origin_id": 71,
+            "destination_id": 72,
+            "departure_date": (date.today() + timedelta(days=11)).isoformat(),
+            "flight_number": "SU4321",
+        }).json()
+        purchased = self.client.post(f"/api/v2/trips/{trip['id']}/policy", headers=self.headers, json={"product_id": "EVRO-SR"})
+        self.assertEqual(purchased.status_code, 200)
+        policy = purchased.json()
+        self.assertEqual((policy["product_id"], policy["price_rub"], policy["product"]["currency"], policy["product"]["fixed_amount"], policy["product"]["limit"]), ("EVRO-SR", 428.66, "EUR", 50.0, 50.0))
+        values = {
+            "event_type": "delay", "delay_minutes": 240, "flight_type": "regular", "cause": "weather",
+            "carrier_proof": True, "original_ticket": True, "boarding_pass": True, "registration": True,
+            "passenger_late": False, "risk_included": True, "period_ok": True, "territory_ok": True,
+            "previous_payout_paid": False, "purchase_location_ok": True, "exclusion_present": False,
+        }
+        preview = self.client.post(f"/api/v2/policies/{policy['id']}/claim-preview", headers=self.headers, json=values)
+        self.assertEqual((preview.json()["status"], preview.json()["amount"], preview.json()["currency"], preview.json()["amount_rub"], preview.json()["limit"], preview.json()["limit_currency"]), ("APPROVE_CONDITIONAL", 50, "EUR", None, 50, "EUR"))
+        with patch.object(product_api, "gigachat_configured", return_value=True), patch.object(product_api, "gigachat_explain_calculation", return_value="По демо-модели случай соответствует учебным условиям: задержка составила 4 ч, предварительная сумма — 50 €. Общий лимит модели — 50 €. Это учебный расчёт, решение страховщика не принято.") as model:
+            answer = self.client.post("/api/v2/assistant", headers=self.headers, json={"trip_id": trip["id"], "question": "Объясни результат расчёта Евроинс", "claim_request": values})
+        self.assertEqual(answer.status_code, 200)
+        self.assertEqual(answer.json()["mode"], "GIGACHAT")
+        self.assertEqual((answer.json()["calculation"]["amount"], answer.json()["calculation"]["currency"], answer.json()["calculation"]["limit_currency"]), (50, "EUR", "EUR"))
+        self.assertEqual(model.call_args.args[2]["currency"], "EUR")
+        self.assertEqual(model.call_args.args[2]["amount_rub"], None)
+
+        with patch.object(product_api, "gigachat_configured", return_value=True), patch.object(product_api, "gigachat_explain_general", return_value="По карточке Евроинс выплата в демо составляет 50 € от 240 минут, если подходят территория и остальные условия.") as model:
+            answer = self.client.post("/api/v2/assistant", headers=self.headers, json={"trip_id": trip["id"], "question": "Что предусматривает мой полис?"})
+        self.assertEqual(answer.status_code, 200)
+        self.assertEqual(answer.json()["mode"], "GIGACHAT")
+        fact_text = " ".join(item["text"] for item in model.call_args.kwargs["facts"])
+        self.assertIn("50 €", fact_text)
+        self.assertIn("428,66 ₽", fact_text)
+        self.assertNotIn("Строго больше 240 минут", fact_text)
 
     def test_legacy_calculation_is_passed_to_gigachat_without_changing_minutes_or_limits(self):
         basic = self.client.post(f"/api/v2/trips/{self.trip_id}/policy", headers=self.headers, json={"plan_id": "basic"}).json()
@@ -214,6 +261,16 @@ class CalculationExplanationTest(unittest.TestCase):
         with patch("backend.gigachat_client.explain_general", return_value=rounded):
             with self.assertRaises(Exception):
                 explain_calculation("Объясни расчёт", product_facts("ALFA-SR"), result)
+
+    def test_evroins_explanation_must_preserve_euro_amount_limit_and_conditions(self):
+        result = claim("EVRO-SR", 240)
+        answer = "По демо-модели случай соответствует учебным условиям: задержка составила 4 ч, предварительная сумма — 50 €. Общий лимит модели — 50 €. Это учебный расчёт, решение страховщика не принято."
+        with patch("backend.gigachat_client.explain_general", return_value=answer):
+            self.assertEqual(explain_calculation("Объясни расчёт", product_facts("EVRO-SR"), result), answer)
+        wrong_currency = answer.replace("50 €", "50 ₽")
+        with patch("backend.gigachat_client.explain_general", return_value=wrong_currency):
+            with self.assertRaises(Exception):
+                explain_calculation("Объясни расчёт", product_facts("EVRO-SR"), result)
 
 
 if __name__ == "__main__":

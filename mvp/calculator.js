@@ -13,7 +13,9 @@
   function initialDraft() {
     return {
       delayMinutes: null,
-      carrierProof: false
+      carrierProof: false,
+      territoryOk: null,
+      previousPayoutPaid: null
     };
   }
 
@@ -21,23 +23,23 @@
     draft ||= initialDraft();
     const activePlan = mvpPolicy?.product_id || mvpPolicy?.plan_id || plan;
     const productNames = {'ALFA-SR': 'АльфаТревел Классик C', 'EVRO-SR': 'Евроинс Туристическое Страхование', basic: 'Базовая учебная модель', extended: 'Расширенная учебная модель'};
-    const productPrices = {'ALFA-SR': 133, basic: 390, extended: 790};
+    const productPrices = {'ALFA-SR': 133.30, 'EVRO-SR': 428.66, basic: 390, extended: 790};
     const productName = mvpPolicy?.product?.name || productNames[activePlan] || planName();
-    const premium = activePlan === 'EVRO-SR' ? null : Number(mvpPolicy?.price_rub) || productPrices[activePlan] || price();
-    const premiumLabel = premium == null ? 'Цена не подтверждена' : `${premium.toLocaleString('ru-RU')} ₽`;
+    const premium = Number(mvpPolicy?.price_rub) || productPrices[activePlan] || price();
+    const premiumLabel = `Цена в демо · ${new Intl.NumberFormat('ru-RU', {minimumFractionDigits: 2, maximumFractionDigits: 2}).format(premium)} ₽`;
     const eventNames = {delay: 'задержка рейса', cancel: 'отмена рейса', baggage: 'багаж'};
     const eventName = eventNames[eventType] || eventNames.delay;
     const currentResult = hasCalculated && requestMatchesDraft() ? mvpClaimPreview : null;
     const productId = activePlan;
     const isAlfa = productId === 'ALFA-SR';
     const isEvro = productId === 'EVRO-SR';
-    const threshold = isAlfa ? 'Строго больше 4 часов' : 'От 4 часов включительно';
+    const threshold = isAlfa ? 'Строго больше 240 минут' : 'От 240 минут включительно';
     const formula = isAlfa
-      ? '1 250 ₽ за каждый полный час после первых 3 часов'
+      ? '1 250 ₽ за каждый полный час начиная с четвёртого'
       : isEvro
-        ? 'Сумма в рублях не подтверждена, автоматический расчёт отключён'
+        ? 'Фиксированная выплата 50 € при выполнении условий'
         : '1 000 ₽ за каждый полный час, максимум 10 000 ₽';
-    const limit = isAlfa ? '15 000 ₽' : isEvro ? 'Не подтверждён' : '10 000 ₽';
+    const limit = isAlfa ? '15 000 ₽' : isEvro ? '50 €' : '10 000 ₽';
 
     app.innerHTML = `<section class="payoutPage">
       <button class="payoutBack" type="button" onclick="go(5)">‹ Мои поездки</button>
@@ -48,7 +50,7 @@
             <p class="payoutEyebrow">Предварительный результат</p>
             <h2 id="payoutHeading">${esc(productName)}</h2>
           </div>
-          <span class="payoutBadge">${premium == null ? 'Цена не подтверждена' : `Учебная карточка · ${premiumLabel}`}</span>
+          <span class="payoutBadge">${premiumLabel}</span>
         </div>
         <p class="payoutEvent">Событие: ${esc(eventName)}</p>
         <form id="payoutCalcForm" class="payoutForm" novalidate>
@@ -59,6 +61,7 @@
             <label>Минуты<input id="payoutMinutes" type="number" inputmode="numeric" min="0" max="59" step="1" value="${draft.delayMinutes == null ? '' : draft.delayMinutes % 60}"></label>
           </fieldset>
           <label class="payoutProof"><input id="mvp-carrier-proof" type="checkbox" ${draft.carrierProof ? 'checked' : ''}><span>Есть подтверждение задержки от перевозчика</span></label>
+          ${isEvro ? `<label class="payoutCondition">Территория в полисе подходит<select id="mvp-territory-ok"><option value="" ${draft.territoryOk == null ? 'selected' : ''}>Не проверено</option><option value="true" ${draft.territoryOk === true ? 'selected' : ''}>Да</option><option value="false" ${draft.territoryOk === false ? 'selected' : ''}>Нет</option></select></label><label class="payoutCondition">По общему лимиту уже была выплата?<select id="mvp-previous-payout"><option value="" ${draft.previousPayoutPaid == null ? 'selected' : ''}>Не знаю</option><option value="false" ${draft.previousPayoutPaid === false ? 'selected' : ''}>Нет</option><option value="true" ${draft.previousPayoutPaid === true ? 'selected' : ''}>Да</option></select></label>` : ''}
           <button id="payoutCalcSubmit" class="payoutCalculate" type="submit">Рассчитать</button>
         </form>
         <div class="payoutExamples" aria-label="Примеры задержки">
@@ -74,7 +77,8 @@
             <div><span>Порог задержки</span><strong>${threshold}</strong></div>
             <div><span>Учебная формула</span><strong>${formula}</strong></div>
             <div><span>Предел модели</span><strong>${limit}</strong></div>
-            <div class="payoutPremium">Цена карточки: ${premiumLabel}</div>
+            <div class="payoutPremium">${premiumLabel}</div>
+            ${isEvro ? '<p>Валюта договора не подтверждена. Применимость зависит от территории, указанной в полисе.</p>' : ''}
           </div>
         </details>
         <p class="payoutDisclaimer">Сумму считает программа по учебной формуле. Подтверждение и документы для реальной выплаты здесь не проверяются; решение принимает страховщик.</p>
@@ -90,6 +94,8 @@
       mvpClaimPreview && mvpClaimPreviewRequest &&
       Number(mvpClaimPreviewRequest.delay_minutes) === draft?.delayMinutes &&
       Boolean(mvpClaimPreviewRequest.carrier_proof) === draft?.carrierProof &&
+      (mvpClaimPreviewRequest.territory_ok ?? null) === (draft?.territoryOk ?? null) &&
+      (mvpClaimPreviewRequest.previous_payout_paid ?? null) === (draft?.previousPayoutPaid ?? null) &&
       (mvpClaimPreviewRequest.event_type || 'delay') === eventType
     );
   }
@@ -131,7 +137,9 @@
     const total = (Number(hoursValue) || 0) * 60 + (Number(minutesValue) || 0);
     draft = {
       delayMinutes: total,
-      carrierProof: Boolean(document.getElementById('mvp-carrier-proof')?.checked)
+      carrierProof: Boolean(document.getElementById('mvp-carrier-proof')?.checked),
+      territoryOk: document.getElementById('mvp-territory-ok')?.value === 'true' ? true : document.getElementById('mvp-territory-ok')?.value === 'false' ? false : null,
+      previousPayoutPaid: document.getElementById('mvp-previous-payout')?.value === 'true' ? true : document.getElementById('mvp-previous-payout')?.value === 'false' ? false : null
     };
     hours = total / 60;
   }
@@ -169,6 +177,10 @@
       expenses_rub: 0,
       carrier_confirmed: draft.carrierProof,
       carrier_proof: draft.carrierProof,
+      risk_included: true,
+      period_ok: true,
+      territory_ok: draft.territoryOk,
+      previous_payout_paid: draft.previousPayoutPaid,
       mode: 'DEMO'
     };
     mvpClaimPreview = null;
@@ -188,7 +200,7 @@
       if (requestId !== mvpClaimRequestId || page !== 14) return;
       mvpClaimPreview = result;
       mvpClaimPreviewRequest = values;
-      window.mvpClaimAmount = result.amount_rub ?? 0;
+    window.mvpClaimAmount = result.amount ?? result.amount_rub ?? 0;
       showPayoutResult(result);
     } catch (error) {
       if (requestId === mvpClaimRequestId && page === 14) showPayoutError(error.message || 'Не удалось выполнить расчёт.');
@@ -239,9 +251,15 @@
     card.append(heading);
     const amount = document.createElement('p');
     amount.className = 'payoutAmount';
-    amount.textContent = ['APPROVE_CONDITIONAL', 'ELIGIBLE'].includes(result.status) && result.amount_rub != null
-      ? `${new Intl.NumberFormat('ru-RU', {maximumFractionDigits: 0}).format(result.amount_rub)} ₽`
-      : '—';
+    const award = ['APPROVE_CONDITIONAL', 'ELIGIBLE'].includes(result.status);
+    const thresholdZero = result.assessment?.threshold_not_met === true;
+    const exhaustedLimit = result.assessment?.limit_exhausted === true;
+    const value = award ? result.amount : thresholdZero || exhaustedLimit ? result.amount : null;
+    const currency = result.currency || result.limit_currency;
+    const symbol = currency === 'EUR' ? '€' : currency === 'RUB' ? '₽' : '';
+    amount.textContent = value == null || !symbol
+      ? '—'
+      : `${new Intl.NumberFormat('ru-RU', {maximumFractionDigits: 2}).format(value)} ${symbol}`;
     card.append(amount);
     const explanation = document.createElement('p');
     explanation.className = 'payoutExplanation';
@@ -266,7 +284,8 @@
     if (result.limit != null) {
       const limit = document.createElement('small');
       limit.className = 'payoutLimit';
-      limit.textContent = `Предел учебной модели: ${new Intl.NumberFormat('ru-RU', {maximumFractionDigits: 0}).format(result.limit)} ₽`;
+      const limitSymbol = result.limit_currency === 'EUR' ? '€' : '₽';
+      limit.textContent = `Общий учебный лимит: ${new Intl.NumberFormat('ru-RU', {maximumFractionDigits: 2}).format(result.limit)} ${limitSymbol}`;
       card.append(limit);
     }
     if (result.basis?.length) {

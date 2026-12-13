@@ -382,7 +382,7 @@ def create_trip(body: TripInput, account_id: str = Depends(user_id)):
 def list_trips(account_id: str = Depends(user_id)):
     with database() as connection:
         rows = connection.execute(
-            "SELECT t.id,t.origin,t.destination,t.origin_lat,t.origin_lon,t.destination_lat,t.destination_lon,t.departure_date,t.flight_number,t.flight_source,t.checkout_completed,t.carrier,t.departure_at,t.arrival_at,t.origin_airport,t.destination_airport,t.ticket_price_estimate_rub,t.passenger_count,t.flight_class,p.id AS policy_id,p.plan_id,p.product_id,p.model_id,p.rules_version,p.demo_only FROM trips t LEFT JOIN product_policies p ON p.trip_id=t.id WHERE t.user_id=? ORDER BY t.created_at DESC",
+            "SELECT t.id,t.origin,t.destination,t.origin_lat,t.origin_lon,t.destination_lat,t.destination_lon,t.departure_date,t.flight_number,t.flight_source,t.checkout_completed,t.carrier,t.departure_at,t.arrival_at,t.origin_airport,t.destination_airport,t.ticket_price_estimate_rub,t.passenger_count,t.flight_class,p.id AS policy_id,p.plan_id,p.product_id,p.model_id,p.rules_version,p.price_rub,p.demo_only FROM trips t LEFT JOIN product_policies p ON p.trip_id=t.id WHERE t.user_id=? ORDER BY t.created_at DESC",
             (account_id,),
         ).fetchall()
     trips = [dict(row) for row in rows]
@@ -484,10 +484,8 @@ class PolicyInput(BaseModel):
 @router.post("/trips/{trip_id}/policy", dependencies=[Depends(require_browser_request)])
 def create_policy(trip_id: str, body: PolicyInput, account_id: str = Depends(user_id)):
     product = get_product(body.product_id)
-    if product and not product.get("available_for_demo", True):
-        raise HTTPException(422, "Эта карточка не включена в выбор: условия выплаты в рублях не подтверждены.")
     selected_plan = body.product_id or body.plan_id
-    price = int(product["price_rub"].quantize(Decimal("1"), rounding=ROUND_HALF_UP)) if product else PLANS[body.plan_id]
+    price = float(product["price_rub"]) if product else PLANS[body.plan_id]
     with database() as connection:
         trip = connection.execute("SELECT id,checkout_completed FROM trips WHERE id=? AND user_id=?", (trip_id, account_id)).fetchone()
         if not trip:
@@ -537,6 +535,7 @@ class ClaimInput(BaseModel):
     period_eligible: bool | None = None
     territory_ok: bool | None = None
     territory_eligible: bool | None = None
+    previous_payout_paid: bool | None = None
     purchase_location_ok: bool | None = None
     exclusion_present: bool | None = None
 
@@ -790,7 +789,7 @@ def assistant(body: AssistantInput, account_id: str = Depends(user_id)):
     product_id = policy["product_id"] if policy else None
     chosen_plan = mentioned_plan(question) or (policy["plan_id"] if policy and not product_id and "мой полис" in normalized else None)
     if product_id and insurance_related and re.search(r"сравн|вариант|что лучше|выбрат", normalized):
-        facts = product_facts("ALFA-SR")
+        facts = product_facts("ALFA-SR") + product_facts("EVRO-SR")
     elif product_id and insurance_related:
         facts = product_facts(product_id)
     elif not policy and insurance_related:
@@ -799,7 +798,7 @@ def assistant(body: AssistantInput, account_id: str = Depends(user_id)):
         elif "евроинс" in normalized and "альфа" not in normalized:
             facts = product_facts("EVRO-SR")
         else:
-            facts = product_facts("ALFA-SR")
+            facts = product_facts("ALFA-SR") + product_facts("EVRO-SR")
     else:
         facts = retrieve_clauses(question, chosen_plan)
     product_ids = [identifier for identifier in PRODUCTS if any(item.get("rule_id", "").startswith(identifier) for item in facts)]

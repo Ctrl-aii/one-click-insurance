@@ -2116,7 +2116,7 @@ def _calculation_amount(amount, currency: str) -> tuple[str, str]:
 
 
 def _currency_amounts(text: str) -> set[tuple[str, str]]:
-    pattern = re.compile(r"(?<!\d)(\d[\d\s\u00a0\u202f]*(?:[.,]\d{1,2})?)\s*(₽|руб(?:лей|ля|ль)?\b|EUR\b|евро\b)", re.IGNORECASE)
+    pattern = re.compile(r"(?<!\d)(\d[\d\s\u00a0\u202f]*(?:[.,]\d{1,2})?)\s*(₽|руб(?:лей|ля|ль)?\b|€|EUR\b|евро\b)", re.IGNORECASE)
     values = set()
     for match in pattern.finditer(text):
         amount = re.sub(r"[\s\u00a0\u202f]", "", match.group(1)).replace(",", ".")

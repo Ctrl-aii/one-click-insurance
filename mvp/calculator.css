@@ -16,6 +16,8 @@
 .payoutTimeSep{padding-bottom:16px;color:#78868c;font-size:20px}
 .payoutProof{display:flex;align-items:center;gap:11px;padding:14px 15px;border-radius:14px;background:#f4f7f8;color:#273236;line-height:1.4;cursor:pointer}
 .payoutProof input{width:19px;height:19px;margin:0;accent-color:#00a66a}
+.payoutCondition{display:grid;gap:7px;padding:13px 15px;border-radius:14px;background:#f4f7f8;color:#273236;line-height:1.4}
+.payoutCondition select{width:100%;min-height:42px;border:1px solid #d5e0e5;border-radius:11px;padding:0 11px;background:#fff;color:#1f272a;font:inherit}
 .payoutCalculate{min-height:46px;margin:0;border:0;border-radius:14px;background:linear-gradient(100deg,#26b34b,#00885b);color:#fff;font:700 15px/1.2 sans-serif;font-family:inherit;cursor:pointer}
 .payoutCalculate:disabled{opacity:.65;cursor:wait}
 .payoutExamples{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:16px;color:#78858a;font-size:13px}

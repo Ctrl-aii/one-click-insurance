@@ -138,7 +138,8 @@ function ticketPriceText(amount) {
 }
 
 function rubText(amount) {
-  return new Intl.NumberFormat('ru-RU', {maximumFractionDigits: 0}).format(Number(amount) || 0) + ' ₽';
+  const value = Number(amount) || 0;
+  return new Intl.NumberFormat('ru-RU', {minimumFractionDigits: Number.isInteger(value) ? 0 : 2, maximumFractionDigits: 2}).format(value) + ' ₽';
 }
 
 function connectionCard(connection) {
@@ -416,7 +417,7 @@ completeMvpPurchase = async function () {
     if (insured) {
       const result = await flightApi('/trips/' + flightState.tripId + '/policy', {method: 'POST', body: JSON.stringify({product_id: plan})});
       if (!result.id || result.product_id !== plan) throw new Error('Сервер вернул другой продукт.');
-      mvpPolicy = {policy_id: result.id, plan_id: result.plan_id, product_id: result.product_id, model_id: result.model_id, rules_version: result.rules_version};
+      mvpPolicy = {policy_id: result.id, plan_id: result.plan_id, product_id: result.product_id, model_id: result.model_id, rules_version: result.rules_version, price_rub: result.price_rub, product: result.product};
     }
     await flightApi('/trips/' + flightState.tripId + '/complete', {method: 'POST'});
     paid = true;
@@ -595,7 +596,7 @@ async function restoreFlightAccount() {
       paid = true;
       policy = Boolean(latest.policy_id);
       if (latest.plan_id) plan = latest.plan_id;
-      if (latest.policy_id) mvpPolicy = {policy_id: latest.policy_id, plan_id: latest.plan_id, product_id: latest.product_id, model_id: latest.model_id, rules_version: latest.rules_version};
+      if (latest.policy_id) mvpPolicy = {policy_id: latest.policy_id, plan_id: latest.plan_id, product_id: latest.product_id, model_id: latest.model_id, rules_version: latest.rules_version, price_rub: latest.price_rub};
     }
   } catch {
     flightState.user = null;

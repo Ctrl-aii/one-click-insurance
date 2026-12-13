@@ -1,0 +1,44 @@
+.payoutPage{max-width:760px;margin:28px auto 56px;padding:0 12px;color:#202427}
+.payoutPage h1{margin:12px 0 22px;font-size:clamp(28px,4vw,36px);line-height:1.15}
+.payoutBack{border:0;border-radius:16px;background:#fff;padding:12px 18px;color:#182022;font:600 15px/1.2 sans-serif;font-family:inherit;cursor:pointer}
+.payoutPanel{padding:26px;border:1px solid #e4ebef;border-radius:24px;background:#fff;box-shadow:0 12px 34px rgba(48,76,92,.08)}
+.payoutPanelHead{display:flex;align-items:flex-start;justify-content:space-between;gap:14px}
+.payoutEyebrow{margin:0 0 8px;color:#6b7981;font-size:14px}
+.payoutPanelHead h2{margin:0;font-size:22px;line-height:1.25}
+.payoutBadge{flex:none;padding:7px 11px;border-radius:999px;background:#e8f7ed;color:#00854c;font-size:12px;font-weight:700}
+.payoutEvent{margin:18px 0 22px;color:#596970}
+.payoutForm{display:grid;gap:16px}
+.payoutDelay{display:flex;align-items:end;gap:12px;margin:0;padding:0;border:0}
+.payoutDelay legend{width:100%;margin-bottom:10px;font-weight:700}
+.payoutDelay label{display:grid;flex:1;gap:7px;color:#607078;font-size:13px}
+.payoutDelay input{width:100%;height:52px;box-sizing:border-box;border:1px solid #d5e0e5;border-radius:14px;padding:0 15px;background:#f8fafb;color:#1f272a;font:500 17px/1.2 sans-serif;font-family:inherit}
+.payoutDelay input:focus{outline:2px solid #00a66a;outline-offset:1px;background:#fff}
+.payoutTimeSep{padding-bottom:16px;color:#78868c;font-size:20px}
+.payoutProof{display:flex;align-items:center;gap:11px;padding:14px 15px;border-radius:14px;background:#f4f7f8;color:#273236;line-height:1.4;cursor:pointer}
+.payoutProof input{width:19px;height:19px;margin:0;accent-color:#00a66a}
+.payoutCalculate{min-height:50px;border:0;border-radius:15px;background:linear-gradient(100deg,#26b34b,#00885b);color:#fff;font:700 16px/1.2 sans-serif;font-family:inherit;cursor:pointer}
+.payoutCalculate:disabled{opacity:.65;cursor:wait}
+.payoutExamples{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:16px;color:#78858a;font-size:13px}
+.payoutExamples button{border:1px solid #e0e7e9;border-radius:999px;padding:8px 11px;background:#fff;color:#354348;font:600 12px/1.2 sans-serif;font-family:inherit;cursor:pointer}
+.payoutExamples button:hover{border-color:#00a66a;background:#f2fbf5}
+.payoutIdle{margin:16px 0 0;padding:14px 16px;border-radius:14px;background:#f5f7f8;color:#637177;line-height:1.5}
+.payoutOutcome{margin-top:16px;padding:18px;border:1px solid #e2e8eb;border-radius:16px;background:#f8fafb}
+.payoutOutcome h3{margin:0 0 4px;font-size:17px}
+.payoutOutcomeSuccess{border-color:#b9e8ca;background:#f0faf3}
+.payoutOutcomeWait{border-color:#f0deb0;background:#fffaf0}
+.payoutOutcomeNo{border-color:#e4e8ec;background:#f7f8f9}
+.payoutOutcomeError{margin-top:16px;padding:14px;border:1px solid #f0c4c1;border-radius:14px;background:#fff5f4;color:#8f2d25;line-height:1.5}
+.payoutAmount{margin:2px 0 10px;color:#00894e;font-size:32px;font-weight:800}
+.payoutExplanation,.payoutMissing{margin:8px 0;color:#354247;line-height:1.55}
+.payoutSteps{display:grid;gap:7px;margin:14px 0;padding-left:22px;color:#435158;line-height:1.45}
+.payoutLimit{display:block;margin-top:14px;color:#647279}
+.payoutBasis,.payoutLimitation{display:block;margin-top:9px;color:#76838a;line-height:1.45}
+.payoutTerms{margin-top:18px;border-top:1px solid #e8edef;padding-top:15px}
+.payoutTerms summary{color:#246b50;font-weight:700;cursor:pointer}
+.payoutTermsBody{display:grid;gap:10px;margin-top:14px}
+.payoutTermsBody>div:not(.payoutPremium){display:flex;justify-content:space-between;gap:16px;padding-bottom:9px;border-bottom:1px solid #edf0f1}
+.payoutTermsBody span{color:#6b7981}
+.payoutTermsBody strong{text-align:right}
+.payoutPremium{padding-top:2px;color:#263236;font-weight:700}
+.payoutDisclaimer{margin:18px 0 0;color:#76838a;font-size:13px;line-height:1.5}
+@media(max-width:600px){.payoutPage{margin:16px auto 36px;padding:0 8px}.payoutPanel{padding:19px;border-radius:20px}.payoutPanelHead{flex-direction:column}.payoutPanelHead h2{font-size:20px}.payoutDelay{gap:8px}.payoutDelay input{height:48px;padding:0 11px}.payoutExamples{gap:7px}.payoutTermsBody>div:not(.payoutPremium){align-items:flex-start;flex-direction:column;gap:3px}.payoutTermsBody strong{text-align:left}}

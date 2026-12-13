@@ -73,6 +73,18 @@ class ProductRulesTest(unittest.TestCase):
             "version_confirmed": True,
         })
         self.assertEqual((result["status"], result["amount_rub"], result["duration"]), ("APPROVE_CONDITIONAL", 3750, "6 ч"))
+        self.assertEqual(result["steps"], [
+            "Задержка: 6 ч (360 минут), полных часов: 6.",
+            "Оплачиваемые часы: min(12, 6 − 3) = 3.",
+            "Расчёт: 3 × 1 250 ₽ = 3 750 ₽."
+        ])
+        missing_confirmation = evaluate_product_claim("ALFA-SR", {
+            "delay_minutes": 360,
+            "carrier_confirmation": False,
+            "version_confirmed": True,
+        })
+        self.assertEqual(missing_confirmation["status"], "NEED_INFO")
+        self.assertIn("подтверждения задержки от перевозчика", " ".join(missing_confirmation["steps"]))
 
     def test_arrival_only_delay_is_denied(self):
         result = claim("ALFA-SR", 359, arrival_only=True)

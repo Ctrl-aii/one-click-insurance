@@ -41,6 +41,10 @@ class StaticExposureTest(unittest.TestCase):
     def test_mvp_interface_is_still_served(self):
         self.assertEqual(self.client.get("/mvp/").status_code, 200)
 
+    def test_payout_calculator_assets_are_served(self):
+        self.assertEqual(self.client.get("/mvp/calculator.js").status_code, 200)
+        self.assertEqual(self.client.get("/mvp/calculator.css").status_code, 200)
+
     def test_only_mvp_directory_is_mounted(self):
         mounts = [route for route in server.app.routes if route.__class__.__name__ == "Mount"]
         for mount in mounts:

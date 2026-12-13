@@ -141,6 +141,11 @@ def _money(amount: Decimal, currency: str) -> int | float:
     return float(normalized)
 
 
+def _money_text(amount: Decimal, currency: str) -> str:
+    value = _money(amount, currency)
+    return f"{value:,}".replace(",", " ") if currency == "RUB" else str(value)
+
+
 def _result(product: dict, status: str, explanation: str, **values) -> dict:
     amount = values.get("amount")
     if amount is None and status == "DENY":
@@ -168,7 +173,10 @@ def _result(product: dict, status: str, explanation: str, **values) -> dict:
         "missing_fields": values.get("missing_fields", []),
         "missing_labels": [FIELD_LABELS.get(field, field.replace("_", " ")) for field in values.get("missing_fields", [])],
         "explanation": explanation,
-        "assessment": {key: value for key, value in values.items() if key not in {"amount", "missing_fields"}},
+        "steps": values.get("steps", []),
+        "basis": values.get("basis", [f"Учебная карточка {product['insurer']}, редакция {product['rules_version']}"]),
+        "limitation": "Учебный расчёт: документы и решение страховщика не проверяются.",
+        "assessment": {key: value for key, value in values.items() if key not in {"amount", "missing_fields", "steps", "basis"}},
         "source_document": product["source_document"],
         "source_status": "SIMULATED",
         "demo_only": True,
@@ -211,7 +219,7 @@ def evaluate_product_claim(product_id: str, data: dict) -> dict:
 
     minutes = data.get("delay_minutes")
     if minutes is None:
-        return _result(product, "NEED_INFO", "Укажите точную длительность задержки в минутах.", missing_fields=["delay_minutes"], event_type="delay")
+        return _result(product, "NEED_INFO", "Укажите точную длительность задержки в минутах.", missing_fields=["delay_minutes"], event_type="delay", steps=["Введите время задержки по вылету в часах и минутах."])
     if isinstance(minutes, bool) or not isinstance(minutes, int) or minutes < 0 or minutes > 4320:
         raise ValueError("Длительность задержки должна быть целым числом минут от 0 до 4 320.")
 
@@ -220,7 +228,7 @@ def evaluate_product_claim(product_id: str, data: dict) -> dict:
     duration = _duration(minutes)
     if below_threshold:
         operator = "от 4 часов включительно" if product["threshold_inclusive"] else "строго больше 4 часов"
-        return _result(product, "DENY", f"Длительность {duration} не достигает порога демо-модели: {operator}.", delay_minutes=minutes, event_type="delay")
+        return _result(product, "DENY", f"Длительность {duration} не достигает порога демо-модели: {operator}.", delay_minutes=minutes, event_type="delay", steps=[f"Задержка: {duration} ({minutes} минут).", f"Порог модели: {operator}.", "По этой учебной формуле сумма не рассчитывается."])
 
     if product_id == "EVRO-SR":
         return _result(product, "MANUAL_REVIEW", f"Учебный порог достигнут: задержка {duration}. Размер выплаты и предел в рублях по карточке не подтверждены, поэтому калькулятор не рассчитывает сумму. Для реального случая нужны официальные условия страховщика.", delay_minutes=minutes, event_type="delay")
@@ -243,14 +251,23 @@ def evaluate_product_claim(product_id: str, data: dict) -> dict:
     missing = list(dict.fromkeys(missing))
     if missing:
         labels = ", ".join(FIELD_LABELS.get(field, field) for field in missing)
-        return _result(product, "NEED_INFO", f"Для учебного расчёта не хватает данных: {labels}.", delay_minutes=minutes, event_type="delay", missing_fields=missing)
+        return _result(product, "NEED_INFO", f"Для учебного расчёта не хватает данных: {labels}.", delay_minutes=minutes, event_type="delay", missing_fields=missing, steps=[f"Учтённая задержка: {duration}.", "До суммы не хватает подтверждения задержки от перевозчика."])
 
     if product_id == "ALFA-SR":
         hours_after_rule_start = minutes // 60 - 3
         paid_hours = min(12, max(0, hours_after_rule_start))
-        amount = product["rate"] * paid_hours
-        explanation = f"По демо-формуле задержка {duration} даёт предварительно {_money(amount, 'RUB')} ₽. Максимум модели — 15 000 ₽ до спорных налоговых коэффициентов. Это не решение страховщика."
-        return _result(product, "APPROVE_CONDITIONAL", explanation, amount=amount, delay_minutes=minutes, paid_hours=paid_hours, event_type="delay", formula="1250 * min(12, floor(delay_minutes / 60) - 3)")
+        raw_amount = product["rate"] * paid_hours
+        amount = min(raw_amount, product["limit"])
+        explanation = f"По демо-формуле задержка {duration} даёт предварительно {_money_text(amount, 'RUB')} ₽. Максимум модели — 15 000 ₽ до спорных налоговых коэффициентов. Это не решение страховщика."
+        full_hours = minutes // 60
+        steps = [
+            f"Задержка: {duration} ({minutes} минут), полных часов: {full_hours}.",
+            f"Оплачиваемые часы: min(12, {full_hours} − 3) = {paid_hours}.",
+            f"Расчёт: {paid_hours} × 1 250 ₽ = {_money_text(raw_amount, 'RUB')} ₽."
+        ]
+        if raw_amount > amount:
+            steps.append("Сумма ограничена пределом учебной модели 15 000 ₽.")
+        return _result(product, "APPROVE_CONDITIONAL", explanation, amount=amount, delay_minutes=minutes, paid_hours=paid_hours, event_type="delay", formula="1250 * min(12, floor(delay_minutes / 60) - 3)", steps=steps)
 
     return _result(product, "MANUAL_REVIEW", "Сумма по этой карточке не рассчитывается автоматически.", delay_minutes=minutes, event_type="delay")
 

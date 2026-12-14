@@ -1,0 +1,18 @@
+{
+  "run_id": "v13-main-20261214T073257Z",
+  "split": "main",
+  "status": "INTERRUPTED_AFTER_FALLBACK_AND_BAGGAGE_GUARD_GAPS",
+  "dataset_count": 2000,
+  "completed_cases": 363,
+  "api_requests": 484,
+  "api_tokens_used": 511547,
+  "mode_counts": {
+    "GIGACHAT": 350,
+    "LOCAL": 0,
+    "FALLBACK": 13,
+    "ERROR": 0
+  },
+  "mean_response_seconds": 2.262,
+  "reason": "Preserved partial output; stopped before completion to fix current-product fallback and baggage-claim validation based on main-set failures. Excluded from completed-run comparisons.",
+  "result_file": "v13-main-20261214T073257Z.jsonl"
+}

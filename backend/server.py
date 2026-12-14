@@ -6,18 +6,19 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Literal
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from backend.gigachat_client import GigaChatError, asks_for_live_flight_status, configured as gigachat_configured, explain as gigachat_explain, explain_general as gigachat_explain_general
+from backend.gigachat_client import GigaChatError, asks_for_live_flight_status, configured as gigachat_configured, explain as gigachat_explain, explain_general as gigachat_explain_general, explain_with_tools as gigachat_explain_with_tools, grounded_guard_fallback
 from backend.gigachat_config import GIGACHAT_RUNTIME_VERSION
 from backend.official_web import search_official
-from backend.mvp_knowledge import contextual_plan, contextualize_question, conversational_answer, mentioned_plan, retrieve_clauses
+from backend.mvp_knowledge import asks_for_trip_specific_context, contextual_plan, contextualize_question, conversational_answer, has_current_product_reference, is_contextual_follow_up, mentioned_plan, retrieve_clauses, retrieve_current_help_clauses
 from backend.mvp_rules import INSURANCE_RULES, delay_minutes_from_hours, evaluate_claim, format_claim_result, infer_claim_inputs
 from backend.mvp_weather import TIMEZONE as MVP_WEATHER_TIMEZONE, airport_weather
-from backend.product_api import initialize_database as initialize_product_database, router as product_router
+from backend.product_api import build_assistant_tools as build_product_assistant_tools, initialize_database as initialize_product_database, router as product_router, user_id as product_user_id
+from backend.product_rules import PRODUCTS, asks_for_product_catalog, current_product_context_facts
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -112,6 +113,7 @@ class MvpAssistantRequest(BaseModel):
     question: str = Field(min_length=2, max_length=500)
     history: list[dict[str, str]] = Field(default_factory=list, max_length=20)
     policy_id: str | None = Field(default=None, max_length=80)
+    product_id: str | None = Field(default=None, pattern="^(ALFA-SR|EVRO-SR)$")
     event_type: Literal["delay", "cancel", "baggage"] | None = None
     delay_hours: float = Field(default=0, ge=0, le=72)
     delay_minutes: int | None = Field(default=None, ge=0, le=4320)
@@ -446,8 +448,77 @@ def mvp_assistant_status():
     return {"gigachat_configured": gigachat_configured(), "runtime_version": GIGACHAT_RUNTIME_VERSION}
 
 
+def build_mvp_assistant_tools(question: str, history: list[dict[str, str]], policy: dict | None, account_id: str = "", claim_result: dict | None = None, selected_product_id: str | None = None):
+    stored_product_id = (policy or {}).get("product_id")
+    current_product_id = stored_product_id if stored_product_id in PRODUCTS else selected_product_id if selected_product_id in PRODUCTS else None
+    current_product_context = current_product_id is not None or has_current_product_reference(question, history) or asks_for_product_catalog(question)
+    plan_id = None if current_product_context else contextual_plan(question, history) or (policy.get("plan_id") if policy else None)
+    trip = {
+        "origin": None,
+        "destination": "Якутск" if policy and policy.get("flight_id") == MVP_FLIGHT_ID else None,
+        "departure_date": policy.get("departure_date") if policy else None,
+        "flight_number": policy.get("flight_id") if policy else None,
+        "flight_source": "SIMULATED" if policy else None,
+    }
+    policy_context = dict(policy) if policy and current_product_id and stored_product_id == current_product_id else {"plan_id": plan_id, "product_id": None} if policy and plan_id and not current_product_context else None
+    handlers = build_product_assistant_tools(account_id, trip if policy and asks_for_trip_specific_context(question) else None, policy_context, question, existing_calculation=claim_result, product_context_id=current_product_id)
+
+    if policy and not current_product_context:
+        def search_legacy_knowledge(arguments):
+            query = str(arguments.get("query", "")).strip()[:180]
+            clauses = retrieve_clauses(query, plan_id)
+            return {"status": "FOUND" if clauses else "NOT_FOUND", "source_status": "SIMULATED", "citations": clauses[:12]}
+
+        def legacy_trip_context(_arguments):
+            return {"status": "FOUND", "source_status": "SIMULATED", "trip": {
+                "flight_number": policy.get("flight_id"),
+                "departure_date": policy.get("departure_date"),
+                "selected_policy": {"plan_id": plan_id, "policy_version": policy.get("policy_version"), "premium_rub": policy.get("premium_rub"), "demo_only": True},
+                "flight_status": "Фактический статус рейса не проверен.",
+            }}
+
+        def legacy_calculation(arguments):
+            if claim_result:
+                result = claim_result
+            else:
+                minutes = arguments.get("delay_minutes")
+                delay_hours = minutes / 60 if isinstance(minutes, int) else 0
+                try:
+                    result = evaluate_claim(
+                        plan_id or policy["plan_id"],
+                        str(arguments.get("event_type", "delay")),
+                        delay_hours,
+                        int(arguments.get("expenses_rub", 0) or 0),
+                        arguments.get("carrier_proof") is True,
+                        arguments.get("expense_documents") is True,
+                        delay_minutes=minutes,
+                    )
+                except (ValueError, KeyError, TypeError) as error:
+                    return {"status": "INVALID_ARGUMENTS", "source_status": "INVALID", "message": str(error)}
+            return {"status": result.get("status", "CALCULATED"), "source_status": "SIMULATED", "calculation": result, "citations": result.get("citations", [])}
+
+        def legacy_weather(arguments):
+            if policy.get("flight_id") != MVP_FLIGHT_ID:
+                return {"status": "NEED_INFO", "source_status": "NEED_INFO", "message": "Для прогноза по этой поездке нет подтверждённого аэропорта."}
+            target = parse_mvp_weather_date(str(arguments.get("date", "")), datetime.now(MVP_WEATHER_TIMEZONE).date()) if arguments.get("date") else mvp_weather_date(question, history, policy.get("departure_date"))
+            if not target:
+                return {"status": "NEED_INFO", "source_status": "NEED_INFO", "message": "Для прогноза нужна дата."}
+            forecast = airport_weather(target)
+            citation = {"rule_id": "WEATHER-STATUS", "text": f"{forecast['signal']} {forecast['recommendation']}", "source_document": forecast["source_url"], "source_version": forecast["forecasted_at"]}
+            status = forecast.get("source_status", "UNAVAILABLE")
+            return {"status": status, "source_status": "LIVE" if status == "LIVE" else status, "message": f"{forecast['signal']} {forecast['recommendation']}", "city": "Якутск", "date": target.isoformat(), "citations": [citation]}
+
+        handlers["search_project_knowledge"] = search_legacy_knowledge
+        if asks_for_trip_specific_context(question):
+            handlers["get_trip_context"] = legacy_trip_context
+        handlers["calculate_demo_claim"] = legacy_calculation
+        handlers["get_weather_forecast"] = legacy_weather
+
+    return handlers
+
+
 @app.post("/api/mvp/assistant")
-def answer_mvp_question(request: MvpAssistantRequest):
+def answer_mvp_question(request: MvpAssistantRequest, browser_request: Request = None):
     policy = None
     if request.policy_id:
         with connect_database() as connection:
@@ -458,22 +529,85 @@ def answer_mvp_question(request: MvpAssistantRequest):
         if not policy:
             raise HTTPException(status_code=404, detail="Учебный полис не найден.")
 
+    agent_failure = False
+    agent_error = ""
+    if request.external_ai_consent and gigachat_configured():
+        try:
+            policy_data = dict(policy) if policy else None
+            try:
+                account_id = product_user_id(browser_request) if browser_request else ""
+            except HTTPException:
+                account_id = ""
+            claim_result = None
+            current_product_context = request.product_id in PRODUCTS or has_current_product_reference(request.question, request.history) or asks_for_product_catalog(request.question)
+            if policy_data and request.event_type and not current_product_context:
+                claim_result = evaluate_claim(
+                    policy_data["plan_id"], request.event_type, request.delay_hours,
+                    request.expenses_rub, request.carrier_confirmed, request.expense_documents,
+                    delay_minutes=request.delay_minutes,
+                )
+            context_facts = []
+            if policy_data and asks_for_trip_specific_context(request.question):
+                context_facts.append({
+                    "rule_id": "TRIP-CONTEXT",
+                    "text": f"Выбранный учебный рейс {policy_data['flight_id']} на {policy_data['departure_date']}. Фактический статус рейса не проверен.",
+                    "source_document": "user_trip",
+                    "source_version": policy_data["policy_version"],
+                })
+            if claim_result:
+                context_facts.extend(claim_result.get("citations", []))
+            elif policy_data and not current_product_context:
+                context_facts.extend(retrieve_clauses(request.question, policy_data["plan_id"]))
+            else:
+                context_query = contextualize_question(request.question, request.history)
+                context_facts.extend(current_product_context_facts(context_query, request.product_id))
+                context_facts.extend(retrieve_current_help_clauses(context_query))
+            handlers = build_mvp_assistant_tools(request.question, request.history, policy_data, account_id, claim_result, request.product_id)
+            result = gigachat_explain_with_tools(
+                request.question,
+                handlers,
+                history=request.history,
+                facts=context_facts,
+                claim_result=claim_result,
+            )
+            return {
+                "answer": result["answer"], "mode": result.get("mode", "GIGACHAT"),
+                "citations": result.get("citations", []),
+                "policy_version": policy["policy_version"] if policy else MVP_POLICY_VERSION,
+                "source_status": "LIVE" if any(item.get("source_status") == "LIVE" for item in result.get("tool_statuses", [])) else "UNAVAILABLE" if any(item.get("source_status") in {"UNAVAILABLE", "NOT_YET_AVAILABLE", "NEED_INFO"} for item in result.get("tool_statuses", [])) else "SIMULATED",
+                "flight_data_status": "SIMULATED",
+                "claim_result": result.get("calculation") or claim_result,
+                "tool_calls": result.get("tool_calls", []),
+                "tool_statuses": result.get("tool_statuses", []),
+            }
+        except GigaChatError as error:
+            agent_failure = True
+            agent_error = str(error)
+
     normalized_question = request.question.lower().replace("ё", "е")
     retrieval_question = contextualize_question(request.question, request.history)
-    requested_plan = contextual_plan(request.question, request.history)
-    chosen_plan = requested_plan or (policy["plan_id"] if policy and "мой полис" in normalized_question else None)
-    direct_clauses = retrieve_clauses(request.question, chosen_plan)
-    clauses = retrieve_clauses(retrieval_question, chosen_plan)
+    current_product_context = request.product_id in PRODUCTS or has_current_product_reference(request.question, request.history)
+    requested_plan = None if current_product_context else contextual_plan(request.question, request.history)
+    chosen_plan = requested_plan or (policy["plan_id"] if policy and "мой полис" in normalized_question and not current_product_context else None)
+    legacy_context = chosen_plan in {"basic", "extended"}
+    if legacy_context and not current_product_context:
+        direct_clauses = retrieve_clauses(request.question, chosen_plan)
+        clauses = retrieve_clauses(retrieval_question, chosen_plan)
+    else:
+        direct_clauses = [*current_product_context_facts(request.question, request.product_id), *retrieve_current_help_clauses(request.question)]
+        clauses = [*current_product_context_facts(retrieval_question, request.product_id), *retrieve_current_help_clauses(retrieval_question)]
     web_sources = []
     web_intent = any(term in retrieval_question.lower().replace("ё", "е") for term in ("сейчас", "сегодня", "последн", "актуаль", "официальн", "статус рейса", "правила авиакомпании", "правила возврата", "закон", "новост", "причин задерж", "какие причины", "аэропорт закрыт", "авиакомпания отмен"))
     only_scope = len(clauses) == 1 and clauses[0]["rule_id"] == "HELP-SCOPE"
     small_talk = bool(re.fullmatch(r"(?:кто ты|ты кто|подробнее|привет(?:ик)?(?:\s*,?\s*есть минутк\w*)?|здравствуйте|здравствуй|здрасьте|добрый день|доброе утро|добрый вечер|салют|хай|йо|здорово|спасибо(?: большое)?|благодарю|спс|пожалуйста|ок(?:ей)?|ясно|ага|ладно|хорошо(?:, так и сделаю)?|понял(?:а)?|да|нет|неа)[?!., ]*", normalized_question))
     capability_question = bool(re.search(r"что ты (?:умеешь|можешь)|чем ты можешь помочь|какие вопросы можно задать", normalized_question))
     direct_only_scope = len(direct_clauses) == 1 and direct_clauses[0]["rule_id"] == "HELP-SCOPE"
-    contextual_followup = bool(request.history and re.match(r"(?:а если|а сколько|а почему|а как|а базов|а расширенн|где\b|это\b|так\b|почему\b|не понял|не поняла|попроще|напомни|вернусь|и куда|и если|и\s+(?:сколько|какой|какая|где|если|что))", normalized_question))
+    contextual_followup = bool(request.history and is_contextual_follow_up(request.question))
     explicit_topic_change = bool(re.search(r"\b(?:а теперь|другая тема|кстати)\b", normalized_question))
     topic_correction = bool(re.search(r"(?:я спрашивал\w*.{0,30}билет|я про билет|я спрашивал не про страхов|ты меня не слушаешь)", normalized_question))
-    insurance_specific = bool(re.search(r"страхов\w*|полис\w*|тариф\w*|выплат\w*|перевозчик\w*|рейс\w*|погод\w*|аэропорт\w*|чек\w*|квитанц\w*|гостиниц\w*|отел\w*|расход\w*|подтвержден\w*|задерж\w*|отмен\w*|багаж\w*", normalized_question))
+    previous_user_context = " ".join(turn.get("content", "") for turn in request.history if turn.get("role") == "user" and isinstance(turn.get("content"), str)).lower().replace("ё", "е")
+    previous_insurance_topic = bool(re.search(r"страхов\w*|полис\w*|тариф\w*|альфа|евроинс", previous_user_context))
+    insurance_specific = bool(re.search(r"страхов\w*|полис\w*|тариф\w*|выплат\w*|перевозчик\w*|рейс\w*|погод\w*|аэропорт\w*|чек\w*|квитанц\w*|гостиниц\w*|отел\w*|расход\w*|подтвержден\w*|задерж\w*|отмен\w*|багаж\w*", normalized_question)) or contextual_followup and previous_insurance_topic
     general_question = small_talk or topic_correction or not capability_question and not insurance_specific and (not contextual_followup or explicit_topic_change)
     if not small_talk and (web_intent or only_scope and not capability_question and not insurance_specific):
         web_sources = search_official(request.question)
@@ -482,7 +616,7 @@ def answer_mvp_question(request: MvpAssistantRequest):
     if asks_live_flight_status:
         return {
             "answer": "Не удалось подтвердить актуальный статус именно этого рейса. Проверьте табло аэропорта или сайт/приложение авиакомпании.",
-            "mode": "LOCAL",
+            "mode": "FALLBACK" if agent_failure else "LOCAL",
             "citations": web_sources,
             "policy_version": MVP_POLICY_VERSION,
             "source_status": "UNAVAILABLE",
@@ -510,7 +644,7 @@ def answer_mvp_question(request: MvpAssistantRequest):
     if asks_current_flight_event and not has_live_flight_data:
         return {
             "answer": "Не удалось найти актуальное подтверждение причины в официальных источниках. Проверьте табло аэропорта или сообщения авиакомпании.",
-            "mode": "LOCAL",
+            "mode": "FALLBACK" if agent_failure else "LOCAL",
             "citations": [],
             "policy_version": MVP_POLICY_VERSION,
             "source_status": "UNAVAILABLE",
@@ -558,26 +692,52 @@ def answer_mvp_question(request: MvpAssistantRequest):
             answer = "Не удалось найти актуальное подтверждение в официальных источниках. Проверьте сайт или приложение авиакомпании либо табло аэропорта."
             return {
                 "answer": answer,
-                "mode": "LOCAL",
+                "mode": "FALLBACK" if agent_failure else "LOCAL",
                 "citations": citations,
                 "policy_version": MVP_POLICY_VERSION,
                 "source_status": "UNAVAILABLE",
                 "flight_data_status": "SIMULATED",
                 "claim_result": None,
             }
-        if request.external_ai_consent and gigachat_configured():
+        if request.external_ai_consent and gigachat_configured() and not agent_failure:
             try:
                 answer = gigachat_explain_general(request.question, web_sources, request.history, general_facts)
                 mode = "GIGACHAT"
             except GigaChatError as error:
                 mode = "FALLBACK"
                 answer = error.fallback_answer or "Не удалось сформировать ответ. Попробуйте переформулировать вопрос."
+        if agent_failure:
+            mode = "FALLBACK"
+            answer = "Не удалось сформировать ответ. Попробуйте переформулировать вопрос."
         return {
             "answer": answer,
             "mode": mode,
             "citations": citations,
             "policy_version": MVP_POLICY_VERSION,
             "source_status": "LIVE" if web_sources else "SIMULATED",
+            "flight_data_status": "SIMULATED",
+            "claim_result": None,
+        }
+
+    if agent_failure and not policy:
+        current_facts = current_product_context_facts(retrieval_question, request.product_id)
+        current_help = retrieve_current_help_clauses(retrieval_question)
+        current_facts.extend(current_help)
+        answer = grounded_guard_fallback(request.question, agent_error, request.history, facts=current_facts)
+        if not answer:
+            cited_rules = {item.get("rule_id") for item in current_help}
+            if "HELP-PURCHASE" in cited_rules:
+                answer = " ".join(str(item.get("text", "")).strip() for item in current_help if item.get("rule_id") in {"HELP-PRODUCT-CHOICE", "HELP-PURCHASE"} and item.get("text"))
+            elif "HELP-SCOPE" in cited_rules:
+                answer = next(str(item.get("text", "")).strip() for item in current_help if item.get("rule_id") == "HELP-SCOPE")
+            else:
+                answer = "В актуальных учебных карточках подтверждены условия расчёта задержки. По остальной части вопроса проверенных данных не нашёл."
+        return {
+            "answer": answer,
+            "mode": "FALLBACK",
+            "citations": current_facts,
+            "policy_version": MVP_POLICY_VERSION,
+            "source_status": "SIMULATED",
             "flight_data_status": "SIMULATED",
             "claim_result": None,
         }
@@ -610,9 +770,9 @@ def answer_mvp_question(request: MvpAssistantRequest):
     else:
         local_answer = "Не нашёл подходящий пункт в материалах проекта и не смог подтвердить ответ официальными источниками."
 
-    mode = "LOCAL"
+    mode = "FALLBACK" if agent_failure else "LOCAL"
     answer = local_answer
-    if request.external_ai_consent and gigachat_configured() and clauses:
+    if request.external_ai_consent and gigachat_configured() and clauses and not agent_failure:
         try:
             answer = gigachat_explain(request.question, clauses, claim_result, request.history)
             mode = "GIGACHAT"

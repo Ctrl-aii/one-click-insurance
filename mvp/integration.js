@@ -4,8 +4,11 @@ const flightState = {
   connections: [],
   selected: null,
   tripId: null,
+  savedTrips: [],
+  tripView: 'list',
   user: null,
   authOpen: false,
+  authMode: 'login',
   afterAuth: null,
   status: '',
   weather: null
@@ -23,13 +26,30 @@ function saveCheckoutDraft() {
 }
 
 async function flightApi(path, options = {}) {
-  const response = await fetch('/api/v2' + path, {
-    credentials: 'same-origin',
-    headers: {'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest'},
-    ...options
-  });
-  const result = await response.json();
-  if (!response.ok) throw new Error(typeof result.detail === 'string' ? result.detail : 'Сервер не ответил.');
+  let response;
+  try {
+    response = await fetch('/api/v2' + path, {
+      credentials: 'same-origin',
+      headers: {'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest'},
+      ...options
+    });
+  } catch {
+    throw new Error('Не удалось связаться с сервером. Проверьте, что приложение запущено.');
+  }
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    if (typeof result.detail === 'string') throw new Error(result.detail);
+    if (Array.isArray(result.detail)) {
+      const fields = [...new Set(result.detail.map(item => item.loc?.at(-1)).filter(Boolean))];
+      if (fields.includes('login') || fields.includes('password')) {
+        const messages = [];
+        if (fields.includes('login')) messages.push('Проверьте логин: 3-30 символов, латинские буквы, цифры, точка, дефис или подчёркивание.');
+        if (fields.includes('password')) messages.push('Пароль должен содержать от 12 до 128 символов.');
+        throw new Error(messages.join(' '));
+      }
+    }
+    throw new Error('Не удалось обработать данные. Проверьте логин и пароль.');
+  }
   return result;
 }
 
@@ -173,8 +193,7 @@ function connectionCard(connection) {
 function renderScheduleResults() {
   app.innerHTML = btn('‹ Назад', 'go(0)', 'alt') + `<h1>${esc(from)} — ${esc(to)}</h1>` +
     (flightState.status ? card(`<p>${esc(flightState.status)}</p>`) : '') +
-    flightState.flights.map(scheduleCard).join('') +
-    flightState.connections.map(connectionCard).join('') +
+    `<div class="scheduleResultsGrid">${flightState.flights.map(scheduleCard).join('')}${flightState.connections.map(connectionCard).join('')}</div>` +
     '<small>Расписание — от <a href="https://rasp.yandex.ru/" target="_blank" rel="noopener noreferrer">Яндекс.Расписаний</a>. Цены билетов сервис не передаёт: показан расчётный ориентир по расстоянию, не тариф для покупки и не подтверждение наличия мест.</small>' + widget();
 }
 
@@ -233,13 +252,29 @@ function arrangeTripGrid() {
 }
 
 function renderAuth() {
-  app.insertAdjacentHTML('beforeend', `<div class="overlay"><div class="sheet travelSheet"><button class="close" type="button" onclick="closeFlightAuth()">×</button><h2>Вход в СпасибоТревел</h2>${flightState.user ? `<p>Вы вошли как ${esc(flightState.user.login)}.</p>${btn('Мои билеты', 'closeFlightAuth();go(5)', 'black')}${btn('Выйти', 'logoutFlight()', 'alt')}` : `<p>Войдите, чтобы продолжить оформление выбранного рейса.</p><form id="flight-auth-form"><label>Логин<input name="login" autocomplete="username" minlength="3" maxlength="30" required></label><label>Пароль<input name="password" type="password" autocomplete="current-password" minlength="12" required></label><button name="mode" value="login" type="submit" class="black">Войти</button><button name="mode" value="register" type="submit" class="alt">Зарегистрироваться</button></form>`}<p id="flight-auth-status" role="status"></p></div></div>`);
+  const registering = flightState.authMode === 'register';
+  const mode = registering ? 'register' : 'login';
+  const agreement = registering ? `<details class="authAgreement"><summary>Пользовательское соглашение</summary><div class="authAgreementText"><p>СпасибоТревел — учебный демо-сервис. Билеты здесь не покупаются и не бронируются, страховые договоры не оформляются, выплаты не назначаются. Цены, карточки продуктов и расчёты приведены для демонстрации.</p><p>Сообщения и часть контекста диалога, отправленные ИИ-помощнику, могут передаваться GigaChat для подготовки ответа. Не указывайте в чате персональные и конфиденциальные сведения: ФИО, адрес, телефон, электронную почту, паспортные и банковские данные, пароли, сведения о здоровье. Не отправляйте билеты, документы и изображения с такими данными.</p><p>Поля контактов в учебном оформлении остаются в браузере и не отправляются на сервер. Не используйте для аккаунта пароль, который вы применяете в других сервисах.</p><p class="authAgreementDemo">Демо-версия: сайт не оформляет реальные билеты и полисы и не производит выплаты.</p></div></details><label class="authAgreementCheck"><input name="agreement_accepted" type="checkbox" value="true" required><span>Я ознакомился(-ась) с соглашением и принимаю его</span></label>` : '';
+  app.insertAdjacentHTML('beforeend', `<div class="overlay"><div class="sheet travelSheet authSheet"><button class="close" type="button" onclick="closeFlightAuth()">×</button>${flightState.user ? `<h2>Аккаунт СпасибоТревел</h2><p>Вы вошли как ${esc(flightState.user.login)}.</p>${btn('Мои билеты', 'closeFlightAuth();go(5)', 'black')}${btn('Выйти', 'logoutFlight()', 'alt')}` : `<div class="authTabs"><button type="button" class="${registering ? '' : 'isActive'}" onclick="switchFlightAuthMode('login')">Войти</button><button type="button" class="${registering ? 'isActive' : ''}" onclick="switchFlightAuthMode('register')">Регистрация</button></div><h2>${registering ? 'Создать аккаунт' : 'Вход в СпасибоТревел'}</h2><p>${registering ? 'Создайте аккаунт, чтобы сохранять поездки и продолжать оформление.' : 'Войдите в аккаунт или создайте новый, чтобы сохранять поездки.'}</p><form id="flight-auth-form" data-mode="${mode}"><label>Логин<input name="login" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="30" pattern="[A-Za-z0-9._-]{3,30}" title="3-30 символов: латинские буквы, цифры, точка, дефис или подчёркивание" required></label><small class="authFieldHint">3-30 символов: латинские буквы, цифры, точка, дефис или подчёркивание.</small><label>Пароль<input name="password" type="password" autocomplete="${registering ? 'new-password' : 'current-password'}" minlength="12" maxlength="128" required></label><small class="authFieldHint">От 12 до 128 символов.</small>${agreement}<button name="mode" value="${mode}" type="submit" class="black">${registering ? 'Создать аккаунт' : 'Войти'}</button></form>${!registering ? '<p class="authRegisterPrompt">Впервые здесь?</p><button type="button" class="authModeSwitch" onclick="switchFlightAuthMode(\'register\')">Создать аккаунт</button>' : '<p class="authRegisterPrompt">Уже есть аккаунт?</p><button type="button" class="authModeSwitch" onclick="switchFlightAuthMode(\'login\')">Войти</button>'}`}<small class="authDemoFooter">Демо-прототип: реальные билеты и страховые полисы не оформляются, выплаты не производятся.</small><p id="flight-auth-status" role="status"></p></div></div>`);
   document.getElementById('flight-auth-form')?.addEventListener('submit', submitFlightAuth);
+}
+
+function switchFlightAuthMode(mode) {
+  const login = document.querySelector('#flight-auth-form [name="login"]')?.value || '';
+  flightState.authMode = mode === 'register' ? 'register' : 'login';
+  render();
+  const loginInput = document.querySelector('#flight-auth-form [name="login"]');
+  if (loginInput) loginInput.value = login;
 }
 
 const originalRender = render;
 render = function () {
   originalRender();
+  if (page === 5 && flightState.tripView === 'list') {
+    renderSavedTripsPage();
+    app.insertAdjacentHTML('beforeend', widget());
+  }
+  if (page === 5 && flightState.tripView === 'detail') app.insertAdjacentHTML('afterbegin', btn('‹ Все поездки', 'showSavedTrips()', 'alt'));
   arrangeTripGrid();
   if (page === 0 || page === 9) {
     const swap = app.querySelector('.swap');
@@ -272,6 +307,18 @@ render = function () {
   if (page === 5 && paid && policy) {
     const productCard = app.querySelector('.ticketInsurance');
     const ticketsGrid = productCard?.closest('.ticketsGrid');
+    if (productCard && ['ALFA-SR', 'EVRO-SR'].includes(plan)) {
+      const detailsButton = productCard.querySelector('button');
+      const termsSummary = plan === 'ALFA-SR'
+        ? '<div class="ticketProductCompactFact"><span>Порог задержки</span><strong>Строго больше 240 минут</strong></div><div class="ticketProductCompactFact"><span>Учебный расчёт</span><strong>1 250 ₽ за полный час начиная с четвёртого · максимум 15 000 ₽</strong></div><small>Отсчёт с четвёртого полного часа - учебная трактовка.</small>'
+        : '<div class="ticketProductCompactFact"><span>Порог задержки</span><strong>От 240 минут включительно</strong></div><div class="ticketProductCompactFact"><span>Учебная выплата</span><strong>50 € · общий лимит 50 €</strong></div><small>Применимость зависит от территории полиса; валюта договора не подтверждена.</small>';
+      productCard.classList.add('ticketInsuranceCompact');
+      productCard.innerHTML = `<div class="ticketInsuranceHead"><h2>Страховка для поездки</h2><span class="tag">Демо</span></div><div class="ticketProductCompactTop"><strong>${planName()}</strong><span>Цена в демо · ${moneyPrice()} ₽</span></div><div class="ticketProductCompactFacts">${termsSummary}</div>`;
+      if (detailsButton) {
+        detailsButton.textContent = 'Условия карточки';
+        productCard.append(detailsButton);
+      }
+    }
     if (productCard && ticketsGrid && !ticketsGrid.querySelector('.ticketCalculatorCard')) {
       const calculatorCard = document.createElement('section');
       calculatorCard.className = 'ticketCalculatorCard';
@@ -342,11 +389,13 @@ render = function () {
 function openFlightAuth(next) {
   flightState.afterAuth = next || null;
   flightState.authOpen = true;
+  flightState.authMode = 'login';
   render();
 }
 
 function closeFlightAuth() {
   flightState.authOpen = false;
+  flightState.authMode = 'login';
   flightState.afterAuth = null;
   render();
 }
@@ -358,7 +407,8 @@ async function submitFlightAuth(event) {
   const status = document.getElementById('flight-auth-status');
   const values = Object.fromEntries(new FormData(form));
   try {
-    const user = await flightApi('/auth/' + submitter.value, {method: 'POST', body: JSON.stringify(values)});
+    const mode = submitter?.value || form.dataset.mode || 'login';
+    const user = await flightApi('/auth/' + mode, {method: 'POST', body: JSON.stringify(values)});
     flightState.user = user;
     flightState.authOpen = false;
     const next = flightState.afterAuth;
@@ -451,7 +501,11 @@ go = function (nextPage) {
     pageHistory.push(page);
   }
   if (nextPage === 5 && !flightState.user) {
-    openFlightAuth(() => originalGo(5));
+    openFlightAuth(showSavedTrips);
+    return;
+  }
+  if (nextPage === 5) {
+    showSavedTrips();
     return;
   }
   originalGo(nextPage);
@@ -560,6 +614,7 @@ askMvpAssistant = async function () {
       const request = {
         trip_id: flightState.tripId,
         question,
+        product_id: mvpPolicy?.product_id || (insured && ['ALFA-SR', 'EVRO-SR'].includes(plan) ? plan : null),
         history: history.slice(0, -2).slice(-12).map(item => ({role: item.ai ? 'assistant' : 'user', content: item.text.replace(/^Ответ\n/, '')}))
       };
       if (mvpPolicy && mvpClaimPreviewRequest && /сумм|расчет|расчёт|результат|выплат|компенсац|почему|объясн|мой случай/i.test(question)) request.claim_request = mvpClaimPreviewRequest;
@@ -684,21 +739,74 @@ async function restoreFlightAccount() {
   try {
     flightState.user = await flightApi('/auth/me');
     const trips = (await flightApi('/trips')).trips;
-    const latest = trips.find(item => item.checkout_completed);
+    flightState.savedTrips = trips.filter(item => item.checkout_completed);
+    const latest = flightState.savedTrips[0];
     if (latest) {
       flightState.tripId = latest.id;
-      const carrierCode = String(latest.flight_number || '').match(/^[A-Z0-9]{1,2}/)?.[0] || '';
-      const carrierByCode = {FV: 'Россия', SU: 'Аэрофлот', DP: 'Победа', S7: 'S7 Airlines', U6: 'Уральские авиалинии', N4: 'Nordwind'};
-      flightState.selected = {number: latest.flight_number, carrier: latest.carrier || carrierByCode[carrierCode] || '', departure: latest.departure_at || latest.departure_date + 'T', arrival: latest.arrival_at || '', origin: latest.origin, destination: latest.destination, origin_airport: latest.origin_airport || '', destination_airport: latest.destination_airport || '', price_estimate_rub: latest.ticket_price_estimate_rub, passenger_count: latest.passenger_count || 1, flight_class: latest.flight_class || 'Эконом', flight_source: latest.flight_source};
+      flightState.selected = savedTripFlight(latest);
       paid = true;
       policy = Boolean(latest.policy_id);
+      insured = policy;
       if (latest.plan_id) plan = latest.plan_id;
       if (latest.policy_id) mvpPolicy = {policy_id: latest.policy_id, plan_id: latest.plan_id, product_id: latest.product_id, model_id: latest.model_id, rules_version: latest.rules_version, price_rub: latest.price_rub};
     }
   } catch {
     flightState.user = null;
+    flightState.savedTrips = [];
   }
   render();
+}
+
+async function showSavedTrips() {
+  flightState.tripView = 'list';
+  flightState.tripId = null;
+  flightState.selected = null;
+  paid = false;
+  policy = false;
+  insured = false;
+  mvpPolicy = null;
+  await restoreFlightAccount();
+  originalGo(5);
+}
+
+function savedTripFlight(trip) {
+  const carrierCode = String(trip.flight_number || '').match(/^[A-Z0-9]{1,2}/)?.[0] || '';
+  const carrierByCode = {FV: 'Россия', SU: 'Аэрофлот', DP: 'Победа', S7: 'S7 Airlines', U6: 'Уральские авиалинии', N4: 'Nordwind'};
+  return {number: trip.flight_number, carrier: trip.carrier || carrierByCode[carrierCode] || '', departure: trip.departure_at || trip.departure_date + 'T', arrival: trip.arrival_at || '', origin: trip.origin, destination: trip.destination, origin_airport: trip.origin_airport || '', destination_airport: trip.destination_airport || '', price_estimate_rub: trip.ticket_price_estimate_rub, passenger_count: trip.passenger_count || 1, flight_class: trip.flight_class || 'Эконом', flight_source: trip.flight_source};
+}
+
+function renderSavedTripsPage() {
+  const trips = flightState.savedTrips;
+  const cards = trips.map((trip, index) => {
+    const flight = savedTripFlight(trip);
+    const departure = flight.departure.replace('T', ' ').slice(0, 16);
+    const arrival = flight.arrival.replace('T', ' ').slice(0, 16);
+    const products = {'ALFA-SR': 'АльфаТревел Классик C', 'EVRO-SR': 'Евроинс', basic: 'Базовый учебный тариф', extended: 'Расширенный учебный тариф'};
+    const productName = products[trip.product_id || trip.plan_id] || 'Страховка не выбрана';
+    const insurancePrice = trip.price_rub ? ` · ${rubText(trip.price_rub)}` : '';
+    return card(`<div class="savedTripHead"><div><h2>${esc(trip.origin)} — ${esc(trip.destination)}</h2><p>${esc(flight.carrier || 'Перевозчик не указан')} · рейс ${esc(flight.number)}</p></div><span class="tag">Сохранена</span></div><div class="savedTripDetails"><span>Вылет</span><strong>${esc(departure || trip.departure_date)}</strong><span>Прилёт</span><strong>${esc(arrival || 'Время не указано')}</strong><span>Билет · ориентир</span><strong>${ticketPriceText(flight.price_estimate_rub)}</strong><span>Страховка</span><strong>${esc(productName + insurancePrice)}</strong></div>${btn('Открыть поездку', `openSavedTrip(${index})`, 'black')}`, 'savedTripCard');
+  }).join('');
+  app.innerHTML = btn('‹ Назад', 'goBackOneStep()', 'alt') + '<h1>Мои поездки</h1>' + (cards ? `<div class="savedTripsGrid">${cards}</div>` : card('Пока нет сохранённых поездок.' + btn('Выбрать билет', 'go(0)', 'black')));
+}
+
+function openSavedTrip(index) {
+  const trip = flightState.savedTrips[index];
+  if (!trip) return;
+  flightState.tripView = 'detail';
+  flightState.tripId = trip.id;
+  flightState.selected = savedTripFlight(trip);
+  from = trip.origin;
+  to = trip.destination;
+  counts[0] = Math.max(1, Number(trip.passenger_count) || 1);
+  counts[1] = 0;
+  counts[2] = 0;
+  cls = flightState.selected.flight_class;
+  plan = trip.product_id || trip.plan_id || 'ALFA-SR';
+  paid = Boolean(trip.checkout_completed);
+  policy = Boolean(trip.policy_id);
+  insured = policy;
+  mvpPolicy = policy ? {policy_id: trip.policy_id, plan_id: trip.plan_id, product_id: trip.product_id, model_id: trip.model_id, rules_version: trip.rules_version, price_rub: trip.price_rub} : null;
+  originalGo(5);
 }
 
 restoreFlightAccount();

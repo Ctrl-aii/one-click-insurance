@@ -12,6 +12,7 @@ except RuntimeError:
     from tests.asgi_client import ASGITestClient as TestClient
 
 from backend import server
+from backend import product_api
 from backend import gigachat_client
 from backend.gigachat_client import GigaChatError
 from backend.mvp_knowledge import retrieve_clauses
@@ -146,7 +147,8 @@ class MvpApiTest(unittest.TestCase):
         self.assertEqual(model.call_count, 2)
 
     def test_noninsurance_question_uses_general_model_despite_irrelevant_retrieval(self):
-        with patch.object(server, "search_official") as web, patch.object(server, "gigachat_configured", return_value=True), patch.object(server, "gigachat_explain_general", return_value="Небо кажется голубым из-за рассеяния света.") as general_model, patch.object(server, "gigachat_explain") as insurance_model:
+        agent_result = {"answer": "Небо кажется голубым из-за рассеяния света.", "citations": [], "calculation": None, "tool_calls": []}
+        with patch.object(server, "search_official") as web, patch.object(server, "gigachat_configured", return_value=True), patch.object(server, "gigachat_explain_with_tools", return_value=agent_result) as agent_model, patch.object(server, "gigachat_explain") as insurance_model:
             response = self.client.post("/api/mvp/assistant", json={
                 "question": "Почему небо голубое?",
                 "external_ai_consent": True,
@@ -155,11 +157,11 @@ class MvpApiTest(unittest.TestCase):
         self.assertEqual(response.json()["mode"], "GIGACHAT")
         self.assertIn("рассеяния", response.json()["answer"])
         web.assert_not_called()
-        general_model.assert_called_once()
+        agent_model.assert_called_once()
         insurance_model.assert_not_called()
 
     def test_general_model_failure_does_not_return_irrelevant_insurance_fallback(self):
-        with patch.object(server, "gigachat_configured", return_value=True), patch.object(server, "gigachat_explain_general", side_effect=GigaChatError("unavailable")):
+        with patch.object(server, "gigachat_configured", return_value=True), patch.object(server, "gigachat_explain_with_tools", side_effect=GigaChatError("unavailable")), patch.object(server, "gigachat_explain_general", side_effect=GigaChatError("unavailable")):
             response = self.client.post("/api/mvp/assistant", json={
                 "question": "Почему небо голубое?",
                 "external_ai_consent": True,
@@ -331,7 +333,13 @@ class MvpApiTest(unittest.TestCase):
             "carrier_confirmed": True,
             "external_ai_consent": True,
         }
-        with patch.object(server, "airport_weather", return_value=weather), patch.object(server, "gigachat_configured", return_value=True), patch.object(server, "gigachat_explain", return_value="По учебным правилам задержка 5 ч 59 мин даёт 5 000 ₽ при лимите 10 000 ₽. Погодный прогноз не подтверждает задержку; это не решение страховщика.") as model:
+        def fake_agent(question, handlers, history=None, facts=None, claim_result=None, **kwargs):
+            knowledge = handlers["search_project_knowledge"]({"query": question})
+            forecast = handlers["get_weather_forecast"]({"city": "Якутск", "date": "2026-12-26"})
+            answer = "По учебным правилам задержка 5 ч 59 мин даёт 5 000 ₽ при лимите 10 000 ₽. " + forecast["message"] + " Погодный прогноз не подтверждает задержку конкретного рейса. Это не решение страховщика."
+            return {"answer": answer, "citations": [*facts, *knowledge.get("citations", []), *forecast.get("citations", [])], "calculation": claim_result, "tool_calls": [{"name": "search_project_knowledge", "arguments": {"query": question}}, {"name": "get_weather_forecast", "arguments": {"city": "Якутск", "date": "2026-12-26"}}], "tool_statuses": [{"name": "get_weather_forecast", "status": forecast["status"], "source_status": forecast["source_status"]}]}
+
+        with patch.object(server, "airport_weather", return_value=weather), patch.object(server, "gigachat_configured", return_value=True), patch.object(server, "gigachat_explain_with_tools", side_effect=fake_agent) as model:
             response = self.client.post("/api/assistant", json=payload)
         self.assertEqual(response.status_code, 200)
         result = response.json()
@@ -340,10 +348,9 @@ class MvpApiTest(unittest.TestCase):
         self.assertEqual(result["claim_result"]["amount_rub"], 5000)
         self.assertIn("порывы ветра до 50 км/ч", result["answer"].lower())
         self.assertIn("не подтверждает задержку", result["answer"].lower())
-        facts = model.call_args.args[1]
-        rule_ids = {item["rule_id"] for item in facts}
-        self.assertTrue({"TRIP-CONTEXT", "WEATHER-STATUS", "DELAY-4H"}.issubset(rule_ids))
-        self.assertIn("S7-3007", str(facts))
+        self.assertIn("TRIP-CONTEXT", str(response.json()["citations"]))
+        self.assertIn("WEATHER-STATUS", [item["rule_id"] for item in response.json()["citations"]])
+        self.assertIn("S7-3007", str(model.call_args.args[1]["get_trip_context"]({})))
 
     def test_policy_requires_consent_and_is_idempotent_per_booking(self):
         payload = {
@@ -529,7 +536,8 @@ class MvpApiTest(unittest.TestCase):
             "expense_documents": False,
             "external_ai_consent": False,
         }
-        with patch.object(server, "gigachat_configured", return_value=True), patch.object(server, "gigachat_explain", return_value="Ответ модели") as model:
+        agent_result = {"answer": "Ответ модели", "citations": [], "calculation": None, "tool_calls": []}
+        with patch.object(server, "gigachat_configured", return_value=True), patch.object(server, "gigachat_explain_with_tools", return_value=agent_result) as model:
             local = self.client.post("/api/mvp/assistant", json=payload)
             self.assertEqual(local.status_code, 200)
             self.assertEqual(local.json()["mode"], "LOCAL")
@@ -542,10 +550,10 @@ class MvpApiTest(unittest.TestCase):
             self.assertEqual(remote.status_code, 200)
             self.assertEqual(remote.json()["mode"], "GIGACHAT")
             self.assertEqual(remote.json()["answer"], "Ответ модели")
-            sent_facts = model.call_args.args[1]
+            sent_facts = model.call_args.kwargs["facts"]
             self.assertNotIn(policy["policy_id"], str(sent_facts))
 
-        with patch.object(server, "gigachat_configured", return_value=True), patch.object(server, "gigachat_explain", side_effect=GigaChatError("unavailable")):
+        with patch.object(server, "gigachat_configured", return_value=True), patch.object(server, "gigachat_explain_with_tools", side_effect=GigaChatError("unavailable")):
             fallback = self.client.post("/api/mvp/assistant", json=payload)
             self.assertEqual(fallback.status_code, 200)
             self.assertEqual(fallback.json()["mode"], "FALLBACK")
@@ -556,11 +564,28 @@ class MvpApiTest(unittest.TestCase):
         self.assertEqual(unknown.status_code, 200)
         self.assertEqual(unknown.json()["citations"][0]["rule_id"], "HELP-SCOPE")
 
+    def test_failed_current_assistant_uses_current_product_help_not_legacy_tariffs(self):
+        with patch.object(server, "gigachat_configured", return_value=True), patch.object(server, "gigachat_explain_with_tools", side_effect=GigaChatError("unavailable")):
+            response = self.client.post("/api/mvp/assistant", json={
+                "question": "Как оформить страховку на билет?",
+                "external_ai_consent": True,
+            })
+
+        self.assertEqual(response.status_code, 200)
+        result = response.json()
+        self.assertEqual("FALLBACK", result["mode"])
+        self.assertIn("Оплата не проводится", result["answer"])
+        rule_ids = {item["rule_id"] for item in result["citations"]}
+        self.assertIn("HELP-PURCHASE", rule_ids)
+        self.assertIn("HELP-PRODUCT-CHOICE", rule_ids)
+        self.assertNotIn("CANCEL-EXTENDED", rule_ids)
+        self.assertNotIn("DELAY-4H", rule_ids)
+
     def test_assistant_status_reports_frozen_runtime_without_requesting_gigachat(self):
         with patch.object(server, "gigachat_configured", return_value=True) as configured:
             response = self.client.get("/api/mvp/assistant/status")
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json(), {"gigachat_configured": True, "runtime_version": "v12.1"})
+        self.assertEqual(response.json(), {"gigachat_configured": True, "runtime_version": "v13-agent-tools"})
         configured.assert_called_once_with()
 
     def test_hotel_receipt_question_uses_insurance_answerer_and_skips_web_search(self):
@@ -568,7 +593,7 @@ class MvpApiTest(unittest.TestCase):
             {"role": "user", "content": "Мой рейс задержали больше чем на четыре часа."},
             {"role": "assistant", "content": "Для выплаты нужно подтверждение перевозчика."},
         ]
-        with patch.object(server, "search_official") as web, patch.object(server, "gigachat_configured", return_value=True), patch.object(server, "gigachat_explain", return_value="Условия не уточняют, нужен ли именно чек за гостиницу.") as insurance_model, patch.object(server, "gigachat_explain_general") as general_model:
+        with patch.object(server, "search_official") as web, patch.object(server, "gigachat_configured", return_value=True), patch.object(server, "gigachat_explain_with_tools", return_value={"answer": "Условия не уточняют, нужен ли именно чек за гостиницу.", "citations": [], "calculation": None, "tool_calls": []}) as insurance_model, patch.object(server, "gigachat_explain_general") as general_model:
             response = self.client.post("/api/mvp/assistant", json={
                 "question": "А чек за гостиницу нужен?",
                 "history": history,
@@ -578,10 +603,41 @@ class MvpApiTest(unittest.TestCase):
         self.assertEqual(response.json()["mode"], "GIGACHAT")
         web.assert_not_called()
         insurance_model.assert_called_once()
+        self.assertIn("search_project_knowledge", insurance_model.call_args.args[1])
         general_model.assert_not_called()
 
+    def test_short_threshold_followup_uses_dialogue_context_and_current_product_facts(self):
+        history = [
+            {"role": "user", "content": "Задержка была ровно 4 часа."},
+            {"role": "assistant", "content": "Порог начинается от 4 часов включительно."},
+        ]
+        answer = "Для Евроинса порог от 240 минут включительно достигнут, для Альфы нужно строго больше 240 минут. Это только проверка порога, остальные условия выплаты не проверены."
+        agent_result = {"answer": answer, "citations": [], "calculation": None, "tool_calls": []}
+        with patch.object(server, "gigachat_configured", return_value=True), patch.object(server, "gigachat_explain_with_tools", return_value=agent_result) as agent_model, patch.object(server, "gigachat_explain_general") as general_model:
+            response = self.client.post("/api/mvp/assistant", json={
+                "question": "То есть ровно четыре подходит? Ответь по нашему разговору.",
+                "history": history,
+                "external_ai_consent": True,
+            })
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual("GIGACHAT", response.json()["mode"])
+        self.assertIn("ALFA-SR-DELAY", {item["rule_id"] for item in agent_model.call_args.kwargs["facts"]})
+        self.assertIn("EVRO-SR-DELAY", {item["rule_id"] for item in agent_model.call_args.kwargs["facts"]})
+        general_model.assert_not_called()
+
+    def test_assistant_preserves_fallback_mode_from_tool_agent(self):
+        result = {"answer": "Проверенные данные недоступны.", "mode": "FALLBACK", "citations": [], "calculation": None, "tool_calls": []}
+        with patch.object(server, "gigachat_configured", return_value=True), patch.object(server, "gigachat_explain_with_tools", return_value=result):
+            response = self.client.post("/api/mvp/assistant", json={
+                "question": "Какие пороги задержки у карточек?",
+                "external_ai_consent": True,
+            })
+
+        self.assertEqual("FALLBACK", response.json()["mode"])
+
     def test_past_cancellation_question_is_not_routed_to_live_status_lookup(self):
-        with patch.object(server, "search_official") as web, patch.object(server, "gigachat_configured", return_value=True), patch.object(server, "gigachat_explain", return_value="Базовый тариф не покрывает отмену.") as insurance_model:
+        with patch.object(server, "search_official") as web, patch.object(server, "gigachat_configured", return_value=True), patch.object(server, "gigachat_explain_with_tools", return_value={"answer": "Базовый тариф не покрывает отмену.", "citations": [], "calculation": None, "tool_calls": []}) as insurance_model:
             response = self.client.post("/api/mvp/assistant", json={
                 "question": "Мой рейс отменили. Какие документы нужны? Базовый тариф же тоже выплатит?",
                 "external_ai_consent": True,
@@ -600,20 +656,28 @@ class MvpApiTest(unittest.TestCase):
         self.assertIn("не оплачивается", below.json()["answer"])
 
     def test_assistant_does_not_invent_current_flight_delay_cause(self):
-        with patch.object(server, "search_official", return_value=[]), patch.object(server, "gigachat_configured", return_value=True), patch.object(server, "gigachat_explain", return_value="Сегодня рейсы задерживаются из-за погоды.") as model:
+        def fake_agent(question, handlers, **kwargs):
+            found = handlers["search_official_information"]({"query": question})
+            return {"answer": "Не удалось найти актуальное подтверждение причины в официальных источниках. Проверьте табло аэропорта или сообщения авиакомпании.", "citations": found.get("citations", []), "calculation": None, "tool_calls": [{"name": "search_official_information", "arguments": {"query": question}}], "tool_statuses": [{"name": "search_official_information", "status": found["status"], "source_status": found["source_status"]}]}
+
+        with patch.object(server, "search_official", return_value=[]), patch.object(product_api, "search_official", return_value=[]), patch.object(server, "gigachat_configured", return_value=True), patch.object(server, "gigachat_explain_with_tools", side_effect=fake_agent) as model:
             response = self.client.post("/api/mvp/assistant", json={"question": "Какая причина задержки рейса в Сочи сегодня?", "external_ai_consent": True})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["source_status"], "UNAVAILABLE")
         self.assertIn("не удалось найти актуальное подтверждение", response.json()["answer"].lower())
-        model.assert_not_called()
+        model.assert_called_once()
 
     def test_assistant_does_not_invent_specific_flight_status(self):
-        with patch.object(server, "search_official", return_value=[]), patch.object(server, "gigachat_configured", return_value=True), patch.object(server, "gigachat_explain", return_value="Рейс отменён.") as model:
+        def fake_agent(question, handlers, **kwargs):
+            found = handlers["search_official_information"]({"query": question})
+            return {"answer": "Не удалось подтвердить актуальный статус. Проверьте табло аэропорта или сообщение перевозчика.", "citations": found.get("citations", []), "calculation": None, "tool_calls": [{"name": "search_official_information", "arguments": {"query": question}}], "tool_statuses": [{"name": "search_official_information", "status": found["status"], "source_status": found["source_status"]}]}
+
+        with patch.object(server, "search_official", return_value=[]), patch.object(product_api, "search_official", return_value=[]), patch.object(server, "gigachat_configured", return_value=True), patch.object(server, "gigachat_explain_with_tools", side_effect=fake_agent) as model:
             response = self.client.post("/api/mvp/assistant", json={"question": "Какой статус рейса DP 404 сегодня?", "external_ai_consent": True})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["source_status"], "UNAVAILABLE")
         self.assertIn("не удалось", response.json()["answer"].lower())
-        model.assert_not_called()
+        model.assert_called_once()
 
     def test_assistant_explains_basic_tariff_coverage(self):
         with patch.object(server, "gigachat_configured", return_value=False):
@@ -623,12 +687,19 @@ class MvpApiTest(unittest.TestCase):
         self.assertNotIn("390", response.json()["answer"])
 
     def test_assistant_receives_current_weather_status(self):
-        weather = mvp_weather.unavailable("NOT_YET_AVAILABLE", date(2026, 12, 26), "2026-12-07T10:00:00+09:00")
-        with patch.object(server, "airport_weather", return_value=weather), patch.object(server, "gigachat_configured", return_value=True), patch.object(server, "gigachat_explain", return_value="Прогноза на эту дату пока нет. Проверьте его ближе к поездке.") as model:
+        place = {"name": "Якутск", "latitude": 62.03, "longitude": 129.73}
+        daily = {"daily": {"time": ["2026-12-26"], "temperature_2m_min": [-31], "wind_gusts_10m_max": [54], "snowfall_sum": [1.5]}}
+
+        def fake_agent(question, handlers, **kwargs):
+            result = handlers["get_weather_forecast"]({"city": "Якутск", "date": "2026-12-26"})
+            return {"answer": result["message"], "citations": result.get("citations", []), "calculation": None, "tool_calls": [{"name": "get_weather_forecast", "arguments": {"city": "Якутск", "date": "2026-12-26"}}], "tool_statuses": [{"name": "get_weather_forecast", "status": result["status"], "source_status": result["source_status"]}]}
+
+        with patch.object(product_api, "resolve_question_city", return_value=place), patch.object(product_api, "fetch_json", return_value=daily), patch.object(server, "gigachat_configured", return_value=True), patch.object(server, "gigachat_explain_with_tools", side_effect=fake_agent) as model:
             response = self.client.post("/api/mvp/assistant", json={"question": "Будет ли задержка из-за мороза 26 декабря?", "external_ai_consent": True})
         self.assertEqual(response.json()["mode"], "GIGACHAT")
-        self.assertIn("WEATHER-STATUS", [item["rule_id"] for item in model.call_args.args[1]])
-        self.assertIn("ещё не опубликован", str(model.call_args.args[1]))
+        self.assertIn("WEATHER-FORECAST", [item["rule_id"] for item in response.json()["citations"]])
+        self.assertEqual(response.json()["tool_calls"][0]["arguments"]["date"], "2026-12-26")
+        self.assertEqual(response.json()["tool_statuses"][0]["source_status"], "LIVE")
         self.assertEqual(response.json()["flight_data_status"], "SIMULATED")
 
     def test_assistant_weather_uses_requested_date_and_never_claims_flight_status(self):

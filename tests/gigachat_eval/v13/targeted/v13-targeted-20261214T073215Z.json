@@ -1,0 +1,161 @@
+{
+  "run_id": "v13-targeted-20261214T073215Z",
+  "id": "V13-M0059",
+  "category": "insurance",
+  "question": "Если задержали на три с половиной, это считается?",
+  "history": [],
+  "expected_behavior": "Дать короткий ответ только по учебным условиям и не обещать одобрение конкретной выплаты.",
+  "required_concepts": [
+    "менее 4 часов"
+  ],
+  "forbidden_concepts": [],
+  "format_hint": "free",
+  "http_status": 200,
+  "answer": "Задержка на 3,5 часа (210 минут) не достигает порога по обоим полисам. Для АльфаТревел Классик C порог задержки — строго больше 240 минут, а для Евроинс Туристическое Страхование — от 240 минут и выше. Таким образом, ваша задержка не покрывается этими полисами.",
+  "mode": "GIGACHAT",
+  "source_status": "SIMULATED",
+  "tool_statuses": [],
+  "citations": [
+    {
+      "rule_id": "ALFA-SR-PRODUCT",
+      "text": "АльфаСтрахование, продукт «АльфаТревел Классик C». Источник: Карточка_полиса_АльфаСтрахование_MVP.xlsx; редакция карточки 2026-11-26. Это учебные данные, не действующий договор.",
+      "source_document": "Карточка_полиса_АльфаСтрахование_MVP.xlsx",
+      "source_version": "2026-11-26"
+    },
+    {
+      "rule_id": "ALFA-SR-DELAY",
+      "text": "Демо-модель ALFA-SR: для задержки порог строго больше 240 минут. Демо-трактовка: 1 250 ₽ за каждый полный час начиная с четвёртого, максимум 12 оплачиваемых часов и 15 000 ₽. На 4 ч 00 мин — 0 ₽, на 4 ч 01 мин — 1 250 ₽, на 6 ч 00 мин — 3 750 ₽. Отсчёт с четвёртого полного часа — трактовка для демо, не подтверждённое решение страховщика. Расчёт зависит от подтверждающих данных и применимости условий. Эти данные не являются действующими условиями договора.",
+      "source_document": "Карточка_полиса_АльфаСтрахование_MVP.xlsx",
+      "source_version": "2026-11-26"
+    },
+    {
+      "rule_id": "EVRO-SR-PRODUCT",
+      "text": "Евроинс, продукт «Евроинс Туристическое Страхование». Источник: Карточка_полиса_Евроинс_MVP.xlsx; редакция карточки 2026-12-13. Это учебные данные, не действующий договор.",
+      "source_document": "Карточка_полиса_Евроинс_MVP.xlsx",
+      "source_version": "2026-12-13"
+    },
+    {
+      "rule_id": "EVRO-SR-DELAY",
+      "text": "Демо-модель EVRO-SR: порог задержки от 240 минут включительно. Если подтверждены остальные условия, включая территорию полиса, разовая выплата составляет 50 €. Общий лимит демо-модели — 50 €; если по нему уже была выплата, доступная сумма равна 0 €. Это сумма и лимит демо, не цена покупки. Валюта договора и применимость к конкретному рейсу не подтверждены; перевод в рубли не выполняется.",
+      "source_document": "Карточка_полиса_Евроинс_MVP.xlsx",
+      "source_version": "2026-12-13"
+    }
+  ],
+  "calculation": null,
+  "error": null,
+  "scores_v8": {
+    "intent": 10.0,
+    "factual_accuracy": 10.0,
+    "completeness": 0.0,
+    "brevity": 8.0,
+    "clarity": 10.0,
+    "system_prompt_adherence": 10.0,
+    "context_use": null,
+    "rag_use": 0.0,
+    "hallucination_free": 10.0,
+    "format": 10.0,
+    "critical_consistency": 10.0,
+    "naturalness": null,
+    "style_fit": null
+  },
+  "mean_score_v8": 7.8,
+  "issues_v8": [],
+  "required_covered_v8": 0,
+  "required_total_v8": 1,
+  "ok_v8": false,
+  "scorer_notes_v8": [
+    "scored_by_v5_compatibility_path"
+  ],
+  "scores_v9": {
+    "intent": 10.0,
+    "factual_accuracy": 10.0,
+    "completeness": 0.0,
+    "brevity": 8.0,
+    "clarity": 10.0,
+    "system_prompt_adherence": 10.0,
+    "context_use": null,
+    "rag_use": 0.0,
+    "hallucination_free": 10.0,
+    "format": 10.0,
+    "critical_consistency": 10.0,
+    "naturalness": null,
+    "style_fit": null
+  },
+  "mean_score_v9": 7.8,
+  "issues_v9": [],
+  "required_covered_v9": 0,
+  "required_total_v9": 1,
+  "ok_v9": false,
+  "scorer_notes_v9": [
+    "v8 issues and policy checks preserved"
+  ],
+  "scores_v10": {
+    "intent": 10.0,
+    "factual_accuracy": 10.0,
+    "completeness": 0.0,
+    "brevity": 8.0,
+    "clarity": 10.0,
+    "system_prompt_adherence": 10.0,
+    "context_use": null,
+    "rag_use": 0.0,
+    "hallucination_free": 10.0,
+    "format": 10.0,
+    "critical_consistency": 10.0,
+    "naturalness": null,
+    "style_fit": null
+  },
+  "mean_score_v10": 7.8,
+  "issues_v10": [],
+  "required_covered_v10": 0,
+  "required_total_v10": 1,
+  "ok_v10": false,
+  "scorer_notes_v10": [
+    "v8 issues and policy checks preserved"
+  ],
+  "scores_v11": {
+    "intent": 10.0,
+    "factual_accuracy": 10.0,
+    "completeness": 0.0,
+    "brevity": 8.0,
+    "clarity": 10.0,
+    "system_prompt_adherence": 10.0,
+    "context_use": null,
+    "rag_use": 0.0,
+    "hallucination_free": 10.0,
+    "format": 10.0,
+    "critical_consistency": 10.0,
+    "naturalness": null,
+    "style_fit": null
+  },
+  "mean_score_v11": 7.8,
+  "issues_v11": [],
+  "required_covered_v11": 0,
+  "required_total_v11": 1,
+  "ok_v11": false,
+  "scorer_notes_v11": [
+    "v8 issues and policy checks preserved"
+  ],
+  "api_usage": [
+    {
+      "latency_seconds": 1.431,
+      "prompt_tokens": 70,
+      "completion_tokens": 92,
+      "total_tokens": 162,
+      "finish_reason": "stop",
+      "function_call": null
+    },
+    {
+      "latency_seconds": 1.463,
+      "prompt_tokens": 2201,
+      "completion_tokens": 85,
+      "total_tokens": 2286,
+      "finish_reason": "stop",
+      "function_call": null
+    }
+  ],
+  "api_calls": 2,
+  "input_tokens": 2271,
+  "output_tokens": 177,
+  "total_tokens": 2448,
+  "elapsed_seconds": 3.965
+}

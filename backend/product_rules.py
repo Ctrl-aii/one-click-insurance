@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from decimal import Decimal, ROUND_HALF_UP
 
 
@@ -110,8 +111,115 @@ def product_facts(product_id: str) -> list[dict[str, str]]:
         {"rule_id": f"{product_id}-LIMIT", "text": f"Общий предел учебной модели: {_money_text(product['limit'], product['currency'])} {'₽' if product['currency'] == 'RUB' else '€'}. Это не подтверждённый лимит действующего договора.", "source_document": product["source_document"], "source_version": product["rules_version"]},
         {"rule_id": f"{product_id}-DOCUMENTS", "text": "В карточке для расчёта указаны регистрация, подтверждение перевозчика, исходный билет и посадочный талон. Отдельно проверяются включение риска, период, территория и исключения. Карточка не заменяет полный текст договора.", "source_document": product["source_document"], "source_version": product["rules_version"]},
         {"rule_id": f"{product_id}-RECOMMENDATION", "text": recommendation, "source_document": "Сравнение_полисов_и_API_MVP.xlsx", "source_version": product["rules_version"]},
-        {"rule_id": f"{product_id}-CLAIMS", "text": "Калькулятор выдаёт только предварительный результат по учебным данным. Он не подтверждает событие, не проверяет документы и не принимает решение о реальной выплате.", "source_document": product["source_document"], "source_version": product["rules_version"]},
+        {"rule_id": f"{product_id}-CLAIMS", "text": "Калькулятор выдаёт только предварительный результат по учебным данным для задержки рейса. Условия по отмене и багажу в этой карточке не подтверждены. Калькулятор не подтверждает событие, не проверяет документы и не принимает решение о реальной выплате.", "source_document": product["source_document"], "source_version": product["rules_version"]},
     ]
+
+
+def product_catalog_facts() -> list[dict[str, str]]:
+    return [
+        fact
+        for product_id in PRODUCTS
+        for fact in product_facts(product_id)
+        if str(fact.get("rule_id", "")).endswith(("-PRODUCT", "-PRICE"))
+    ]
+
+
+def asks_for_product_catalog(question: str) -> bool:
+    normalized = question.lower().replace("ё", "е")
+    return bool(re.search(
+        r"(?:какие|какой|а\s+еще|еще|другие|есть\s+ли).{0,35}(?:страхов\w*|полис\w*|тариф\w*|вариант\w*|карточк\w*|продукт\w*|опци\w*)|"
+        r"(?:вариант\w*|опци\w*|продукт\w*|карточк\w*|тариф\w*).{0,30}(?:страхов\w*|еще|друг\w*|есть|доступ\w*)",
+        normalized,
+    ))
+
+
+def current_product_context_facts(question: str, selected_product: str | None = None) -> list[dict[str, str]]:
+    facts = [*product_catalog_facts(), *relevant_product_facts(question, selected_product)]
+    unique = {}
+    for fact in facts:
+        unique.setdefault(fact.get("rule_id"), fact)
+    return list(unique.values())
+
+
+def relevant_product_facts(question: str, selected_product: str | None = None) -> list[dict[str, str]]:
+    normalized = question.lower().replace("ё", "е")
+    asks_comparison = bool(re.search(r"сравн|сопостав|разниц|отлич|какой.{0,30}лучше|какую.{0,30}выбр|оба продукта|две карточ", normalized))
+    asks_available_options = bool(re.search(r"(?:какие|какой|а\s+еще|еще|другие|есть\s+ли).{0,35}(?:вариант|продукт|карточк|страхов|опци|предлож)|(?:вариант|опци|продукт|карточк)\w*.{0,30}(?:еще|друг|есть|доступ)", normalized))
+    asks_general_insurance = bool(re.search(r"про\s+страхов|страховк\w*\s+(?:в\s+целом|вообще)|страховани\w*\s+(?:в\s+целом|вообще)|вариант\w*\s+страхов", normalized))
+    asks_legacy_mapping = bool(re.search(r"базов|расширенн", normalized))
+    asks_comparison = asks_comparison or asks_available_options or asks_general_insurance
+    named_products = []
+    if re.search(r"альф|классик\s*c", normalized):
+        named_products.append("ALFA-SR")
+    if re.search(r"евро\s*инс", normalized):
+        named_products.append("EVRO-SR")
+
+    if asks_comparison or asks_legacy_mapping:
+        product_ids = list(PRODUCTS)
+    elif named_products:
+        product_ids = list(dict.fromkeys(named_products))
+    elif selected_product in PRODUCTS:
+        product_ids = [selected_product]
+    else:
+        product_ids = list(PRODUCTS)
+
+    candidates = [fact for product_id in product_ids for fact in product_facts(product_id)]
+    if asks_comparison:
+        return candidates
+
+    target_suffixes = {"PRODUCT"}
+    asks_price = bool(re.search(r"цен|стоим|прем|сколько.{0,30}стои", normalized))
+    asks_payout = bool(re.search(r"выплат|компенсац|начисл|сумм|сколько.{0,30}(?:получ|вернут|выплат)", normalized))
+    asks_delay = bool(re.search(r"задерж|опоздал|порог|час|минут", normalized))
+    asks_limit = bool(re.search(r"лимит|предел|максимум", normalized))
+    asks_documents = bool(re.search(r"документ|билет|талон|регистрац|подтвержден|справк|чек|квитанц|отел|гостиниц", normalized))
+    asks_territory = bool(re.search(r"территор|страна|росси|валют|евро|рубл", normalized))
+    asks_unconfirmed_event = bool(re.search(r"отмен|снят|снял|багаж|чемодан|расход|покрыт|событи", normalized))
+    asks_overview = bool(re.search(r"страхов|полис|карточк|услови|покрыва", normalized))
+    asks_recommendation = bool(re.search(r"выбр|подход|рекомендац|совет|лучше", normalized))
+
+    if asks_price:
+        target_suffixes.add("PRICE")
+    if asks_payout:
+        target_suffixes.update(("DELAY", "LIMIT", "CLAIMS"))
+    if asks_delay:
+        target_suffixes.add("DELAY")
+    if asks_limit:
+        target_suffixes.update(("LIMIT", "DELAY"))
+    asks_non_delay_event = bool(re.search(r"отмен|снят|снял|багаж|чемодан", normalized)) and not asks_delay
+    if asks_documents and not asks_non_delay_event:
+        target_suffixes.update(("DOCUMENTS", "CLAIMS"))
+    if asks_territory:
+        target_suffixes.update(("DELAY", "CLAIMS"))
+    if asks_unconfirmed_event:
+        target_suffixes.add("CLAIMS")
+    if asks_recommendation:
+        target_suffixes.update(("PRICE", "DELAY", "RECOMMENDATION", "CLAIMS"))
+    if asks_overview and len(target_suffixes) == 1:
+        target_suffixes.update(("PRICE", "DELAY", "RECOMMENDATION", "CLAIMS"))
+
+    selected_facts = [fact for fact in candidates if fact["rule_id"].rsplit("-", 1)[-1] in target_suffixes]
+    if selected_facts:
+        return selected_facts
+
+    tokens = [token for token in re.findall(r"[а-яa-z0-9]+", normalized) if len(token) >= 4]
+    ranked = []
+    for fact in candidates:
+        if fact["rule_id"].endswith("-PRODUCT"):
+            continue
+        fact_tokens = re.findall(r"[а-яa-z0-9]+", fact["text"].lower().replace("ё", "е"))
+        score = sum(1 for token in tokens if any(word.startswith(token[:4]) or token.startswith(word[:4]) for word in fact_tokens if len(word) >= 4))
+        if score:
+            ranked.append((score, fact))
+    ranked.sort(key=lambda item: (-item[0], item[1]["rule_id"]))
+    per_product = {product_id: [] for product_id in product_ids}
+    for _, fact in ranked:
+        parts = fact["rule_id"].split("-")
+        product_id = "-".join(parts[:2])
+        if product_id in per_product and len(per_product[product_id]) < 3:
+            per_product[product_id].append(fact)
+    product_facts_by_id = {product_id: [fact for fact in candidates if fact["rule_id"] == f"{product_id}-PRODUCT"] for product_id in product_ids}
+    return [fact for product_id in product_ids for fact in [*product_facts_by_id[product_id], *per_product[product_id]]]
 
 
 def local_product_answer(product_ids: list[str], question: str) -> str:

@@ -1,0 +1,27 @@
+{
+  "run_id": "v13-control-20261214T064046Z",
+  "split": "control",
+  "status": "COMPLETED",
+  "dataset_count": 300,
+  "completed_cases": 300,
+  "mode_counts": {
+    "GIGACHAT": 275,
+    "LOCAL": 0,
+    "FALLBACK": 25,
+    "ERROR": 0
+  },
+  "api_requests": 435,
+  "api_tokens_used": 539309,
+  "mean_response_seconds": 2.546,
+  "resumed_from_interrupted_run": false,
+  "resumed_case_count": 0,
+  "result_file": "v13-control-20261214T064046Z.jsonl",
+  "token_budget": {
+    "historical_upper_bound_tokens": 6000000,
+    "newly_tracked_tokens": 21657676,
+    "total_upper_bound_tokens": 27657676,
+    "development_limit_tokens": 90000000,
+    "final_reserve_tokens": 10000000,
+    "remaining_before_development_stop": 62342324
+  }
+}

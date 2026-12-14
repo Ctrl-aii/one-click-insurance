@@ -43,6 +43,15 @@ function showMvpForecast() {
 }
 
 function markMvpFlightSimulation() {
+  const results = document.querySelector('#app[data-page="10"] .scheduleResultsGrid');
+  if (results) {
+    if (results.nextElementSibling?.classList.contains('scheduleDataNotice')) return;
+    const notice = document.createElement('small');
+    notice.className = 'flightDataNotice scheduleDataNotice';
+    notice.textContent = 'Учебные примеры рейсов. Статус не подтверждается в реальном времени.';
+    results.after(notice);
+    return;
+  }
   const card = document.querySelector('.flightCard');
   if (!card || card.querySelector('.flightDataNotice')) return;
   const note = document.createElement('small');
@@ -327,6 +336,7 @@ async function askMvpAssistant() {
         question,
         history: history.slice(0, -2).slice(-8).map(item => ({role: item.ai ? 'assistant' : 'user', content: item.text.replace(/^Ответ\n/, '')})),
         policy_id: mvpPolicy?.policy_id || null,
+        product_id: mvpPolicy?.product_id || (insured && ['ALFA-SR', 'EVRO-SR'].includes(plan) ? plan : null),
         external_ai_consent: true
       })
     });

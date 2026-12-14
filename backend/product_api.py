@@ -19,11 +19,12 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
 from pydantic import BaseModel, Field, model_validator
 
 from backend.mvp_rules import delay_minutes_from_hours, evaluate_claim
-from backend.mvp_knowledge import airspace_refund_answer, conversational_answer, mentioned_plan, retrieve_clauses
-from backend.gigachat_client import GigaChatError, configured as gigachat_configured, explain as gigachat_explain, explain_general as gigachat_explain_general, explain_calculation as gigachat_explain_calculation, explain_weather as gigachat_explain_weather
+from backend.mvp_knowledge import airspace_refund_answer, asks_for_trip_specific_context, contextualize_question, conversational_answer, mentioned_plan, retrieve_clauses, retrieve_current_help_clauses
+from backend.gigachat_client import GigaChatError, configured as gigachat_configured, explain as gigachat_explain, explain_general as gigachat_explain_general, explain_calculation as gigachat_explain_calculation, explain_weather as gigachat_explain_weather, explain_with_tools as gigachat_explain_with_tools
 from backend import rasp
-from backend.product_rules import PRODUCTS, evaluate_policy_product, get_product, local_product_answer, product_facts, public_product
+from backend.product_rules import PRODUCTS, asks_for_product_catalog, current_product_context_facts, evaluate_policy_product, evaluate_product_claim, get_product, local_product_answer, product_facts, public_product
 from backend.ticket_prices import estimate_ticket_price_rub, known_city_coordinates
+from backend.official_web import search_official
 
 
 DATABASE = Path(__file__).resolve().parent.parent / "data" / "product.sqlite3"
@@ -32,6 +33,7 @@ LOGIN_PATTERN = re.compile(r"^[a-z0-9._-]{3,30}$")
 FLIGHT_PATTERN = re.compile(r"^[A-Z0-9А-ЯЁ-]{2,12}$")
 PLANS = {"basic": 390, "extended": 790}
 SESSION_AGE = 7 * 24 * 3600
+TERMS_VERSION = "2026-12-14-v1"
 ATTEMPTS = {}
 
 
@@ -53,7 +55,8 @@ def initialize_database():
         connection.executescript("""
             CREATE TABLE IF NOT EXISTS users (
                 id TEXT PRIMARY KEY, login TEXT NOT NULL UNIQUE,
-                salt TEXT NOT NULL, password_hash TEXT NOT NULL, created_at TEXT NOT NULL
+                salt TEXT NOT NULL, password_hash TEXT NOT NULL, created_at TEXT NOT NULL,
+                terms_accepted_at TEXT, terms_version TEXT
             );
             CREATE TABLE IF NOT EXISTS sessions (
                 token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL,
@@ -85,6 +88,11 @@ def initialize_database():
                 FOREIGN KEY (user_id) REFERENCES users(id)
             );
         """)
+        user_columns = {row["name"] for row in connection.execute("PRAGMA table_info(users)")}
+        if "terms_accepted_at" not in user_columns:
+            connection.execute("ALTER TABLE users ADD COLUMN terms_accepted_at TEXT")
+        if "terms_version" not in user_columns:
+            connection.execute("ALTER TABLE users ADD COLUMN terms_version TEXT")
         columns = {row["name"] for row in connection.execute("PRAGMA table_info(product_claims)")}
         if "submission_id" not in columns:
             connection.execute("ALTER TABLE product_claims ADD COLUMN submission_id TEXT")
@@ -166,18 +174,25 @@ class Credentials(BaseModel):
     password: str = Field(min_length=12, max_length=128)
 
 
+class RegistrationCredentials(Credentials):
+    agreement_accepted: bool = False
+
+
 @router.post("/auth/register", dependencies=[Depends(require_browser_request)])
-def register(body: Credentials, request: Request, response: Response):
+def register(body: RegistrationCredentials, request: Request, response: Response):
+    if not body.agreement_accepted:
+        raise HTTPException(422, "Для регистрации нужно принять пользовательское соглашение.")
     login = body.login.strip().lower()
     if not LOGIN_PATTERN.fullmatch(login):
-        raise HTTPException(422, "Логин: 3–30 латинских букв, цифр, точек или дефисов.")
+        raise HTTPException(422, "Логин: 3–30 латинских букв, цифр, точек, дефисов или подчёркиваний.")
     salt = secrets.token_hex(16)
     account_id = secrets.token_hex(16)
+    created_at = datetime.now(timezone.utc).isoformat()
     try:
         with database() as connection:
             connection.execute(
-                "INSERT INTO users VALUES (?,?,?,?,?)",
-                (account_id, login, salt, password_hash(body.password, salt), datetime.now(timezone.utc).isoformat()),
+                "INSERT INTO users (id,login,salt,password_hash,created_at,terms_accepted_at,terms_version) VALUES (?,?,?,?,?,?,?)",
+                (account_id, login, salt, password_hash(body.password, salt), created_at, created_at, TERMS_VERSION),
             )
     except sqlite3.IntegrityError as error:
         raise HTTPException(409, "Этот логин уже занят.") from error
@@ -594,6 +609,7 @@ class AssistantInput(BaseModel):
     trip_id: str
     question: str = Field(min_length=2, max_length=500)
     history: list[dict[str, str]] = Field(default_factory=list, max_length=20)
+    product_id: str | None = Field(default=None, pattern="^(ALFA-SR|EVRO-SR)$")
     claim_request: ClaimInput | None = None
 
 
@@ -699,28 +715,113 @@ def resolve_question_city(name: str) -> dict | None:
     return None
 
 
-@router.post("/assistant/flight-advice", dependencies=[Depends(require_browser_request)])
-def flight_advice(body: FlightAdviceInput):
-    city_name = question_destination(body.question)
-    place = resolve_question_city(city_name) if city_name else resolve_place(body.destination_id) if body.destination_id else None
-    origin_name = question_origin(body.question)
-    origin = resolve_question_city(origin_name) if origin_name else resolve_place(body.origin_id) if body.origin_id else None
-    target = question_date(body.question) or body.departure_date
-    if not place and (city_name or body.destination_id):
-        city = city_name or "выбранного города"
-        return {"answer": f"Город {city} указан, но найти прогноз для него сейчас не удалось. Попробуйте выбрать город ещё раз.", "source_status": "CITY_UNAVAILABLE"}
-    if not place or not target:
-        missing = "город и дату" if not place and not target else "город" if not place else "дату"
-        return {"answer": f"Уточните {missing} рейса, и я проверю прогноз. Без этих данных нельзя оценить погодные условия.", "source_status": "MISSING_CONTEXT"}
-    if target < date.today():
-        return {"answer": "Эта дата уже прошла. Уточните будущую дату рейса, и я проверю прогноз.", "source_status": "PAST_DATE"}
-    day = target.strftime("%d.%m.%Y")
-    city = place["name"]
-    if (target - date.today()).days > 15:
-        return {"answer": f"Прогноз для города {city} на {day} ещё недоступен. Сейчас нельзя сказать, возможна ли задержка из-за погоды. Ближе к вылету проверьте прогноз и статус рейса у авиакомпании.", "source_status": "NOT_YET_AVAILABLE", "city": city, "date": target.isoformat()}
-    def forecast(city_place):
+def build_assistant_tools(account_id: str, trip: dict | None, policy: dict | None, question: str, claim_request: dict | None = None, existing_calculation: dict | None = None, product_context_id: str | None = None):
+    trip_data = dict(trip) if trip and asks_for_trip_specific_context(question) else None
+    policy_data = dict(policy) if policy else None
+    selected_product_id = (policy_data or {}).get("product_id") if policy_data else product_context_id
+
+    def search_knowledge(arguments):
+        query = str(arguments.get("query", "")).strip()[:180]
+        selected = selected_product_id
+        stored_legacy_plan = (policy_data or {}).get("plan_id") if not selected and not asks_for_product_catalog(query) else None
+        legacy_plan = stored_legacy_plan if stored_legacy_plan in {"basic", "extended"} else None
+        if legacy_plan:
+            retrieved = retrieve_clauses(query, legacy_plan)
+        else:
+            retrieved = current_product_context_facts(query, selected)
+            retrieved.extend(retrieve_current_help_clauses(query))
+        unique = []
+        seen = set()
+        for item in retrieved:
+            key = (item.get("rule_id"), item.get("source_document"))
+            if key not in seen:
+                seen.add(key)
+                unique.append(item)
+        return {"status": "FOUND" if unique else "NOT_FOUND", "source_status": "SIMULATED", "citations": unique[:12]}
+
+    def trip_context(_arguments):
+        if not trip_data:
+            return {"status": "NOT_FOUND", "message": "В текущем обращении нет выбранной поездки."}
+        result = {
+            "origin": trip_data.get("origin"),
+            "destination": trip_data.get("destination"),
+            "departure_date": trip_data.get("departure_date"),
+            "flight_number": trip_data.get("flight_number"),
+            "flight_source": trip_data.get("flight_source"),
+        }
+        if policy_data:
+            product = get_product(policy_data.get("product_id"))
+            result["selected_policy"] = {
+                "product_id": policy_data.get("product_id"),
+                "plan_id": policy_data.get("plan_id"),
+                "price_rub": policy_data.get("price_rub"),
+                "rules_version": policy_data.get("rules_version"),
+                "product_name": product.get("name") if product else None,
+                "demo_only": bool(policy_data.get("demo_only", 0)),
+            }
+        elif selected_product_id in PRODUCTS:
+            product = get_product(selected_product_id)
+            result["selected_product"] = {
+                "product_id": selected_product_id,
+                "product_name": product.get("name"),
+                "price_rub": float(product["price_rub"]),
+                "status": "Выбрана карточка для поездки; полис ещё не оформлен.",
+            }
+        result["flight_status"] = "Фактический статус рейса не проверен."
+        return {"status": "FOUND", "source_status": "SIMULATED", "trip": result}
+
+    def find_my_trips(arguments):
+        query = str(arguments.get("query", "")).strip().casefold()
+        with database() as connection:
+            rows = connection.execute(
+                """SELECT t.id,t.origin,t.destination,t.departure_date,t.flight_number,t.flight_source,
+                          p.product_id,p.plan_id,p.price_rub
+                   FROM trips t LEFT JOIN product_policies p ON p.trip_id=t.id AND p.user_id=t.user_id
+                   WHERE t.user_id=? ORDER BY t.created_at DESC LIMIT 20""",
+                (account_id,),
+            ).fetchall()
+        trips = []
+        for row in rows:
+            item = dict(row)
+            if query and not any(query in str(item.get(key, "")).casefold() for key in ("origin", "destination", "departure_date", "flight_number", "product_id", "plan_id")):
+                continue
+            product = get_product(item.get("product_id"))
+            trips.append({
+                "origin": item["origin"], "destination": item["destination"],
+                "departure_date": item["departure_date"], "flight_number": item["flight_number"],
+                "flight_source": item["flight_source"],
+                "selected_product": product["name"] if product else item.get("plan_id"),
+                "price_rub": item.get("price_rub"),
+            })
+        return {"status": "FOUND" if trips else "NOT_FOUND", "source_status": "SIMULATED", "trips": trips[:5]}
+
+    def get_weather(arguments):
+        city = str(arguments.get("city", "")).strip()[:80]
+        raw_date = str(arguments.get("date", "")).strip()
+        target = None
+        if raw_date:
+            try:
+                target = date.fromisoformat(raw_date)
+            except ValueError:
+                target = question_date(raw_date)
+        if not target and trip_data:
+            try:
+                target = date.fromisoformat(str(trip_data.get("departure_date", "")))
+            except ValueError:
+                target = None
+        if not city and trip_data:
+            city = str(trip_data.get("destination", ""))
+        if not city or not target:
+            return {"status": "NEED_INFO", "source_status": "NEED_INFO", "message": "Для прогноза нужны город и дата рейса."}
+        place = resolve_question_city(city)
+        if not place:
+            return {"status": "CITY_UNAVAILABLE", "source_status": "UNAVAILABLE", "message": f"Не удалось найти город «{city}» в справочнике."}
+        if target < date.today():
+            return {"status": "PAST_DATE", "source_status": "UNAVAILABLE", "message": "Дата прогноза уже прошла."}
+        if (target - date.today()).days > 15:
+            return {"status": "NOT_YET_AVAILABLE", "source_status": "NOT_YET_AVAILABLE", "message": f"Прогноз для города {place['name']} на {target.isoformat()} ещё не опубликован."}
         url = "https://api.open-meteo.com/v1/forecast?" + urlencode({
-            "latitude": city_place["latitude"], "longitude": city_place["longitude"],
+            "latitude": place["latitude"], "longitude": place["longitude"],
             "daily": "temperature_2m_min,wind_gusts_10m_max,snowfall_sum",
             "forecast_days": 16, "timezone": "auto",
         })
@@ -732,37 +833,143 @@ def flight_advice(body: FlightAdviceInput):
             snow = daily["snowfall_sum"][index]
             if any(value is None for value in (temperature, wind, snow)):
                 raise ValueError("missing weather")
-            return {"city": city_place["name"], "temperature": temperature, "wind": wind, "snow": snow}
-        except (OSError, ValueError, KeyError, IndexError, TypeError):
-            return None
+        except (OSError, KeyError, ValueError, IndexError, TypeError):
+            return {"status": "UNAVAILABLE", "source_status": "UNAVAILABLE", "message": "Не удалось получить прогноз погоды."}
+        text = f"{place['name']}, {target.isoformat()}: минимум {temperature:g} °C, порывы до {wind:g} км/ч, снег {snow:g} см. Прогноз не подтверждает задержку конкретного рейса."
+        citation = {"rule_id": "WEATHER-FORECAST", "text": text, "source_document": "Open-Meteo", "source_version": target.isoformat()}
+        return {"status": "LIVE", "source_status": "LIVE", "source": "Open-Meteo", "city": place["name"], "date": target.isoformat(), "temperature_min": temperature, "wind_gusts_max": wind, "snowfall": snow, "message": text, "citations": [citation]}
 
-    destination_weather = forecast(place)
-    if not destination_weather:
-        return {"answer": f"Не удалось получить прогноз для города {city} на {day}. Я не могу оценить, будут ли задержки. Проверьте прогноз позже и статус рейса у авиакомпании.", "source_status": "UNAVAILABLE", "city": city, "date": target.isoformat()}
-    origin_weather = forecast(origin) if origin and origin["name"] != city else None
-    if origin_weather:
-        origin_difficult = origin_weather["temperature"] <= -35 or origin_weather["wind"] >= 70 or origin_weather["snow"] >= 3
-        origin_caution = origin_weather["temperature"] <= -25 or origin_weather["wind"] >= 45 or origin_weather["snow"] >= 1
-        origin_weather["level"] = "HIGH" if origin_difficult else "CAUTION" if origin_caution else "LOW"
-    temperature = destination_weather["temperature"]
-    wind = destination_weather["wind"]
-    snow = destination_weather["snow"]
-    difficult = temperature <= -35 or wind >= 70 or snow >= 3
-    caution = temperature <= -25 or wind >= 45 or snow >= 1
-    assessment = "Погода может осложнить вылет." if difficult else "Есть погодные факторы, за которыми стоит следить." if caution else "Сильных погодных факторов пока не видно."
-    weather = {"city": city, "date": day, "temperature": temperature, "wind": wind, "snow": snow, "assessment": assessment, "level": "HIGH" if difficult else "CAUTION" if caution else "LOW", "origin": origin_weather}
-    detail = f"порывы ветра до {wind:g} км/ч" if wind >= 45 else f"снег {snow:g} см" if snow >= 1 else f"температура около {temperature:g} °C, ветер до {wind:g} км/ч"
-    answer = f"{city}, {day}: {detail}. {assessment} По прогнозу нельзя узнать, задержат или отменят именно ваш рейс. Ближе к вылету проверьте его статус у авиакомпании."
-    if origin_weather:
-        answer = f"{origin_weather['city']}: ветер до {origin_weather['wind']:g} км/ч; {city}: ветер до {wind:g} км/ч. {assessment} По прогнозу нельзя узнать, задержат или отменят рейс. Проверьте его статус у авиакомпании."
-    mode = "LOCAL"
+    def search_flights(arguments):
+        origin_name = str(arguments.get("origin", "")).strip()[:80]
+        destination_name = str(arguments.get("destination", "")).strip()[:80]
+        try:
+            target = date.fromisoformat(str(arguments.get("date", "")))
+        except ValueError:
+            target = question_date(str(arguments.get("date", "")))
+        if not origin_name or not destination_name or not target:
+            return {"status": "NEED_INFO", "source_status": "NEED_INFO", "message": "Для поиска расписания нужны города отправления и прибытия и дата."}
+        if origin_name.casefold() == destination_name.casefold():
+            return {"status": "INVALID_ROUTE", "source_status": "INVALID", "message": "Города отправления и прибытия должны различаться."}
+        if target < date.today() or target > date.today() + timedelta(days=365):
+            return {"status": "INVALID_DATE", "source_status": "INVALID", "message": "Укажите дату в пределах ближайшего года."}
+        if not rasp.configured():
+            return {"status": "UNAVAILABLE", "source_status": "UNAVAILABLE", "message": "Яндекс.Расписания не настроены, расписание сейчас получить нельзя."}
+        origin = resolve_question_city(origin_name)
+        destination = resolve_question_city(destination_name)
+        if not origin or not destination:
+            return {"status": "CITY_UNAVAILABLE", "source_status": "UNAVAILABLE", "message": "Один из городов не найден в справочнике."}
+        try:
+            airports = (rasp.has_airport(round(origin["latitude"], 4), round(origin["longitude"], 4)), rasp.has_airport(round(destination["latitude"], 4), round(destination["longitude"], 4)))
+            if not all(airports):
+                return {"status": "NO_AIRPORT", "source_status": "UNAVAILABLE", "message": "Для одного из городов не найден аэропорт."}
+            options = rasp.search(origin, destination, target)
+            connections = [] if options else rasp.search_connections(origin, destination, target)
+        except (OSError, ValueError, KeyError, TypeError):
+            return {"status": "UNAVAILABLE", "source_status": "UNAVAILABLE", "message": "Не удалось получить расписание."}
+        citation = {"rule_id": "FLIGHT-SCHEDULE", "text": f"Расписание получено из Яндекс.Расписаний на {target.isoformat()}. Это не фактический статус рейса и не наличие билетов.", "source_document": "Яндекс.Расписания", "source_version": target.isoformat()}
+        return {"status": "LIVE", "source_status": "LIVE", "source": "Яндекс.Расписания", "origin": origin["name"], "destination": destination["name"], "date": target.isoformat(), "flights": options[:5], "connections": connections[:5], "ticket_availability": "UNKNOWN", "citations": [citation]}
+
+    def search_official_sources(arguments):
+        query = str(arguments.get("query", "")).strip()[:180]
+        sources = search_official(query, limit=3)
+        return {"status": "LIVE" if sources else "UNAVAILABLE", "source_status": "LIVE" if sources else "UNAVAILABLE", "sources": sources, "citations": sources, "message": "" if sources else "Подходящие официальные страницы не найдены."}
+
+    def calculate_claim(arguments):
+        if existing_calculation:
+            return {"status": existing_calculation.get("status", "CALCULATED"), "source_status": "SIMULATED", "calculation": existing_calculation, "citations": [{"rule_id": "PROGRAM-CALCULATION", "text": json.dumps(existing_calculation, ensure_ascii=False, default=str), "source_document": existing_calculation.get("source_document", "server_calculator"), "source_version": existing_calculation.get("rules_version", "")}]}
+        if not policy_data:
+            return {"status": "NEED_INFO", "source_status": "NEED_INFO", "message": "Для расчёта сначала нужно выбрать учебный продукт для поездки."}
+        event_type = str(arguments.get("event_type", "delay"))
+        payload = dict(arguments)
+        payload.setdefault("mode", "DEMO")
+        try:
+            if policy_data.get("product_id"):
+                result = evaluate_policy_product(policy_data, payload)
+            else:
+                minutes = payload.get("delay_minutes")
+                delay_hours = minutes / 60 if isinstance(minutes, int) else 0
+                result = evaluate_claim(
+                    policy_data["plan_id"], event_type, delay_hours,
+                    payload.get("expenses_rub", 0), payload.get("carrier_proof") is True,
+                    payload.get("expense_documents") is True, delay_minutes=minutes,
+                )
+        except (ValueError, KeyError, TypeError) as error:
+            return {"status": "INVALID_ARGUMENTS", "source_status": "INVALID", "message": str(error)}
+        citation = {"rule_id": "PROGRAM-CALCULATION", "text": json.dumps(result, ensure_ascii=False, default=str), "source_document": result.get("source_document", "server_calculator"), "source_version": result.get("rules_version", "")}
+        return {"status": result.get("status", "CALCULATED"), "source_status": "SIMULATED", "calculation": result, "citations": [citation]}
+
+    def compare_claims(arguments):
+        if policy_data:
+            return {"status": "SELECTED_POLICY_ONLY", "source_status": "SIMULATED", "message": "Для выбранного полиса используй расчёт только по его карточке."}
+        payload = dict(arguments)
+        payload["mode"] = "DEMO"
+        payload["policy_active"] = True
+        payload["version_confirmed"] = True
+        calculations = []
+        citations = []
+        for product_id in PRODUCTS:
+            result = evaluate_product_claim(product_id, payload)
+            calculations.append(result)
+            citations.append({
+                "rule_id": f"{product_id}-PROGRAM-CALCULATION",
+                "text": json.dumps(result, ensure_ascii=False, default=str),
+                "source_document": result.get("source_document", "server_calculator"),
+                "source_version": result.get("rules_version", ""),
+            })
+        comparison = {"status": "COMPARISON", "calculations": calculations, "demo_only": True}
+        return {"status": "COMPARISON", "source_status": "SIMULATED", "calculation": comparison, "citations": citations}
+
+    return {
+        "search_project_knowledge": search_knowledge,
+        "get_trip_context": trip_context,
+        "find_my_trips": find_my_trips,
+        "get_weather_forecast": get_weather,
+        "search_flight_schedule": search_flights,
+        "search_official_information": search_official_sources,
+        "calculate_demo_claim": calculate_claim,
+        "compare_demo_claims": compare_claims,
+    }
+
+
+@router.post("/assistant/flight-advice", dependencies=[Depends(require_browser_request)])
+def flight_advice(body: FlightAdviceInput):
+    city_name = question_destination(body.question)
+    place = resolve_question_city(city_name) if city_name else resolve_place(body.destination_id) if body.destination_id else None
+    origin_name = question_origin(body.question)
+    origin = resolve_question_city(origin_name) if origin_name else resolve_place(body.origin_id) if body.origin_id else None
+    target = question_date(body.question) or body.departure_date
+    trip = {
+        "origin": origin.get("name") if origin else None,
+        "destination": place.get("name") if place else city_name,
+        "departure_date": target.isoformat() if target else None,
+        "flight_number": None,
+        "flight_source": "USER_SELECTED" if place else None,
+    }
+    handlers = build_assistant_tools("", trip, None, body.question)
+    selected_handlers = {name: handlers[name] for name in ("search_project_knowledge", "get_trip_context", "get_weather_forecast", "search_flight_schedule", "search_official_information")}
+    context = []
+    if (trip.get("destination") or trip.get("departure_date")) and asks_for_trip_specific_context(body.question):
+        context.append({"rule_id": "SELECTED-TRIP-CONTEXT", "text": f"Выбранные данные поиска: маршрут {trip.get('origin') or 'не задан'} — {trip.get('destination') or 'не задан'}, дата {trip.get('departure_date') or 'не задана'}. Фактический статус рейса не проверен.", "source_document": "user_flight_search", "source_version": "current_request"})
     if gigachat_configured():
         try:
-            answer = gigachat_explain_weather(body.question, weather)
-            mode = "GIGACHAT"
+            result = gigachat_explain_with_tools(
+                body.question, selected_handlers, facts=context,
+                function_names=list(selected_handlers),
+            )
+            sources = result.get("citations", [])
+            weather = next((item for item in sources if item.get("rule_id") == "WEATHER-FORECAST"), None)
+            schedule = next((item for item in sources if item.get("rule_id") == "FLIGHT-SCHEDULE"), None)
+            tool_statuses = result.get("tool_statuses", [])
+            source_status = "LIVE" if any(item.get("source_status") == "LIVE" for item in tool_statuses) else "UNAVAILABLE" if any(item.get("source_status") in {"UNAVAILABLE", "NOT_YET_AVAILABLE", "NEED_INFO"} for item in tool_statuses) else "SIMULATED"
+            return {"answer": result["answer"], "mode": "GIGACHAT", "source_status": source_status, "source": "Open-Meteo" if weather else "Яндекс.Расписания" if schedule else "", "city": trip.get("destination"), "date": trip.get("departure_date"), "citations": sources, "tool_calls": result.get("tool_calls", []), "tool_statuses": tool_statuses}
         except GigaChatError:
-            mode = "FALLBACK"
-    return {"answer": answer, "mode": mode, "source_status": "LIVE", "source": "Open-Meteo", "city": city, "date": target.isoformat()}
+            pass
+    weather_result = handlers["get_weather_forecast"]({"city": trip.get("destination") or "", "date": trip.get("departure_date") or ""})
+    if weather_result.get("status") == "LIVE":
+        answer = f"{weather_result['message']} Ближе к вылету проверьте расписание и фактический статус у перевозчика."
+    else:
+        answer = weather_result.get("message", "Не удалось получить прогноз. Уточните город и дату рейса.")
+    return {"answer": answer, "mode": "FALLBACK" if gigachat_configured() else "LOCAL", "source_status": weather_result.get("source_status", "UNKNOWN"), "source": weather_result.get("source", ""), "city": weather_result.get("city", trip.get("destination")), "date": weather_result.get("date", trip.get("departure_date")), "citations": weather_result.get("citations", [])}
 
 
 @router.post("/assistant", dependencies=[Depends(require_browser_request)])
@@ -773,45 +980,29 @@ def assistant(body: AssistantInput, account_id: str = Depends(user_id)):
     if not trip:
         raise HTTPException(404, "Поездка не найдена.")
     question = body.question.strip()
-    conversational = conversational_answer(question)
-    if conversational:
-        mode = "LOCAL"
-        answer = conversational
-        if gigachat_configured():
-            try:
-                answer = gigachat_explain_general(question, facts=[], history=body.history)
-                mode = "GIGACHAT"
-            except GigaChatError:
-                mode = "FALLBACK"
-        return {"mode": mode, "answer": answer, "citations": []}
-    normalized = question.lower().replace("ё", "е")
-    insurance_related = bool(re.search(r"страх|полис|тариф|выплат|компенсац|покрыва|лимит|задерж|отмен|багаж|расчет|расчёт|калькулятор|сумм", normalized))
-    product_id = policy["product_id"] if policy else None
-    chosen_plan = mentioned_plan(question) or (policy["plan_id"] if policy and not product_id and "мой полис" in normalized else None)
-    if product_id and insurance_related and re.search(r"сравн|вариант|что лучше|выбрат", normalized):
-        facts = product_facts("ALFA-SR") + product_facts("EVRO-SR")
-    elif product_id and insurance_related:
-        facts = product_facts(product_id)
-    elif not policy and insurance_related:
-        if "альфа" in normalized and "евроинс" not in normalized:
-            facts = product_facts("ALFA-SR")
-        elif "евроинс" in normalized and "альфа" not in normalized:
-            facts = product_facts("EVRO-SR")
-        else:
-            facts = product_facts("ALFA-SR") + product_facts("EVRO-SR")
+    trip_data = dict(trip)
+    policy_data = dict(policy) if policy else None
+    selected_product_id = (policy_data or {}).get("product_id") if policy_data else body.product_id
+    context_facts = []
+    if asks_for_trip_specific_context(question):
+        context_facts.append({
+            "rule_id": "SELECTED-TRIP-CONTEXT",
+        "text": f"Выбранная поездка: {trip_data['origin']} — {trip_data['destination']}, дата {trip_data['departure_date']}, рейс {trip_data['flight_number']}. {('Номер найден в расписании Яндекса, но фактический статус рейса не проверен.' if trip_data['flight_source'] == 'YANDEX_RASP' else 'Номер рейса введён вручную и не подтверждён расписанием.')}",
+            "source_document": "user_trip", "source_version": "v2",
+        })
+    contextual_question = contextualize_question(question, body.history)
+    if policy_data and not policy_data.get("product_id") and not asks_for_product_catalog(question):
+        context_facts.extend(retrieve_clauses(contextual_question, policy_data.get("plan_id")))
     else:
-        facts = retrieve_clauses(question, chosen_plan)
-    product_ids = [identifier for identifier in PRODUCTS if any(item.get("rule_id", "").startswith(identifier) for item in facts)]
-    airspace_refund = airspace_refund_answer(question)
-    if airspace_refund:
-        return {"mode": "LOCAL", "answer": airspace_refund, "citations": facts}
-    weather = None
-    if any(word in question.lower().replace("ё", "е") for word in ("погод", "прогноз", "мороз", "ветер")):
-        weather = trip_weather(body.trip_id, account_id)
-        facts.insert(0, {"rule_id": "WEATHER-STATUS", "text": weather["message"], "source_document": "Open-Meteo", "source_version": trip["departure_date"]})
-    flight_note = "Номер найден в расписании Яндекса, но фактический статус рейса не проверен." if trip["flight_source"] == "YANDEX_RASP" else "Номер рейса введён вручную и не подтверждён расписанием."
-    if re.search(r"погод|прогноз|рейс|вылет|прилет|прилёт|билет|поездк|маршрут|небо|воздуш|беспилот|дрон|закры|огранич", question.lower()):
-        facts.append({"rule_id": "TRIP-CONTEXT", "text": f"Поездка {trip['origin']} — {trip['destination']} на {trip['departure_date']}, номер рейса {trip['flight_number']}. {flight_note} Билеты здесь не продаются.", "source_document": "user_trip", "source_version": "v2"})
+        context_facts.extend(current_product_context_facts(contextual_question, selected_product_id))
+        context_facts.extend(retrieve_current_help_clauses(contextual_question))
+    if selected_product_id in PRODUCTS and not policy_data and asks_for_trip_specific_context(question):
+        product = get_product(selected_product_id)
+        context_facts.append({
+            "rule_id": "SELECTED-PRODUCT-CONTEXT",
+            "text": f"Пользователь выбрал карточку «{product['name']}» для этой поездки. Это выбор карточки, а не подтверждение оформления полиса.",
+            "source_document": "user_selection", "source_version": product["rules_version"],
+        })
     calculation = None
     if body.claim_request:
         if not policy:
@@ -822,57 +1013,41 @@ def assistant(body: AssistantInput, account_id: str = Depends(user_id)):
                 calculation = evaluate_policy_product(policy, request_data)
             except ValueError as error:
                 raise HTTPException(422, str(error)) from error
-            facts.extend([
+            context_facts.extend([
                 {"rule_id": "PROGRAM-CALCULATION", "text": "Результат расчёта программы (источник истины): " + json.dumps(calculation, ensure_ascii=False), "source_document": calculation["source_document"], "source_version": calculation["rules_version"]},
             ])
         else:
             calculation = evaluate_claim(policy["plan_id"], body.claim_request.event_type, body.claim_request.delay_hours, body.claim_request.expenses_rub, body.claim_request.carrier_confirmed, body.claim_request.expense_documents, delay_minutes=body.claim_request.delay_minutes)
-    if calculation and policy["product_id"]:
-        answer = calculation["explanation"]
-        mode = "LOCAL"
-        if gigachat_configured():
-            try:
-                answer = gigachat_explain_calculation(question, facts, calculation, body.history)
-                mode = "GIGACHAT"
-            except GigaChatError:
-                mode = "FALLBACK"
-    elif calculation:
-        answer = calculation["explanation"]
-        mode = "LOCAL"
-        if gigachat_configured():
-            try:
-                answer = gigachat_explain(question, facts, claim_result=calculation, history=body.history)
-                mode = "GIGACHAT"
-            except GigaChatError as error:
-                answer = error.fallback_answer or calculation["explanation"]
-                mode = "FALLBACK"
-    elif product_ids and insurance_related:
-        answer = local_product_answer(product_ids, question)
-        mode = "LOCAL"
-        if gigachat_configured():
-            try:
-                answer = gigachat_explain_general(question, facts=facts, history=body.history)
-                mode = "GIGACHAT"
-            except GigaChatError:
-                mode = "FALLBACK"
+    handlers = build_assistant_tools(account_id, trip_data, policy_data, question, body.claim_request.model_dump(exclude_none=True) if body.claim_request else None, calculation, selected_product_id)
+    if gigachat_configured():
+        try:
+            result = gigachat_explain_with_tools(question, handlers, history=body.history, facts=context_facts, claim_result=calculation)
+            return {"mode": result.get("mode", "GIGACHAT"), "answer": result["answer"], "citations": result.get("citations", []), "calculation": result.get("calculation") or calculation, "tool_calls": result.get("tool_calls", []), "tool_statuses": result.get("tool_statuses", [])}
+        except GigaChatError:
+            pass
+    if calculation:
+        answer = calculation.get("explanation") or "Программный расчёт завершён, но пояснение недоступно."
+        mode = "FALLBACK" if gigachat_configured() else "LOCAL"
+        return {"mode": mode, "answer": answer, "citations": context_facts, "calculation": calculation, "tool_calls": []}
+    if policy_data and policy_data.get("product_id"):
+        facts = product_facts(policy_data["product_id"])
+        answer = local_product_answer([policy_data["product_id"]], question)
+    elif not policy_data and selected_product_id in PRODUCTS:
+        facts = current_product_context_facts(contextual_question, selected_product_id)
+        available_products = list(dict.fromkeys(
+            product_id for product_id in PRODUCTS
+            if any(str(fact.get("rule_id", "")).startswith(f"{product_id}-") for fact in facts)
+        )) or [selected_product_id]
+        answer = local_product_answer(available_products, question)
+    elif not policy_data:
+        facts = current_product_context_facts(contextual_question, selected_product_id)
+        facts.extend(retrieve_current_help_clauses(question))
+        available_products = list(dict.fromkeys(
+            product_id for product_id in PRODUCTS
+            if any(str(fact.get("rule_id", "")).startswith(f"{product_id}-") for fact in facts)
+        ))
+        answer = local_product_answer(available_products, question) if available_products else conversational_answer(question) or "Не удалось получить сведения из базы знаний."
     else:
-        if chosen_plan == "basic" and any(word in normalized for word in ("покрыва", "страхов", "защит", "полис", "тариф")):
-            local_answer = "Базовый учебный тариф покрывает задержку от 4 часов. Отмену рейса и потерю багажа он не покрывает."
-        elif chosen_plan == "extended" and any(word in normalized for word in ("покрыва", "страхов", "защит", "полис", "тариф")):
-            local_answer = "Расширенный учебный тариф покрывает задержку от 4 часов и отмену рейса по условиям. Потеря багажа не покрывается."
-        elif any(word in normalized for word in ("защит", "сравн", "вариант", "страхов")):
-            local_answer = f"{weather['message'] + ' ' if weather else ''}Оба учебных тарифа покрывают задержку от 4 часов. Расширенный также покрывает отмену по условиям. Багаж не покрывается."
-        elif any(item["rule_id"] == "HELP-DELAY-CAUSES" for item in facts):
-            local_answer = "Учебные условия не перечисляют причины задержки. Оба тарифа покрывают подтверждённую перевозчиком задержку от 4 часов. При отмене только расширенный тариф покрывает подтверждённые невозвратные расходы; возврат билета зависит от авиакомпании и тарифа."
-        else:
-            local_answer = " ".join(item["text"] for item in facts[:2])
-        mode = "LOCAL"
-        answer = local_answer
-        if gigachat_configured():
-            try:
-                answer = gigachat_explain(question, facts, history=body.history)
-                mode = "GIGACHAT"
-            except GigaChatError as error:
-                answer = error.fallback_answer or local_answer
-                mode = "FALLBACK"
-    return {"mode": mode, "answer": answer, "citations": facts, "calculation": calculation}
+        facts = retrieve_clauses(question, policy_data.get("plan_id") if policy_data else None)
+        answer = conversational_answer(question) or " ".join(item["text"] for item in facts[:3]) or "Не удалось получить сведения из базы знаний."
+    return {"mode": "FALLBACK" if gigachat_configured() else "LOCAL", "answer": answer, "citations": [*context_facts, *facts], "calculation": None, "tool_calls": []}

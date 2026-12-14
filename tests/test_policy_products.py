@@ -131,7 +131,7 @@ class ProductApiTest(unittest.TestCase):
         self.context = TestClient(server.app)
         self.client = self.context.__enter__()
         self.headers = {"X-Requested-With": "XMLHttpRequest"}
-        self.client.post("/api/v2/auth/register", headers=self.headers, json={"login": "policy-test", "password": "long-password-123"})
+        self.client.post("/api/v2/auth/register", headers=self.headers, json={"login": "policy-test", "password": "long-password-123", "agreement_accepted": True})
         places = [
             {"id": 71, "name": "Москва", "country_code": "RU", "latitude": 55.75, "longitude": 37.61},
             {"id": 72, "name": "Казань", "country_code": "RU", "latitude": 55.78, "longitude": 49.12},
@@ -172,13 +172,13 @@ class ProductApiTest(unittest.TestCase):
         self.assertEqual((preview.json()["status"], preview.json()["amount_rub"], preview.json()["duration"]), ("APPROVE_CONDITIONAL", 2500, "5 ч 59 мин"))
         arrival_only = self.client.post(f"/api/v2/policies/{policy['id']}/claim-preview", headers=self.headers, json={**values, "arrival_only": True})
         self.assertEqual((arrival_only.json()["status"], arrival_only.json()["amount_rub"]), ("DENY", 0))
-        with patch.object(product_api, "gigachat_configured", return_value=True), patch.object(product_api, "gigachat_explain_calculation", return_value="По демо-формуле задержка составила 5 ч 59 мин, предварительная сумма — 2 500 ₽ при пределе 15 000 ₽. Это учебный расчёт, решение реального страховщика не принято.") as model:
+        with patch.object(product_api, "gigachat_configured", return_value=True), patch.object(product_api, "gigachat_explain_with_tools", return_value={"answer": "По демо-формуле задержка составила 5 ч 59 мин, предварительная сумма — 2 500 ₽ при пределе 15 000 ₽. Это учебный расчёт, решение реального страховщика не принято.", "citations": [], "calculation": None, "tool_calls": []}) as model:
             answer = self.client.post("/api/v2/assistant", headers=self.headers, json={"trip_id": self.trip_id, "question": "Объясни результат расчёта", "claim_request": values})
         self.assertEqual(answer.status_code, 200)
         self.assertEqual(answer.json()["mode"], "GIGACHAT")
         self.assertEqual(answer.json()["calculation"]["amount_rub"], 2500)
-        self.assertEqual(model.call_args.args[2]["amount_rub"], 2500)
-        self.assertEqual(model.call_args.args[2]["currency"], "RUB")
+        self.assertEqual(model.call_args.kwargs["claim_result"]["amount_rub"], 2500)
+        self.assertEqual(model.call_args.kwargs["claim_result"]["currency"], "RUB")
         blocked_claim = self.client.post(f"/api/v2/policies/{policy['id']}/claims", headers=self.headers, json={**values, "submission_id": "demo-submit-123456"})
         self.assertEqual(blocked_claim.status_code, 409)
 
@@ -201,19 +201,19 @@ class ProductApiTest(unittest.TestCase):
         }
         preview = self.client.post(f"/api/v2/policies/{policy['id']}/claim-preview", headers=self.headers, json=values)
         self.assertEqual((preview.json()["status"], preview.json()["amount"], preview.json()["currency"], preview.json()["amount_rub"], preview.json()["limit"], preview.json()["limit_currency"]), ("APPROVE_CONDITIONAL", 50, "EUR", None, 50, "EUR"))
-        with patch.object(product_api, "gigachat_configured", return_value=True), patch.object(product_api, "gigachat_explain_calculation", return_value="По демо-модели случай соответствует учебным условиям: задержка составила 4 ч, предварительная сумма — 50 €. Общий лимит модели — 50 €. Это учебный расчёт, решение страховщика не принято.") as model:
+        with patch.object(product_api, "gigachat_configured", return_value=True), patch.object(product_api, "gigachat_explain_with_tools", return_value={"answer": "По демо-модели случай соответствует учебным условиям: задержка составила 4 ч, предварительная сумма — 50 €. Общий лимит модели — 50 €. Это учебный расчёт, решение страховщика не принято.", "citations": [], "calculation": None, "tool_calls": []}) as model:
             answer = self.client.post("/api/v2/assistant", headers=self.headers, json={"trip_id": trip["id"], "question": "Объясни результат расчёта Евроинс", "claim_request": values})
         self.assertEqual(answer.status_code, 200)
         self.assertEqual(answer.json()["mode"], "GIGACHAT")
         self.assertEqual((answer.json()["calculation"]["amount"], answer.json()["calculation"]["currency"], answer.json()["calculation"]["limit_currency"]), (50, "EUR", "EUR"))
-        self.assertEqual(model.call_args.args[2]["currency"], "EUR")
-        self.assertEqual(model.call_args.args[2]["amount_rub"], None)
+        self.assertEqual(model.call_args.kwargs["claim_result"]["currency"], "EUR")
+        self.assertEqual(model.call_args.kwargs["claim_result"]["amount_rub"], None)
 
-        with patch.object(product_api, "gigachat_configured", return_value=True), patch.object(product_api, "gigachat_explain_general", return_value="По карточке Евроинс выплата в демо составляет 50 € от 240 минут, если подходят территория и остальные условия.") as model:
+        with patch.object(product_api, "gigachat_configured", return_value=True), patch.object(product_api, "gigachat_explain_with_tools", side_effect=lambda question, handlers, **kwargs: {"answer": "По карточке Евроинс выплата в демо составляет 50 € от 240 минут, если подходят территория и остальные условия.", "citations": handlers["search_project_knowledge"]({"query": question}).get("citations", []), "calculation": None, "tool_calls": []}) as model:
             answer = self.client.post("/api/v2/assistant", headers=self.headers, json={"trip_id": trip["id"], "question": "Что предусматривает мой полис?"})
         self.assertEqual(answer.status_code, 200)
         self.assertEqual(answer.json()["mode"], "GIGACHAT")
-        fact_text = " ".join(item["text"] for item in model.call_args.kwargs["facts"])
+        fact_text = " ".join(item["text"] for item in answer.json()["citations"])
         self.assertIn("50 €", fact_text)
         self.assertIn("428,66 ₽", fact_text)
         self.assertNotIn("Строго больше 240 минут", fact_text)
@@ -221,14 +221,14 @@ class ProductApiTest(unittest.TestCase):
     def test_legacy_calculation_is_passed_to_gigachat_without_changing_minutes_or_limits(self):
         basic = self.client.post(f"/api/v2/trips/{self.trip_id}/policy", headers=self.headers, json={"plan_id": "basic"}).json()
         d11 = {"event_type": "delay", "delay_minutes": 359, "carrier_confirmed": True}
-        with patch.object(product_api, "gigachat_configured", return_value=True), patch.object(product_api, "gigachat_explain", return_value="По расчёту программы задержка составила 5 ч 59 мин, предварительная сумма — 5 000 ₽.") as model:
+        with patch.object(product_api, "gigachat_configured", return_value=True), patch.object(product_api, "gigachat_explain_with_tools", return_value={"answer": "По расчёту программы задержка составила 5 ч 59 мин, предварительная сумма — 5 000 ₽.", "citations": [], "calculation": None, "tool_calls": []}) as model:
             answer = self.client.post("/api/v2/assistant", headers=self.headers, json={"trip_id": self.trip_id, "question": "Объясни расчёт", "claim_request": d11})
         self.assertEqual(answer.status_code, 200)
         self.assertEqual(answer.json()["calculation"]["amount_rub"], 5000)
         self.assertEqual(model.call_args.kwargs["claim_result"]["assessment"]["delay_minutes"], 359)
 
         d10 = {"event_type": "delay", "delay_minutes": 270, "carrier_confirmed": True}
-        with patch.object(product_api, "gigachat_configured", return_value=True), patch.object(product_api, "gigachat_explain", return_value="По расчёту программы задержка составила 4 ч 30 мин, предварительная сумма — 4 000 ₽.") as model:
+        with patch.object(product_api, "gigachat_configured", return_value=True), patch.object(product_api, "gigachat_explain_with_tools", return_value={"answer": "По расчёту программы задержка составила 4 ч 30 мин, предварительная сумма — 4 000 ₽.", "citations": [], "calculation": None, "tool_calls": []}) as model:
             answer = self.client.post("/api/v2/assistant", headers=self.headers, json={"trip_id": self.trip_id, "question": "Объясни расчёт", "claim_request": d10})
         self.assertEqual(answer.status_code, 200)
         self.assertEqual(answer.json()["calculation"]["amount_rub"], 4000)
@@ -242,7 +242,7 @@ class ProductApiTest(unittest.TestCase):
         }).json()["id"]
         self.client.post(f"/api/v2/trips/{second_trip}/policy", headers=self.headers, json={"plan_id": "extended"})
         cancellation = {"event_type": "cancel", "expenses_rub": 20000, "carrier_confirmed": True, "expense_documents": True}
-        with patch.object(product_api, "gigachat_configured", return_value=True), patch.object(product_api, "gigachat_explain", return_value="По расчёту программы сумма ограничена лимитом 15 000 ₽.") as model:
+        with patch.object(product_api, "gigachat_configured", return_value=True), patch.object(product_api, "gigachat_explain_with_tools", return_value={"answer": "По расчёту программы сумма ограничена лимитом 15 000 ₽.", "citations": [], "calculation": None, "tool_calls": []}) as model:
             answer = self.client.post("/api/v2/assistant", headers=self.headers, json={"trip_id": second_trip, "question": "Объясни расчёт отмены", "claim_request": cancellation})
         self.assertEqual(answer.status_code, 200)
         calculation = answer.json()["calculation"]

@@ -1,0 +1,23 @@
+{
+  "run_id": "v13-targeted-postfix-20261214T075232Z",
+  "split": "main-targeted-regressions",
+  "status": "COMPLETED",
+  "case_ids": [
+    "V13-M0059",
+    "V13-M0243",
+    "V13-M0281",
+    "V13-M0369",
+    "V13-M0420",
+    "V13-M0999"
+  ],
+  "completed_cases": 6,
+  "api_requests": 8,
+  "api_tokens_used": 7785,
+  "mode_counts": {
+    "GIGACHAT": 5,
+    "LOCAL": 0,
+    "FALLBACK": 1,
+    "ERROR": 0
+  },
+  "result_file": "v13-targeted-postfix-20261214T075232Z.jsonl"
+}

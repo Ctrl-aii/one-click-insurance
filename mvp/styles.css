@@ -291,6 +291,11 @@ main div[style*="rgb(255, 255, 255)"]:not(.soft-glow) {
 .weatherAdvice p{margin:7px 0;font-size:14px;line-height:1.45}
 .weatherAdvice small{font-size:12px;line-height:1.4;color:#51665a}
 .weatherAdvice[data-risk="high"]{border-color:#e4c780;background:#fff9e9}
+.weatherAdvice h3{margin:8px 0;font-size:17px;line-height:1.3}
+.weatherAdvice[data-risk="high"] h3{color:#805000}
+.weatherAdvice[data-risk="low"] h3{color:#086747}
+.weatherAirport{margin:8px 0;padding-top:8px;border-top:1px solid #d5e5dd}
+.weatherAirport strong,.weatherAirport small{display:block}
 .weatherDemoControls{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .weatherDemoControls button.alt{width:auto;margin:0;padding:8px;font-size:12px;min-height:36px}
 .weatherDemoControls button[aria-pressed="true"]{outline:2px solid #008b64}

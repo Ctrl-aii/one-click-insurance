@@ -636,6 +636,11 @@ function setWeatherScenario(scenario) {
   loadMvpForecast();
 }
 
+function weatherTimeLabel(value) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}:\d{2})(?::\d{2})?(Z|[+-]\d{2}:\d{2})$/.exec(value || '');
+  return match ? match[3] + '.' + match[2] + ' ' + match[4] + ' (UTC' + (match[5] === 'Z' ? '+00:00' : match[5]) + ')' : 'Время рейса неизвестно';
+}
+
 showMvpForecast = function () {
   if (![1, 3].includes(page)) return;
   const insurance = app.querySelector('.compactInsurance');
@@ -651,8 +656,8 @@ showMvpForecast = function () {
   const demoControls = new URLSearchParams(location.search).get('weatherDemo') === '1'
     ? '<div class="weatherDemoControls">' + [['low', 'Обычный прогноз'], ['high', 'Повышенный риск'], ['unavailable', 'Нет данных']].map(([value, label]) => `<button type="button" class="alt" aria-pressed="${weatherScenario === value}" onclick="setWeatherScenario('${value}')">${label}</button>`).join('') + '</div>' : '';
   const html = weather
-    ? `<small>${esc(weather.demo ? 'Демо-сценарий' : 'Прогноз погоды · Open-Meteo')}${weather.city ? ' · ' + esc(weather.city) : ''}${weather.date ? ' · ' + esc(weather.date) : ''}</small><p>${esc(weather.message)}</p><p>${esc(weather.recommendation || '')}</p><small>${esc(weather.notice || 'Прогноз не подтверждает задержку рейса.')}</small>${demoControls}`
-    : '<p>Проверяем прогноз для города вылета…</p>' + demoControls;
+    ? `<small>${esc(weather.demo ? 'Демо-сценарий' : 'Прогноз погоды · Open-Meteo')}</small><h3>${esc(weather.title || 'Погодная рекомендация')}</h3>${Array.isArray(weather.airports) ? weather.airports.map(item => `<div class="weatherAirport"><strong>${esc(item.role)} · ${esc(item.airport)} (${esc(item.city)})</strong><small>${item.event_at ? esc(weatherTimeLabel(item.event_at)) : 'Время рейса неизвестно'}${item.window_start ? '<br>Прогноз ±2 часа · ' + esc(weatherTimeLabel(item.window_start)) + ' — ' + esc(weatherTimeLabel(item.window_end)) : ''}</small>${item.summary ? '<p>' + esc(item.summary) + '</p>' : ''}</div>`).join('') : ''}${Array.isArray(weather.airports) ? '' : '<p>' + esc(weather.message) + '</p>'}<p>${esc(weather.recommendation || '')}</p><small>${esc(weather.notice || 'Прогноз не подтверждает задержку рейса.')}</small>${demoControls}`
+    : '<p>Проверяем прогноз для аэропортов вылета и прилёта…</p>' + demoControls;
   if (hint.innerHTML !== html) hint.innerHTML = html;
   hint.dataset.risk = weather?.risk || 'unavailable';
 };

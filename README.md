@@ -6,6 +6,8 @@
 
 > Статус: подготовка к финальной защите. Реальные продажи, полисы и выплаты не осуществляются.
 
+[Продукт и запуск](#быстрый-запуск-windows--powershell) · [Архитектура](#архитектура) · [Результаты](#результаты-и-ограничения) · [Команда](#команда) · [Бэклог](BACKLOG.md)
+
 ## Возможности
 
 - Поиск рейсов через Яндекс.Расписания.
@@ -61,6 +63,18 @@ flowchart TD
 | [Диана](https://github.com/ildikaa) | Сценарий и аналитика |
 | [Ксюша](https://github.com/ksusha134) | Страховые правила и разметка |
 | [Артём](https://github.com/Temka0609) | Тестирование |
+
+### Вклад и артефакты
+
+| Направление | Материалы | Статус |
+|---|---|---|
+| Управление | [#28](https://github.com/Ctrl-aii/one-click-insurance/issues/28), [BACKLOG.md](BACKLOG.md) | Приёмка |
+| Backend | [#25](https://github.com/Ctrl-aii/one-click-insurance/issues/25), [PR #45](https://github.com/Ctrl-aii/one-click-insurance/pull/45) | Погодная доработка на ревью |
+| Расчёт и ИИ | [#5](https://github.com/Ctrl-aii/one-click-insurance/issues/5) | Финальная проверка |
+| UI | [PR #46](https://github.com/Ctrl-aii/one-click-insurance/pull/46) | Слито; независимый QA ожидается |
+| Аналитика | [PR #41](https://github.com/Ctrl-aii/one-click-insurance/pull/41), [PR #43](https://github.com/Ctrl-aii/one-click-insurance/pull/43) | На приёмке |
+| Страховые правила | [PR #44](https://github.com/Ctrl-aii/one-click-insurance/pull/44) | На приёмке |
+| QA | [#9](https://github.com/Ctrl-aii/one-click-insurance/issues/9), [#27](https://github.com/Ctrl-aii/one-click-insurance/issues/27) | Итоговый отчёт ожидается |
 
 ## Управление проектом
 

@@ -294,4 +294,7 @@ main div[style*="rgb(255, 255, 255)"]:not(.soft-glow) {
 .weatherDemoControls{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .weatherDemoControls button.alt{width:auto;margin:0;padding:8px;font-size:12px;min-height:36px}
 .weatherDemoControls button[aria-pressed="true"]{outline:2px solid #008b64}
+body{min-width:0}
+.searchStatus{color:#8a351e;font-size:14px;line-height:1.4}
+@media(min-width:768px) and (max-width:999px){main{width:calc(100% - 32px)}header{flex-wrap:wrap;gap:12px}header .brand{font-size:20px}.headerLinks{order:3;flex-basis:100%;margin:0;justify-content:center;gap:12px}.headerRight{margin-left:auto}}
 @media(min-width:768px){#app[data-page="0"]>.homeheading,#app[data-page="0"]>.categories{grid-column:1/-1}#app[data-page="0"]>section:has(.searchfields){grid-column:1/-1;width:min(100%,650px);justify-self:center}#app[data-page="0"]>.hotbg{grid-column:1/-1}}

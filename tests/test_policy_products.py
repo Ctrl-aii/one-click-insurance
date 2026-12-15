@@ -1,4 +1,5 @@
 import unittest
+import sqlite3
 import uuid
 from datetime import date, timedelta
 from pathlib import Path
@@ -151,6 +152,37 @@ class ProductApiTest(unittest.TestCase):
         self.context.__exit__(None, None, None)
         product_api.DATABASE = self.old_database
         self.database.unlink(missing_ok=True)
+
+    def test_checkout_is_idempotent_and_preserves_completed_product(self):
+        path = f"/api/v2/trips/{self.trip_id}/checkout"
+        first = self.client.post(path, headers=self.headers, json={"product_id": "ALFA-SR"})
+        self.assertEqual(first.status_code, 200)
+        second = self.client.post(path, headers=self.headers, json={"product_id": "ALFA-SR"})
+        self.assertEqual(second.json()["policy"]["id"], first.json()["policy"]["id"])
+        self.assertEqual(self.client.post(path, headers=self.headers, json={"product_id": "EVRO-SR"}).status_code, 409)
+        self.assertEqual(self.client.post(path, headers=self.headers, json={"product_id": None}).status_code, 409)
+
+    def test_checkout_recovers_legacy_partial_purchase(self):
+        self.client.post(f"/api/v2/trips/{self.trip_id}/policy", headers=self.headers, json={"product_id": "ALFA-SR"})
+        result = self.client.post(f"/api/v2/trips/{self.trip_id}/checkout", headers=self.headers, json={"product_id": "EVRO-SR"})
+        self.assertEqual(result.status_code, 200)
+        self.assertEqual(result.json()["policy"]["product_id"], "EVRO-SR")
+        self.assertTrue(result.json()["checkout_completed"])
+
+    def test_checkout_rolls_back_policy_on_completion_failure(self):
+        with product_api.database() as connection:
+            connection.execute("CREATE TRIGGER reject_complete BEFORE UPDATE OF checkout_completed ON trips BEGIN SELECT RAISE(FAIL, 'test completion failure'); END")
+        with self.assertRaises(sqlite3.IntegrityError):
+            self.client.post(f"/api/v2/trips/{self.trip_id}/checkout", headers=self.headers, json={"product_id": "ALFA-SR"})
+        with product_api.database() as connection:
+            self.assertEqual(connection.execute("SELECT COUNT(*) FROM product_policies WHERE trip_id=?", (self.trip_id,)).fetchone()[0], 0)
+            self.assertEqual(connection.execute("SELECT checkout_completed FROM trips WHERE id=?", (self.trip_id,)).fetchone()[0], 0)
+
+    def test_checkout_without_insurance_removes_partial_policy(self):
+        self.client.post(f"/api/v2/trips/{self.trip_id}/policy", headers=self.headers, json={"product_id": "ALFA-SR"})
+        result = self.client.post(f"/api/v2/trips/{self.trip_id}/checkout", headers=self.headers, json={"product_id": None})
+        self.assertEqual(result.status_code, 200)
+        self.assertIsNone(result.json()["policy"])
 
     def test_purchase_uses_product_version_and_preview_uses_same_calculator(self):
         purchased = self.client.post(f"/api/v2/trips/{self.trip_id}/policy", headers=self.headers, json={"product_id": "ALFA-SR"})

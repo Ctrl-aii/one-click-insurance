@@ -504,6 +504,37 @@ class PolicyInput(BaseModel):
         return self
 
 
+class CheckoutInput(BaseModel):
+    product_id: Literal["ALFA-SR", "EVRO-SR"] | None = None
+
+
+@router.post("/trips/{trip_id}/checkout", dependencies=[Depends(require_browser_request)])
+def checkout_trip(trip_id: str, body: CheckoutInput, account_id: str = Depends(user_id)):
+    with database() as connection:
+        connection.execute("BEGIN IMMEDIATE")
+        trip = connection.execute("SELECT id,checkout_completed FROM trips WHERE id=? AND user_id=?", (trip_id, account_id)).fetchone()
+        if not trip:
+            raise HTTPException(404, "Поездка не найдена.")
+        policy = connection.execute("SELECT * FROM product_policies WHERE trip_id=? AND user_id=?", (trip_id, account_id)).fetchone()
+        current_product = (policy["product_id"] or policy["plan_id"]) if policy else None
+        if trip["checkout_completed"] and current_product != body.product_id:
+            raise HTTPException(409, "Оформление уже завершено. Изменить страховку нельзя.")
+        if current_product != body.product_id and policy:
+            if connection.execute("SELECT 1 FROM product_claims WHERE policy_id=?", (policy["id"],)).fetchone():
+                raise HTTPException(409, "По страховке уже есть обращение. Изменить её нельзя.")
+            connection.execute("DELETE FROM product_policies WHERE id=?", (policy["id"],))
+            policy = None
+        if body.product_id and not policy:
+            product = get_product(body.product_id)
+            connection.execute(
+                "INSERT INTO product_policies (id,trip_id,user_id,plan_id,price_rub,created_at,product_id,model_id,rules_version,demo_only) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                (secrets.token_hex(16), trip_id, account_id, body.product_id, float(product["price_rub"]), datetime.now(timezone.utc).isoformat(), body.product_id, product["model_id"], product["rules_version"], 1),
+            )
+            policy = connection.execute("SELECT * FROM product_policies WHERE trip_id=?", (trip_id,)).fetchone()
+        connection.execute("UPDATE trips SET checkout_completed=1 WHERE id=? AND user_id=?", (trip_id, account_id))
+        return {"id": trip_id, "checkout_completed": True, "policy": dict(policy) if policy else None}
+
+
 @router.post("/trips/{trip_id}/policy", dependencies=[Depends(require_browser_request)])
 def create_policy(trip_id: str, body: PolicyInput, account_id: str = Depends(user_id)):
     product = get_product(body.product_id)

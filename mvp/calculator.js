@@ -2,6 +2,19 @@
   const previousRender = render;
   let draft = null;
   let hasCalculated = false;
+  let contextKey = '';
+
+  window.resetPayoutCalculator = function () {
+    draft = null;
+    hasCalculated = false;
+    contextKey = '';
+    mvpClaimRequestId++;
+    mvpClaimPreview = null;
+    mvpClaimPreviewRequest = null;
+    mvpClaimSubmissionId = null;
+    window.mvpClaimPolicyId = null;
+    window.mvpClaimAmount = 0;
+  };
 
   render = function () {
     previousRender();
@@ -20,6 +33,11 @@
   }
 
   function renderCalculatorPage() {
+    const key = `${flightState.tripId}:${mvpPolicy?.policy_id}:${eventType}`;
+    if (contextKey !== key) {
+      window.resetPayoutCalculator();
+      contextKey = key;
+    }
     draft ||= initialDraft();
     const activePlan = mvpPolicy?.product_id || mvpPolicy?.plan_id || plan;
     const productNames = {'ALFA-SR': 'АльфаТревел Классик C', 'EVRO-SR': 'Евроинс Туристическое Страхование', basic: 'Базовая учебная модель', extended: 'Расширенная учебная модель'};
@@ -91,7 +109,7 @@
 
   function requestMatchesDraft() {
     return Boolean(
-      mvpClaimPreview && mvpClaimPreviewRequest &&
+      mvpClaimPreview && mvpClaimPreviewRequest && window.mvpClaimPolicyId === mvpPolicy?.policy_id &&
       Number(mvpClaimPreviewRequest.delay_minutes) === draft?.delayMinutes &&
       Boolean(mvpClaimPreviewRequest.carrier_proof) === draft?.carrierProof &&
       (mvpClaimPreviewRequest.territory_ok ?? null) === (draft?.territoryOk ?? null) &&
@@ -105,11 +123,13 @@
     if (!form || form.dataset.bound === 'true') return;
     form.dataset.bound = 'true';
     form.addEventListener('input', () => {
+      invalidateCalculation();
       updateDraftFromForm();
       hasCalculated = false;
       showPayoutIdle('Изменения пока не рассчитаны. Нажмите «Рассчитать».');
     });
     form.addEventListener('change', () => {
+      invalidateCalculation();
       updateDraftFromForm();
       hasCalculated = false;
       showPayoutIdle('Изменения пока не рассчитаны. Нажмите «Рассчитать».');
@@ -129,6 +149,18 @@
         form.requestSubmit();
       });
     });
+  }
+
+  function invalidateCalculation() {
+    mvpClaimRequestId++;
+    mvpClaimPreview = null;
+    mvpClaimPreviewRequest = null;
+    window.mvpClaimPolicyId = null;
+    const button = document.getElementById('payoutCalcSubmit');
+    if (button) {
+      button.disabled = false;
+      button.textContent = 'Рассчитать';
+    }
   }
 
   function updateDraftFromForm() {
@@ -170,6 +202,8 @@
 
     updateDraftFromForm();
     const requestId = ++mvpClaimRequestId;
+    const policyId = mvpPolicy.policy_id;
+    const form = document.getElementById('payoutCalcForm');
     const values = {
       event_type: eventType === 'cancel' || eventType === 'baggage' ? eventType : 'delay',
       delay_hours: draft.delayMinutes / 60,
@@ -197,9 +231,10 @@
         method: 'POST',
         body: JSON.stringify(values)
       });
-      if (requestId !== mvpClaimRequestId || page !== 14) return;
+      if (requestId !== mvpClaimRequestId || page !== 14 || policyId !== mvpPolicy?.policy_id || form !== document.getElementById('payoutCalcForm')) return;
       mvpClaimPreview = result;
       mvpClaimPreviewRequest = values;
+      window.mvpClaimPolicyId = policyId;
     window.mvpClaimAmount = result.amount ?? result.amount_rub ?? 0;
       showPayoutResult(result);
     } catch (error) {
@@ -239,7 +274,7 @@
       APPROVE_CONDITIONAL: ['Расчёт по учебной формуле', 'payoutOutcomeSuccess'],
       ELIGIBLE: ['Расчёт по учебной формуле', 'payoutOutcomeSuccess'],
       NEED_INFO: ['Нужно подтверждение', 'payoutOutcomeWait'],
-      DENY: ['Порог учебной модели не достигнут', 'payoutOutcomeNo'],
+      DENY: [result.assessment?.limit_exhausted ? 'Общий лимит уже использован' : result.assessment?.threshold_not_met ? 'Порог учебной модели не достигнут' : 'Условия выплаты не выполнены', 'payoutOutcomeNo'],
       MANUAL_REVIEW: ['Нужна ручная проверка', 'payoutOutcomeWait']
     };
     const [title, tone] = states[result.status] || ['Результат расчёта', 'payoutOutcomeWait'];

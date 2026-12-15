@@ -5,6 +5,7 @@ const flightState = {
   selected: null,
   tripId: null,
   savedTrips: [],
+  tripsError: '',
   tripView: 'list',
   user: null,
   authOpen: false,
@@ -19,6 +20,7 @@ const pageHistory = [];
 let searchOriginPage = 0;
 let weatherRequestVersion = 0;
 let weatherScenario = null;
+let accountRequestVersion = 0;
 
 const originalHome = home;
 home = function () {
@@ -52,7 +54,7 @@ async function flightApi(path, options = {}) {
   }
   const result = await response.json().catch(() => ({}));
   if (!response.ok) {
-    if (typeof result.detail === 'string') throw new Error(result.detail);
+    if (typeof result.detail === 'string') throw Object.assign(new Error(result.detail), {status: response.status});
     if (Array.isArray(result.detail)) {
       const fields = [...new Set(result.detail.map(item => item.loc?.at(-1)).filter(Boolean))];
       if (fields.includes('login') || fields.includes('password')) {
@@ -248,6 +250,7 @@ tripLayout = function (cart) {
       .replace(btn('Перейти в корзину', 'go(3)'), btn('Перейти к оформлению', 'go(11)'));
   }
   if (!flightState.selected) return html;
+  html = html.replace('1 пассажир · Эконом', `${Number(flightState.selected.passenger_count) || counts.reduce((sum, count) => sum + count, 0)} пассажир(а) · ${esc(flightState.selected.flight_class || cls)}`);
   const passengerCount = Math.max(1, counts.reduce((sum, count) => sum + count, 0));
   const ticketPerPassenger = Number(flightState.selected.price_estimate_rub) || 0;
   const ticketTotal = ticketPerPassenger * passengerCount;
@@ -312,6 +315,13 @@ render = function () {
   if (page === 5 && flightState.tripView === 'detail') app.insertAdjacentHTML('afterbegin', btn('‹ Все поездки', 'showSavedTrips()', 'alt'));
   arrangeTripGrid();
   if (page === 0 || page === 9) {
+    if (flightState.status) {
+      const notice = document.createElement('p');
+      notice.className = 'searchStatus';
+      notice.setAttribute('role', 'status');
+      notice.textContent = flightState.status;
+      app.querySelector('section:has(.searchfields)')?.append(notice);
+    }
     const swap = app.querySelector('.swap');
     if (swap) swap.onclick = () => {
       [from, to] = [to, from];
@@ -420,6 +430,12 @@ render = function () {
   if (page === 13 && flightState.selected) {
     const policyRoute = [...app.querySelectorAll('p')].find(item => item.textContent.includes('Москва — Якутск · S7 3007'));
     if (policyRoute?.lastChild) policyRoute.lastChild.textContent = `${selectedOrigin()} — ${selectedDestination()} · ${flightState.selected.number}`;
+    const period = [...app.querySelectorAll('p')].find(item => item.querySelector('b')?.textContent === 'Период поездки');
+    if (period?.lastChild) {
+      const departure = flightState.selected.departure?.slice(0, 10);
+      const arrival = flightState.selected.arrival?.slice(0, 10);
+      period.lastChild.textContent = [departure, arrival].filter(Boolean).join(' — ') || 'Даты не сохранены';
+    }
   }
   if (flightState.authOpen) renderAuth();
   showMvpForecast();
@@ -448,6 +464,7 @@ async function submitFlightAuth(event) {
   try {
     const mode = submitter?.value || form.dataset.mode || 'login';
     const user = await flightApi('/auth/' + mode, {method: 'POST', body: JSON.stringify(values)});
+    accountRequestVersion++;
     flightState.user = user;
     flightState.authOpen = false;
     const next = flightState.afterAuth;
@@ -461,7 +478,11 @@ async function submitFlightAuth(event) {
 
 async function logoutFlight() {
   await flightApi('/auth/logout', {method: 'POST'});
+  accountRequestVersion++;
   flightState.user = null;
+  flightState.savedTrips = [];
+  flightState.tripsError = '';
+  window.resetPayoutCalculator?.();
   flightState.tripId = null;
   flightState.selected = null;
   paid = false;
@@ -472,6 +493,7 @@ async function logoutFlight() {
 }
 
 async function selectScheduleFlight(index) {
+  window.resetPayoutCalculator?.();
   pageHistory.length = 0;
   checkoutDraft.email = '';
   checkoutDraft.phone = '';
@@ -628,12 +650,9 @@ completeMvpPurchase = async function () {
     button.textContent = 'Сохраняем поездку…';
   }
   try {
-    if (insured) {
-      const result = await flightApi('/trips/' + flightState.tripId + '/policy', {method: 'POST', body: JSON.stringify({product_id: plan})});
-      if (!result.id || result.product_id !== plan) throw new Error('Сервер вернул другой продукт.');
-      mvpPolicy = {policy_id: result.id, plan_id: result.plan_id, product_id: result.product_id, model_id: result.model_id, rules_version: result.rules_version, price_rub: result.price_rub, product: result.product};
-    }
-    await flightApi('/trips/' + flightState.tripId + '/complete', {method: 'POST'});
+    const checkout = await flightApi('/trips/' + flightState.tripId + '/checkout', {method: 'POST', body: JSON.stringify({product_id: insured ? plan : null})});
+    const result = checkout.policy;
+    mvpPolicy = result ? {policy_id: result.id, plan_id: result.plan_id, product_id: result.product_id, model_id: result.model_id, rules_version: result.rules_version, price_rub: result.price_rub} : null;
     paid = true;
     policy = insured;
     checkoutDraft.email = '';
@@ -687,7 +706,7 @@ askMvpAssistant = async function () {
         product_id: mvpPolicy?.product_id || (insured && ['ALFA-SR', 'EVRO-SR'].includes(plan) ? plan : null),
         history: history.slice(0, -2).slice(-12).map(item => ({role: item.ai ? 'assistant' : 'user', content: item.text.replace(/^Ответ\n/, '')}))
       };
-      if (mvpPolicy && mvpClaimPreviewRequest && /сумм|расчет|расчёт|результат|выплат|компенсац|почему|объясн|мой случай/i.test(question)) request.claim_request = mvpClaimPreviewRequest;
+      if (mvpPolicy && window.mvpClaimPolicyId === mvpPolicy.policy_id && mvpClaimPreviewRequest && /(?:мой|этот|последн\w*)\s+(?:расч[её]т|результат)|(?:объясн|поясн)\w*.{0,30}(?:расч[её]т|результат|сумм)|почему.{0,30}(?:\d|такая сумма|столько|ноль|нул)/i.test(question)) request.claim_request = mvpClaimPreviewRequest;
       const result = await flightApi('/assistant', {method: 'POST', body: JSON.stringify(request)});
       answer.text = `${result.mode === 'GIGACHAT' ? 'GigaChat' : 'По учебным условиям'}: ${result.answer}`;
       answer.mode = result.mode || 'LOCAL';
@@ -876,9 +895,12 @@ printTicket = async function () {
 calendarTicket = function () {
   const flight = flightState.selected;
   if (!flight?.departure || !flight?.arrival) return;
-  const start = flight.departure.replace(/[-:]/g, '').slice(0, 15);
-  const end = flight.arrival.replace(/[-:]/g, '').slice(0, 15);
-  const content = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'BEGIN:VEVENT', `UID:${flightState.tripId}@travel.local`, `DTSTART:${start}`, `DTEND:${end}`, `SUMMARY:${flight.number} ${selectedOrigin()} — ${selectedDestination()} (учебный рейс)`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const departure = new Date(flight.departure);
+  const arrival = new Date(flight.arrival);
+  if (!Number.isFinite(departure.getTime()) || !Number.isFinite(arrival.getTime())) return;
+  const utc = value => value.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+  const escapeIcs = value => String(value).replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;');
+  const content = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//SpasiboTravel//Demo//RU', 'BEGIN:VEVENT', `UID:${flightState.tripId}@travel.local`, `DTSTAMP:${utc(new Date())}`, `DTSTART:${utc(departure)}`, `DTEND:${utc(arrival)}`, `SUMMARY:${escapeIcs(`${flight.number} ${selectedOrigin()} — ${selectedDestination()} (учебный рейс)`)}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
   const link = document.createElement('a');
   link.href = URL.createObjectURL(new Blob([content], {type: 'text/calendar'}));
   link.download = 'flight-demo.ics';
@@ -887,23 +909,29 @@ calendarTicket = function () {
 };
 
 async function restoreFlightAccount() {
+  const version = ++accountRequestVersion;
   try {
-    flightState.user = await flightApi('/auth/me');
-    const trips = (await flightApi('/trips')).trips;
-    flightState.savedTrips = trips.filter(item => item.checkout_completed);
-    const latest = flightState.savedTrips[0];
-    if (latest) {
-      flightState.tripId = latest.id;
-      flightState.selected = savedTripFlight(latest);
-      paid = true;
-      policy = Boolean(latest.policy_id);
-      insured = policy;
-      if (latest.plan_id) plan = latest.plan_id;
-      if (latest.policy_id) mvpPolicy = {policy_id: latest.policy_id, plan_id: latest.plan_id, product_id: latest.product_id, model_id: latest.model_id, rules_version: latest.rules_version, price_rub: latest.price_rub};
+    const user = await flightApi('/auth/me');
+    if (version !== accountRequestVersion) return;
+    flightState.user = user;
+  } catch (error) {
+    if (version !== accountRequestVersion) return;
+    if (error.status === 401) {
+      flightState.user = null;
+      flightState.savedTrips = [];
     }
-  } catch {
-    flightState.user = null;
-    flightState.savedTrips = [];
+    flightState.tripsError = error.status === 401 ? '' : error.message;
+    render();
+    return;
+  }
+  try {
+    const trips = (await flightApi('/trips')).trips;
+    if (version !== accountRequestVersion) return;
+    flightState.savedTrips = trips.filter(item => item.checkout_completed);
+    flightState.tripsError = '';
+  } catch (error) {
+    if (version !== accountRequestVersion) return;
+    flightState.tripsError = error.message || 'Не удалось загрузить поездки.';
   }
   render();
 }
@@ -917,6 +945,10 @@ async function showSavedTrips() {
   insured = false;
   mvpPolicy = null;
   await restoreFlightAccount();
+  if (!flightState.user && !flightState.tripsError) {
+    openFlightAuth(showSavedTrips);
+    return;
+  }
   originalGo(5);
 }
 
@@ -937,12 +969,13 @@ function renderSavedTripsPage() {
     const insurancePrice = trip.price_rub ? ` · ${rubText(trip.price_rub)}` : '';
     return card(`<div class="savedTripHead"><div><h2>${esc(trip.origin)} — ${esc(trip.destination)}</h2><p>${esc(flight.carrier || 'Перевозчик не указан')} · рейс ${esc(flight.number)}</p></div><span class="tag">Сохранена</span></div><div class="savedTripDetails"><span>Вылет</span><strong>${esc(departure || trip.departure_date)}</strong><span>Прилёт</span><strong>${esc(arrival || 'Время не указано')}</strong><span>Билет · ориентир</span><strong>${ticketPriceText(flight.price_estimate_rub)}</strong><span>Страховка</span><strong>${esc(productName + insurancePrice)}</strong></div>${btn('Открыть поездку', `openSavedTrip(${index})`, 'black')}`, 'savedTripCard');
   }).join('');
-  app.innerHTML = btn('‹ Назад', 'goBackOneStep()', 'alt') + '<h1>Мои поездки</h1>' + (cards ? `<div class="savedTripsGrid">${cards}</div>` : card('Пока нет сохранённых поездок.' + btn('Выбрать билет', 'go(0)', 'black')));
+  app.innerHTML = btn('‹ Назад', 'goBackOneStep()', 'alt') + '<h1>Мои поездки</h1>' + (flightState.tripsError ? card(`<p role="alert">${esc(flightState.tripsError)}</p>${btn('Повторить', 'showSavedTrips()', 'black')}`) : cards ? `<div class="savedTripsGrid">${cards}</div>` : card('Пока нет сохранённых поездок.' + btn('Выбрать билет', 'go(0)', 'black')));
 }
 
 function openSavedTrip(index) {
   const trip = flightState.savedTrips[index];
   if (!trip) return;
+  if (flightState.tripId !== trip.id) window.resetPayoutCalculator?.();
   flightState.tripView = 'detail';
   flightState.tripId = trip.id;
   flightState.selected = savedTripFlight(trip);

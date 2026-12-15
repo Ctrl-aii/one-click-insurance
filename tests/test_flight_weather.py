@@ -49,12 +49,43 @@ class FlightWeatherTest(unittest.TestCase):
         self.assertIn("низкая видимость 0,7 км", result["message"])
 
     def test_only_triggered_factors_explain_risk_at_thresholds(self):
-        self.assertEqual(weather_factors(-24.9, 44.9, .99, 3001), [])
-        for metrics, key in (((-25, 15, 0, 10000), "temperature"), ((-5, 45, 0, 10000), "wind"), ((-5, 15, 1, 10000), "snow"), ((-5, 15, 0, 3000), "visibility")):
+        self.assertEqual(weather_factors(-50, 44.9, .99, 4800), [])
+        for metrics, key in (((-5, 45, 0, 10000), "wind"), ((-5, 15, 1, 10000), "snow"), ((-5, 15, 0, 3000), "visibility")):
             with self.subTest(key=key):
                 factors = weather_factors(*metrics)
                 self.assertEqual([item["key"] for item in factors], [key])
                 self.assertEqual(weather_level(*metrics), factors[0]["level"])
+
+    def test_visibility_boundaries(self):
+        for value, expected in ((1599, "HIGH"), (1599.9, "HIGH"), (1600, "MEDIUM"), (1600.1, "MEDIUM"), (4799, "MEDIUM"), (4799.9, "MEDIUM"), (4800, "LOW"), (4800.1, "LOW")):
+            with self.subTest(visibility=value):
+                self.assertEqual(weather_level(-31.4, 15, 0, value), expected)
+
+    def test_wind_and_snow_boundaries(self):
+        for value, expected in ((44.9, "LOW"), (45, "MEDIUM"), (69.9, "MEDIUM"), (70, "HIGH")):
+            with self.subTest(wind=value):
+                self.assertEqual(weather_level(-5, value, 0, 10000), expected)
+        for value, expected in ((.99, "LOW"), (1, "MEDIUM"), (2.99, "MEDIUM"), (3, "HIGH")):
+            with self.subTest(snow=value):
+                self.assertEqual(weather_level(-5, 15, value, 10000), expected)
+
+    def test_temperature_does_not_raise_level_or_hide_scoring_data(self):
+        for temperature in (-31.4, -50, 40, None):
+            self.assertEqual(weather_level(temperature, 15, 0, 10000), "LOW")
+            self.assertEqual(weather_factors(temperature, 15, 0, 10000), [])
+
+    def test_medium_and_missing_temperature_reach_response(self):
+        result = flight_weather_advice(self.trip, None, None, "medium")
+        self.assertEqual(result["risk"], "medium")
+        self.assertEqual(result["risk_level"], "MEDIUM")
+        self.assertIn("MEDIUM", result["title"])
+        def fetch(url):
+            data = self.forecast(url)
+            data["hourly"]["temperature_2m"] = []
+            return data
+        result = flight_weather_advice(self.trip, fetch, self.locate)
+        self.assertEqual(result["risk"], "low")
+        self.assertIn("Температура недоступна", result["message"])
 
     def test_outside_window_bad_weather_is_ignored(self):
         def fetch(url):
@@ -116,7 +147,7 @@ class FlightWeatherTest(unittest.TestCase):
 
     def test_risk_thresholds_match_existing_module(self):
         self.assertEqual(weather_level(-5, 15, 0, 1000), "HIGH")
-        self.assertEqual(weather_level(-5, 15, 0, 3000), "MEDIUM")
+        self.assertEqual(weather_level(-5, 15, 0, 1600), "MEDIUM")
         self.assertEqual(weather_level(-5, 15, 0, None), "UNKNOWN")
 
     def test_trip_endpoint_uses_owner_and_airport_forecast(self):

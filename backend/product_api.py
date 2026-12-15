@@ -426,7 +426,7 @@ def complete_trip(trip_id: str, account_id: str = Depends(user_id)):
 
 
 @router.get("/trips/{trip_id}/weather")
-def trip_weather(trip_id: str, account_id: str = Depends(user_id), scenario: Literal["low", "high", "unavailable"] | None = None):
+def trip_weather(trip_id: str, account_id: str = Depends(user_id), scenario: Literal["low", "medium", "high", "unavailable"] | None = None):
     with database() as connection:
         trip = connection.execute("SELECT * FROM trips WHERE id=? AND user_id=?", (trip_id, account_id)).fetchone()
     if not trip:

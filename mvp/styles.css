@@ -309,6 +309,13 @@ body{min-width:0}
 .searchStatus{color:#8a351e;font-size:14px;line-height:1.4}
 @media(min-width:768px) and (max-width:999px){main{width:calc(100% - 32px)}header{flex-wrap:wrap;gap:12px}header .brand{font-size:20px}.headerLinks{order:3;flex-basis:100%;margin:0;justify-content:center;gap:12px}.headerRight{margin-left:auto}}
 @media(min-width:768px){#app[data-page="0"]>.homeheading,#app[data-page="0"]>.categories{grid-column:1/-1}#app[data-page="0"]>section:has(.searchfields){grid-column:1/-1;width:min(100%,650px);justify-self:center}#app[data-page="0"]>.hotbg{grid-column:1/-1}}
+.weatherAdvice[data-risk="medium"]{border-color:#d6ad4f;background:#fff9e9}
+.weatherAdvice[data-risk="medium"] h3{color:#805000}
+.weatherAdvice[data-risk="high"]{border-color:#d5958b;background:#fff2ef}
+.weatherAdvice[data-risk="high"] h3{color:#922b20}
+.weatherAdvice[data-risk="high"] .weatherRiskReasons{border-left-color:#b23c2c;background:#ffe1da;color:#7c271d}
+.ticketsGrid>.weatherAdvice{grid-column:1/-1;margin:0;padding:20px;border-radius:24px}
+
 @media(max-width:820px){
   input:not([type="checkbox"]):not([type="radio"]),select,textarea{font-size:16px!important}
 }

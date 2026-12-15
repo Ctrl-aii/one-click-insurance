@@ -124,6 +124,7 @@ try {
     await evaluate('showSavedTrips()');
     await capture('trips',width);
     await click('.savedTripCard button');
+    await until("Boolean(document.querySelector('.ticketsGrid > .weatherAdvice')) && flightState.weather?.risk_level==='LOW'");
     await capture('ticket',width);
     await evaluate("go(14)");
     await capture('calculator',width);

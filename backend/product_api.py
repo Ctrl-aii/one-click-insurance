@@ -12,6 +12,7 @@ from contextlib import contextmanager
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal, ROUND_HALF_UP
 from urllib.parse import urlencode
+from typing import Literal
 from urllib.request import HTTPSHandler, ProxyHandler, Request as UrlRequest, build_opener
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
@@ -25,6 +26,7 @@ from backend.product_rules import PRODUCTS, asks_for_product_catalog, current_pr
 from backend.ticket_prices import estimate_ticket_price_rub, known_city_coordinates
 from backend.official_web import search_official
 from backend.local_storage import migrate_legacy_database, product_database_path
+from backend.weather_advice import weather_advice
 
 
 DATABASE = product_database_path()
@@ -460,16 +462,21 @@ def complete_trip(trip_id: str, account_id: str = Depends(user_id)):
 
 
 @router.get("/trips/{trip_id}/weather")
-def trip_weather(trip_id: str, account_id: str = Depends(user_id)):
+def trip_weather(trip_id: str, account_id: str = Depends(user_id), scenario: Literal["low", "high", "unavailable"] | None = None):
     with database() as connection:
         trip = connection.execute("SELECT * FROM trips WHERE id=? AND user_id=?", (trip_id, account_id)).fetchone()
     if not trip:
         raise HTTPException(404, "Поездка не найдена.")
     target = date.fromisoformat(trip["departure_date"])
-    if (target - date.today()).days > 15:
-        return {"status": "NOT_YET_AVAILABLE", "message": "Прогноз на эту дату ещё не опубликован. Проверьте ближе к поездке.", "source": "Open-Meteo"}
+    if scenario:
+        return weather_advice(trip["origin"], target.isoformat(), scenario=scenario)
+    origin = known_city_coordinates(trip["origin"])
+    latitude = trip["origin_lat"] if trip["origin_lat"] is not None else (origin or {}).get("latitude")
+    longitude = trip["origin_lon"] if trip["origin_lon"] is not None else (origin or {}).get("longitude")
+    if target < date.today() or (target - date.today()).days > 15 or latitude is None or longitude is None:
+        return weather_advice(trip["origin"], target.isoformat())
     url = "https://api.open-meteo.com/v1/forecast?" + urlencode({
-        "latitude": trip["destination_lat"], "longitude": trip["destination_lon"],
+        "latitude": latitude, "longitude": longitude,
         "daily": "temperature_2m_min,wind_gusts_10m_max,snowfall_sum",
         "forecast_days": 16, "timezone": "auto",
     })
@@ -482,9 +489,8 @@ def trip_weather(trip_id: str, account_id: str = Depends(user_id)):
         if any(value is None for value in (temperature, wind, snow)):
             raise ValueError("missing weather")
     except (OSError, KeyError, ValueError, IndexError, TypeError):
-        return {"status": "UNAVAILABLE", "message": "Не удалось получить прогноз. Проверьте позже.", "source": "Open-Meteo"}
-    risk = "Повышенное внимание к погоде" if temperature <= -35 or wind >= 70 or snow >= 3 else "Выраженных погодных факторов не видно"
-    return {"status": "LIVE", "message": f"{trip['destination']}: от {temperature:g} °C, порывы до {wind:g} км/ч, снег {snow:g} см. {risk}.", "source": "Open-Meteo"}
+        return weather_advice(trip["origin"], target.isoformat())
+    return weather_advice(trip["origin"], target.isoformat(), temperature, wind, snow)
 
 
 class PolicyInput(BaseModel):
@@ -986,6 +992,11 @@ def assistant(body: AssistantInput, account_id: str = Depends(user_id)):
     policy_data = dict(policy) if policy else None
     selected_product_id = (policy_data or {}).get("product_id") if policy_data else body.product_id
     context_facts = []
+    context_facts.append({
+        "rule_id": "WEATHER-INSURANCE-BOUNDARY",
+        "text": "Погодная подсказка помогает сравнить страховки до выбора. Прогноз не подтверждает задержку и сам по себе не даёт права на выплату. Объясняя пользу, опирайся на условия доступных карточек и подтверждение события. Не обещай выплату из-за снега или ветра и не определяй её самостоятельно.",
+        "source_document": "product_documentation", "source_version": "weather-advice-v1",
+    })
     if asks_for_trip_specific_context(question):
         context_facts.append({
             "rule_id": "SELECTED-TRIP-CONTEXT",

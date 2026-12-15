@@ -286,3 +286,12 @@ main div[style*="rgb(255, 255, 255)"]:not(.soft-glow) {
   color: #56636d;
   opacity: 1;
 }
+
+.weatherAdvice{margin:12px 0;padding:14px;border:1px solid #d5e5dd;border-radius:16px;background:#ffffffb8;color:#273d32}
+.weatherAdvice p{margin:7px 0;font-size:14px;line-height:1.45}
+.weatherAdvice small{font-size:12px;line-height:1.4;color:#51665a}
+.weatherAdvice[data-risk="high"]{border-color:#e4c780;background:#fff9e9}
+.weatherDemoControls{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.weatherDemoControls button.alt{width:auto;margin:0;padding:8px;font-size:12px;min-height:36px}
+.weatherDemoControls button[aria-pressed="true"]{outline:2px solid #008b64}
+@media(min-width:768px){#app[data-page="0"]>.homeheading,#app[data-page="0"]>.categories{grid-column:1/-1}#app[data-page="0"]>section:has(.searchfields){grid-column:1/-1;width:min(100%,650px);justify-self:center}#app[data-page="0"]>.hotbg{grid-column:1/-1}}

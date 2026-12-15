@@ -17,6 +17,20 @@ const flightState = {
 const checkoutDraft = {email: '', phone: ''};
 const pageHistory = [];
 let searchOriginPage = 0;
+let weatherRequestVersion = 0;
+let weatherScenario = null;
+
+const originalHome = home;
+home = function () {
+  const template = document.createElement('template');
+  template.innerHTML = originalHome();
+  template.content.querySelectorAll('.originalBanner, .benefits, details').forEach(element => element.remove());
+  const heading = template.content.querySelector('.homeheading');
+  if (heading) heading.textContent = 'Найдите свой рейс';
+  const faq = [...template.content.querySelectorAll('section')].find(element => element.querySelector('h2')?.textContent === 'С вас вопросы, с нас ответы');
+  faq?.remove();
+  return template.innerHTML;
+};
 
 function saveCheckoutDraft() {
   const email = document.getElementById('checkoutEmail');
@@ -408,6 +422,7 @@ render = function () {
     if (policyRoute?.lastChild) policyRoute.lastChild.textContent = `${selectedOrigin()} — ${selectedDestination()} · ${flightState.selected.number}`;
   }
   if (flightState.authOpen) renderAuth();
+  showMvpForecast();
 };
 
 function openFlightAuth(next) {
@@ -463,6 +478,7 @@ async function selectScheduleFlight(index) {
   flightState.selected = flightState.flights[index];
   flightState.tripId = null;
   flightState.weather = null;
+  weatherScenario = null;
   plan = 'ALFA-SR';
   insured = false;
   paid = false;
@@ -541,22 +557,43 @@ document.querySelector('.profileIcon').onclick = () => openFlightAuth();
 
 loadMvpForecast = async function () {
   if (!flightState.tripId) return;
+  const tripId = flightState.tripId;
+  const version = ++weatherRequestVersion;
+  let weather;
   try {
-    flightState.weather = await flightApi('/trips/' + flightState.tripId + '/weather');
+    weather = await flightApi('/trips/' + tripId + '/weather' + (weatherScenario ? '?scenario=' + weatherScenario : ''));
   } catch (error) {
-    flightState.weather = {message: error.message};
+    weather = {status: 'UNAVAILABLE', message: 'Не удалось получить прогноз.', recommendation: 'Проверьте прогноз ближе к вылету. Условия страховок доступны для сравнения.', notice: 'Прогноз не подтверждает задержку рейса.'};
   }
+  if (version !== weatherRequestVersion || tripId !== flightState.tripId) return;
+  flightState.weather = weather;
   showMvpForecast();
 };
 
+function setWeatherScenario(scenario) {
+  weatherScenario = ['low', 'high', 'unavailable'].includes(scenario) ? scenario : null;
+  loadMvpForecast();
+}
+
 showMvpForecast = function () {
-  if (!flightState.weather || ![1, 3].includes(page)) return;
-  const target = document.querySelector('.weatherCompact');
-  const note = document.querySelector('.weatherNote');
-  const source = document.querySelector('.compactWeather > small');
-  if (target && target.textContent !== flightState.weather.message) target.textContent = flightState.weather.message;
-  if (note && note.textContent !== 'Прогноз не показывает статус рейса.') note.textContent = 'Прогноз не показывает статус рейса.';
-  if (source && source.textContent !== 'Прогноз погоды') source.textContent = 'Прогноз погоды';
+  if (![1, 3].includes(page)) return;
+  const insurance = app.querySelector('.compactInsurance');
+  if (!insurance) return;
+  let hint = insurance.querySelector('.weatherAdvice');
+  if (!hint) {
+    hint = document.createElement('aside');
+    hint.className = 'weatherAdvice';
+    hint.setAttribute('aria-live', 'polite');
+    insurance.querySelector('.tripPolicyOptions')?.before(hint);
+  }
+  const weather = flightState.weather;
+  const demoControls = new URLSearchParams(location.search).get('weatherDemo') === '1'
+    ? '<div class="weatherDemoControls">' + [['low', 'Обычный прогноз'], ['high', 'Повышенный риск'], ['unavailable', 'Нет данных']].map(([value, label]) => `<button type="button" class="alt" aria-pressed="${weatherScenario === value}" onclick="setWeatherScenario('${value}')">${label}</button>`).join('') + '</div>' : '';
+  const html = weather
+    ? `<small>${esc(weather.demo ? 'Демо-сценарий' : 'Прогноз погоды · Open-Meteo')}${weather.city ? ' · ' + esc(weather.city) : ''}${weather.date ? ' · ' + esc(weather.date) : ''}</small><p>${esc(weather.message)}</p><p>${esc(weather.recommendation || '')}</p><small>${esc(weather.notice || 'Прогноз не подтверждает задержку рейса.')}</small>${demoControls}`
+    : '<p>Проверяем прогноз для города вылета…</p>' + demoControls;
+  if (hint.innerHTML !== html) hint.innerHTML = html;
+  hint.dataset.risk = weather?.risk || 'unavailable';
 };
 
 completeMvpPurchase = async function () {

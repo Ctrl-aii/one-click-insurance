@@ -222,6 +222,19 @@ function selectedDestination() {
   return to || flightState.selected?.destination || flightState.selected?.destination_airport || '';
 }
 
+window.currentAssistantTripContext = function () {
+  if (!flightState.selected) return null;
+  const origin = selectedOrigin();
+  const destination = selectedDestination();
+  if (!origin || !destination) return null;
+  return {
+    origin,
+    destination,
+    departure_date: flightState.selected.departure?.slice(0, 10) || flightDate(),
+    flight_number: flightState.selected.number || null
+  };
+};
+
 route = function () {
   const flight = flightState.selected;
   if (!flight) return originalRoute();

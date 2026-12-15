@@ -18,7 +18,7 @@ from backend.mvp_knowledge import asks_for_trip_specific_context, contextual_pla
 from backend.mvp_rules import INSURANCE_RULES, delay_minutes_from_hours, evaluate_claim, format_claim_result, infer_claim_inputs
 from backend.mvp_weather import TIMEZONE as MVP_WEATHER_TIMEZONE, airport_weather
 from backend.product_api import build_assistant_tools as build_product_assistant_tools, initialize_database as initialize_product_database, router as product_router, user_id as product_user_id
-from backend.product_rules import PRODUCTS, asks_for_insurance_benefit, asks_for_product_catalog, current_product_context_facts, local_product_answer
+from backend.product_rules import PRODUCTS, asks_for_insurance_benefit, asks_for_product_catalog, current_product_context_facts, local_product_answer, local_trip_benefit_answer
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -109,11 +109,19 @@ class MvpClaimSubmissionRequest(MvpClaimPreviewRequest):
     comment: str = Field(default="", max_length=500)
 
 
+class AssistantTripContext(BaseModel):
+    origin: str = Field(min_length=1, max_length=100)
+    destination: str = Field(min_length=1, max_length=100)
+    departure_date: date | None = None
+    flight_number: str | None = Field(default=None, max_length=20)
+
+
 class MvpAssistantRequest(BaseModel):
     question: str = Field(min_length=2, max_length=500)
     history: list[dict[str, str]] = Field(default_factory=list, max_length=20)
     policy_id: str | None = Field(default=None, max_length=80)
     product_id: str | None = Field(default=None, pattern="^(ALFA-SR|EVRO-SR)$")
+    trip_context: AssistantTripContext | None = None
     event_type: Literal["delay", "cancel", "baggage"] | None = None
     delay_hours: float = Field(default=0, ge=0, le=72)
     delay_minutes: int | None = Field(default=None, ge=0, le=4320)
@@ -448,7 +456,7 @@ def mvp_assistant_status():
     return {"gigachat_configured": gigachat_configured(), "runtime_version": GIGACHAT_RUNTIME_VERSION}
 
 
-def build_mvp_assistant_tools(question: str, history: list[dict[str, str]], policy: dict | None, account_id: str = "", claim_result: dict | None = None, selected_product_id: str | None = None):
+def build_mvp_assistant_tools(question: str, history: list[dict[str, str]], policy: dict | None, account_id: str = "", claim_result: dict | None = None, selected_product_id: str | None = None, preview_trip: dict | None = None):
     stored_product_id = (policy or {}).get("product_id")
     current_product_id = stored_product_id if stored_product_id in PRODUCTS else selected_product_id if selected_product_id in PRODUCTS else None
     current_product_context = current_product_id is not None or has_current_product_reference(question, history) or asks_for_product_catalog(question)
@@ -460,8 +468,10 @@ def build_mvp_assistant_tools(question: str, history: list[dict[str, str]], poli
         "flight_number": policy.get("flight_id") if policy else None,
         "flight_source": "SIMULATED" if policy else None,
     }
+    if preview_trip:
+        trip = preview_trip
     policy_context = dict(policy) if policy and current_product_id and stored_product_id == current_product_id else {"plan_id": plan_id, "product_id": None} if policy and plan_id and not current_product_context else None
-    handlers = build_product_assistant_tools(account_id, trip if policy and asks_for_trip_specific_context(question, history) else None, policy_context, question, existing_calculation=claim_result, product_context_id=current_product_id, history=history)
+    handlers = build_product_assistant_tools(account_id, trip if (policy or preview_trip) and asks_for_trip_specific_context(question, history) else None, policy_context, question, existing_calculation=claim_result, product_context_id=current_product_id, history=history)
 
     if policy and not current_product_context:
         def search_legacy_knowledge(arguments):
@@ -520,6 +530,8 @@ def build_mvp_assistant_tools(question: str, history: list[dict[str, str]], poli
 @app.post("/api/mvp/assistant")
 def answer_mvp_question(request: MvpAssistantRequest, browser_request: Request = None):
     policy = None
+    preview_trip = request.trip_context.model_dump(mode="json") if request.trip_context else None
+    use_preview_trip = bool(preview_trip and asks_for_trip_specific_context(request.question, request.history))
     if request.policy_id:
         with connect_database() as connection:
             policy = connection.execute(
@@ -547,7 +559,16 @@ def answer_mvp_question(request: MvpAssistantRequest, browser_request: Request =
                     delay_minutes=request.delay_minutes,
                 )
             context_facts = []
-            if policy_data and asks_for_trip_specific_context(request.question, request.history):
+            if use_preview_trip:
+                context_facts.append({
+                    "rule_id": "SELECTED-TRIP-CONTEXT",
+                    "text": f"Открытая покупка: маршрут {preview_trip['origin']} — {preview_trip['destination']}, дата {preview_trip.get('departure_date') or 'не указана'}, рейс {preview_trip.get('flight_number') or 'не указан'}. Данные выбраны в интерфейсе, статус рейса и задержка не проверены.",
+                    "source_document": "current_selection", "source_version": "preview",
+                    "trip_origin": preview_trip["origin"],
+                    "trip_destination": preview_trip["destination"],
+                    "trip_flight_number": preview_trip.get("flight_number") or "",
+                })
+            elif policy_data and asks_for_trip_specific_context(request.question, request.history):
                 context_facts.append({
                     "rule_id": "TRIP-CONTEXT",
                     "text": f"Выбранный учебный рейс {policy_data['flight_id']} на {policy_data['departure_date']}. Фактический статус рейса не проверен.",
@@ -562,7 +583,7 @@ def answer_mvp_question(request: MvpAssistantRequest, browser_request: Request =
                 context_query = contextualize_question(request.question, request.history)
                 context_facts.extend(current_product_context_facts(context_query, request.product_id))
                 context_facts.extend(retrieve_current_help_clauses(context_query))
-            handlers = build_mvp_assistant_tools(request.question, request.history, policy_data, account_id, claim_result, request.product_id)
+            handlers = build_mvp_assistant_tools(request.question, request.history, policy_data, account_id, claim_result, request.product_id, preview_trip if use_preview_trip else None)
             result = gigachat_explain_with_tools(
                 request.question,
                 handlers,
@@ -724,6 +745,8 @@ def answer_mvp_question(request: MvpAssistantRequest, browser_request: Request =
         current_help = retrieve_current_help_clauses(retrieval_question)
         current_facts.extend(current_help)
         answer = local_product_answer([request.product_id] if request.product_id in PRODUCTS else list(PRODUCTS), request.question) if asks_for_insurance_benefit(request.question) else grounded_guard_fallback(request.question, agent_error, request.history, facts=current_facts)
+        if use_preview_trip and asks_for_insurance_benefit(request.question):
+            answer = local_trip_benefit_answer(preview_trip, request.product_id)
         if not answer:
             cited_rules = {item.get("rule_id") for item in current_help}
             if "HELP-PURCHASE" in cited_rules:
@@ -798,6 +821,9 @@ def answer_mvp_question(request: MvpAssistantRequest, browser_request: Request =
         elif not separates_forecast_from_status:
             note += ". Статус рейса этим прогнозом не проверен"
         answer = f"{answer.rstrip()} {note}."
+
+    if use_preview_trip and asks_for_insurance_benefit(request.question) and not claim_result and mode != "GIGACHAT":
+        answer = local_trip_benefit_answer(preview_trip, request.product_id)
 
     return {
         "answer": answer,

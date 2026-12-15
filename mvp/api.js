@@ -337,6 +337,7 @@ async function askMvpAssistant() {
         history: history.slice(0, -2).slice(-8).map(item => ({role: item.ai ? 'assistant' : 'user', content: item.text.replace(/^Ответ\n/, '')})),
         policy_id: mvpPolicy?.policy_id || null,
         product_id: mvpPolicy?.product_id || (insured && ['ALFA-SR', 'EVRO-SR'].includes(plan) ? plan : null),
+        trip_context: window.currentAssistantTripContext?.() || null,
         external_ai_consent: true
       })
     });

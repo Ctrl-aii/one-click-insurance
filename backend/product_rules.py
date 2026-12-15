@@ -258,6 +258,21 @@ def local_product_answer(product_ids: list[str], question: str) -> str:
     return "По выбранной карточке Евроинс порог — от 240 минут включительно. При выполнении остальных условий демо показывает фиксированные 50 €, общий лимит — 50 €. Применимость зависит от территории в полисе."
 
 
+def local_trip_benefit_answer(trip: dict, product_id: str | None = None) -> str:
+    route = " — ".join(str(trip[key]) for key in ("origin", "destination") if trip.get(key))
+    number = trip.get("flight_number")
+    context = f"Поездка {route}" if route else "Выбранная поездка"
+    if number:
+        context += f", рейс {number}"
+    if product_id == "ALFA-SR":
+        terms = "У Альфы порог строго больше 240 минут, сумма зависит от полных часов задержки."
+    elif product_id == "EVRO-SR":
+        terms = "У Евроинса порог от 240 минут, сумма в демо фиксирована; нужно проверить территорию полиса."
+    else:
+        terms = "У Альфы сумма зависит от длительности задержки, у Евроинса она фиксированная и зависит от применимости полиса по территории."
+    return f"{context}. Если длительная задержка нарушит ваши планы и приведёт к финансовым потерям, выплата может частично их компенсировать. {terms} Задержка вашего рейса не подтверждена; выплата зависит от остальных условий демо."
+
+
 def _duration(minutes: int) -> str:
     hours, remainder = divmod(minutes, 60)
     return f"{hours} ч {remainder} мин" if remainder else f"{hours} ч"

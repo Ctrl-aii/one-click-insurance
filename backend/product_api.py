@@ -22,7 +22,7 @@ from backend.mvp_rules import delay_minutes_from_hours, evaluate_claim
 from backend.mvp_knowledge import airspace_refund_answer, asks_for_trip_specific_context, contextualize_question, conversational_answer, local_trip_answer, mentioned_plan, retrieve_clauses, retrieve_current_help_clauses
 from backend.gigachat_client import GigaChatError, configured as gigachat_configured, explain as gigachat_explain, explain_general as gigachat_explain_general, explain_calculation as gigachat_explain_calculation, explain_weather as gigachat_explain_weather, explain_with_tools as gigachat_explain_with_tools
 from backend import rasp
-from backend.product_rules import PRODUCTS, asks_for_insurance_benefit, asks_for_product_catalog, current_product_context_facts, evaluate_policy_product, evaluate_product_claim, get_product, local_product_answer, product_facts, public_product
+from backend.product_rules import PRODUCTS, asks_for_insurance_benefit, asks_for_product_catalog, current_product_context_facts, evaluate_policy_product, evaluate_product_claim, get_product, local_product_answer, local_trip_benefit_answer, product_facts, public_product
 from backend.ticket_prices import estimate_ticket_price_rub, known_city_coordinates
 from backend.official_web import search_official
 from backend.local_storage import migrate_legacy_database, product_database_path
@@ -997,6 +997,9 @@ def assistant(body: AssistantInput, account_id: str = Depends(user_id)):
             "rule_id": "SELECTED-TRIP-CONTEXT",
         "text": f"Выбранная поездка: {trip_data['origin']} — {trip_data['destination']}, дата {trip_data['departure_date']}, рейс {trip_data['flight_number']}. {('Номер найден в расписании Яндекса, но фактический статус рейса не проверен.' if trip_data['flight_source'] == 'YANDEX_RASP' else 'Номер рейса введён вручную и не подтверждён расписанием.')}",
             "source_document": "user_trip", "source_version": "v2",
+            "trip_origin": trip_data["origin"],
+            "trip_destination": trip_data["destination"],
+            "trip_flight_number": trip_data["flight_number"] or "",
         })
     contextual_question = contextualize_question(question, body.history)
     if policy_data and not policy_data.get("product_id") and not asks_for_product_catalog(question):
@@ -1062,5 +1065,5 @@ def assistant(body: AssistantInput, account_id: str = Depends(user_id)):
     if trip_answer:
         answer = trip_answer
     elif asks_for_insurance_benefit(question) and asks_for_trip_specific_context(question, body.history):
-        answer = f"Для выбранной поездки {trip_data['origin']} — {trip_data['destination']}: {answer}"
+        answer = local_trip_benefit_answer(trip_data, selected_product_id)
     return {"mode": "FALLBACK" if gigachat_configured() else "LOCAL", "answer": answer, "citations": [*context_facts, *facts], "calculation": None, "tool_calls": []}

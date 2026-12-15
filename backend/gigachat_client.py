@@ -12,7 +12,7 @@ from urllib.request import HTTPSHandler, ProxyHandler, Request, build_opener, ur
 from backend.assistant_tools import FUNCTIONS, FUNCTIONS_BY_NAME, call_tool
 from backend.mvp_rules import INSURANCE_RULES, claim_result_answer_complete, claim_result_conflicts, format_delay_duration, stated_delay_minutes_in_answer
 from backend.gigachat_config import CHAT_GENERATION, CORRECTION_PROMPT, GENERAL_SYSTEM_PROMPT, MAX_TOOL_CALLS, RETRY_INCLUDE_DRAFT, SYSTEM_PROMPT, WEATHER_GENERATION, WEATHER_SYSTEM_PROMPT, generation_parameters
-from backend.product_rules import asks_for_insurance_benefit, asks_for_product_catalog, get_product, local_product_answer
+from backend.product_rules import asks_for_insurance_benefit, asks_for_product_catalog, get_product, local_product_answer, local_trip_benefit_answer
 from backend.mvp_knowledge import asks_for_trip_specific_context, project_scope_reply, retrieve_current_help_clauses
 
 
@@ -1603,6 +1603,15 @@ def grounded_guard_fallback(question: str, error: str, history: list[dict[str, s
     intent = primary_user_intent(question, history)
     rule_ids = {item.get("rule_id") for item in facts or []}
     current_products = {product_id for product_id in ("ALFA-SR", "EVRO-SR") if any(str(rule_id).startswith(f"{product_id}-") for rule_id in rule_ids)}
+    if current_products and problem.startswith("карточки описывают расчет выплаты за задержку"):
+        trip_fact = next((item for item in facts or [] if item.get("trip_destination")), None)
+        if trip_fact and asks_for_trip_specific_context(question, history):
+            return local_trip_benefit_answer({"origin": trip_fact.get("trip_origin"), "destination": trip_fact["trip_destination"], "flight_number": trip_fact.get("trip_flight_number")})
+        return local_product_answer(sorted(current_products), question)
+    if problem.startswith("используй данные выбранной поездки"):
+        trip_fact = next((item for item in facts or [] if item.get("trip_destination")), None)
+        if trip_fact:
+            return local_trip_benefit_answer({"origin": trip_fact.get("trip_origin"), "destination": trip_fact["trip_destination"], "flight_number": trip_fact.get("trip_flight_number")})
     if current_products and not claim_result and asks_for_insurance_benefit(question) and problem.startswith("сначала объясни практическую пользу"):
         return local_product_answer(sorted(current_products), question)
     if current_products and problem.startswith("не привязывай общий вопрос"):
@@ -2339,6 +2348,14 @@ def explain_general(question: str, sources: list[dict[str, str]] | None = None, 
     raise GigaChatError("GigaChat не сформировал проверяемый ответ.")
 
 
+def _trim_unrequested_baggage_discussion(question: str, content: str, history=None) -> str:
+    user_context = " ".join([question] + [turn["content"] for turn in history or [] if turn.get("role") == "user" and isinstance(turn.get("content"), str)]).lower().replace("ё", "е")
+    if not asks_for_insurance_benefit(question) or re.search(BAGGAGE_TERM_PATTERN, user_context):
+        return content
+    sentences = re.split(r"(?<=[.!?;])\s+|\n+", content.strip())
+    return " ".join(sentence for sentence in sentences if not re.search(BAGGAGE_TERM_PATTERN, sentence.lower().replace("ё", "е")))
+
+
 def _agent_answer_error(question: str, content: str, history, citations, calculation=None, claim_result=None, source_statuses=None, tool_calls=None) -> str | None:
     normalized = content.lower().replace("ё", "е")
     question_normalized = question.lower().replace("ё", "е")
@@ -2370,6 +2387,16 @@ def _agent_answer_error(question: str, content: str, history, citations, calcula
             return "Неясно, к какому событию относится уточнение. Спроси одним коротким вопросом: речь о возврате билета или о задержке рейса на четыре часа?"
     rule_ids = {item.get("rule_id", "") for item in citations if isinstance(item, dict)}
     current_products = {product_id for product_id in ("ALFA-SR", "EVRO-SR") if any(str(rule_id).startswith(f"{product_id}-") for rule_id in rule_ids)}
+    if asks_for_insurance_benefit(question) and asks_for_trip_specific_context(question, history) and not calculation and not claim_result:
+        trip_fact = next((item for item in citations if isinstance(item, dict) and item.get("trip_destination")), None)
+        if trip_fact:
+            identifiers = [str(trip_fact[key]).casefold() for key in ("trip_destination", "trip_flight_number") if trip_fact.get(key)]
+            if identifiers and not any(value in content.casefold() for value in identifiers):
+                return "Используй данные выбранной поездки в объяснении пользы страховки. Назови маршрут или номер рейса и объясни возможные последствия задержки. Не утверждай, что задержка уже произошла или что полис точно применим."
+    if current_products and asks_for_insurance_benefit(question) and not claim_result:
+        expense_reimbursement = bool(re.search(r"(?:выплат\w*|компенсац\w*|возмещ\w*).{0,55}(?:только|исключительно).{0,35}(?:расход|затрат)|(?:страховк\w*|полис\w*).{0,25}(?:покрыва\w*|возмещ\w*|компенсиру\w*).{0,45}(?:питани\w*|проживан\w*|ночевк\w*|ночлег\w*|гостиниц\w*|транспорт\w*)", normalized))
+        if expense_reimbursement:
+            return "Карточки описывают расчёт выплаты за задержку. Они не подтверждают возмещение конкретных расходов или требование подтвердить их чеками. Объясни возможную финансовую пользу без таких утверждений."
     if current_products and (asks_for_insurance_benefit(question) or asks_for_product_catalog(question)) and not asks_for_trip_specific_context(question, history):
         asserts_trip = bool(re.search(r"\bвы\s+летите\b|\bваш\s+рейс\s+[a-z]{1,3}[- ]?\d|\bдля\s+вашей\s+поездки.{0,45}(?:подход|выбра|лучше)|\bваш\s+маршрут\s*[:—-]", normalized))
         if asserts_trip:
@@ -2594,7 +2621,9 @@ def explain_with_tools(question: str, handlers: dict, history: list[dict[str, st
     if not use_selected_trip:
         context_items.append("Текущий вопрос не требует данных выбранной поездки. Отвечай в рамках вопроса. Не добавляй маршрут, дату, номер рейса или вывод о подходящем полисе из открытого экрана и старых ответов. Данные, прямо указанные пользователем в текущем вопросе, учитывай.")
     if asks_for_insurance_benefit(question):
-        context_items.append("Пользователь спрашивает о практической пользе страховки. Объясни, как выплата при подтверждённой задержке может уменьшить финансовые потери, и какие ограничения важны. Не предполагай, что рейс задержан, и не обещай выплату.")
+        context_items.append("Пользователь спрашивает о практической пользе страховки. Ответь в 2-4 предложениях обычным текстом. Объясни возможное снижение финансовых потерь при подтверждённой задержке. Не обсуждай багаж, отмену, виды расходов и документы: пользователь о них не спрашивал. Не предполагай, что рейс задержан, и не обещай выплату.")
+        if use_selected_trip and any(isinstance(item, dict) and item.get("trip_destination") for item in facts or []):
+            context_items.append("Пользователь явно спрашивает о выбранной поездке. Свяжи объяснение с её маршрутом или номером рейса. Если нет проверенных данных о риске, объясни пользу условно и не выдумывай особенности маршрута. Ответь кратко, обычным текстом.")
     if claim_result:
         context_items.append("Результат расчёта программы (источник истины): " + json.dumps(claim_result, ensure_ascii=False, default=str))
     context_text = "\n".join(context_items) if context_items else "Пока дополнительных данных нет; при необходимости получи их через доступные инструменты."
@@ -2671,6 +2700,7 @@ def explain_with_tools(question: str, handlers: dict, history: list[dict[str, st
         content = assistant_message.get("content")
         if not isinstance(content, str):
             content = ""
+        content = _trim_unrequested_baggage_discussion(question, content, dialogue)
         error = _agent_answer_error(question, content, dialogue, citations, calculation, claim_result, source_statuses, used_calls)
         if error and not correction_error:
             correction_error = error

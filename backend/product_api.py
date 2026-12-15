@@ -232,10 +232,10 @@ def me(account_id: str = Depends(user_id)):
 
 
 @router.post("/auth/logout", dependencies=[Depends(require_browser_request)])
-def logout(request: Request, response: Response, account_id: str = Depends(user_id)):
+def logout(request: Request, response: Response):
     token = request.cookies.get("product_session", "")
     with database() as connection:
-        connection.execute("DELETE FROM sessions WHERE token_hash=? AND user_id=?", (hashlib.sha256(token.encode()).hexdigest(), account_id))
+        connection.execute("DELETE FROM sessions WHERE token_hash=?", (hashlib.sha256(token.encode()).hexdigest(),))
     response.delete_cookie("product_session", path="/")
     return {"ok": True}
 
@@ -405,49 +405,13 @@ def list_trips(account_id: str = Depends(user_id)):
             (account_id,),
         ).fetchall()
     trips = [dict(row) for row in rows]
-    legacy = next((trip for trip in trips if trip["checkout_completed"] and not trip["ticket_price_estimate_rub"]), None)
-    if legacy:
-        try:
-            with ThreadPoolExecutor(max_workers=2) as executor:
-                origin_future = executor.submit(resolve_question_city, legacy["origin"])
-                destination_future = executor.submit(resolve_question_city, legacy["destination"])
-                origin = origin_future.result()
-                destination = destination_future.result()
-            origin = origin or known_city_coordinates(legacy["origin"])
-            destination = destination or known_city_coordinates(legacy["destination"]) or {"latitude": legacy["destination_lat"], "longitude": legacy["destination_lon"]}
-            if origin and destination:
-                estimate = estimate_ticket_price_rub(origin, destination)
-                with database() as connection:
-                    connection.execute(
-                        "UPDATE trips SET origin_lat=?,origin_lon=?,ticket_price_estimate_rub=? WHERE id=? AND user_id=? AND ticket_price_estimate_rub IS NULL",
-                        (origin["latitude"], origin["longitude"], estimate, legacy["id"], account_id),
-                    )
-                legacy["origin_lat"] = origin["latitude"]
-                legacy["origin_lon"] = origin["longitude"]
-                legacy["ticket_price_estimate_rub"] = estimate
-        except (OSError, ValueError, KeyError, TypeError):
-            pass
-    legacy_schedule = next((trip for trip in trips if trip["checkout_completed"] and trip["flight_source"] == "YANDEX_RASP" and (not trip["departure_at"] or not trip["arrival_at"] or not trip["carrier"])), None)
-    if legacy_schedule and rasp.configured():
-        origin_coordinates = known_city_coordinates(legacy_schedule["origin"])
-        destination_coordinates = {"latitude": legacy_schedule["destination_lat"], "longitude": legacy_schedule["destination_lon"]}
-        if not origin_coordinates and legacy_schedule["origin_lat"] is not None and legacy_schedule["origin_lon"] is not None:
-            origin_coordinates = {"latitude": legacy_schedule["origin_lat"], "longitude": legacy_schedule["origin_lon"]}
-        if origin_coordinates and destination_coordinates["latitude"] is not None and destination_coordinates["longitude"] is not None:
-            try:
-                options = rasp.search(origin_coordinates, destination_coordinates, date.fromisoformat(legacy_schedule["departure_date"]))
-                flight_number = re.sub(r"\s+", "", legacy_schedule["flight_number"]).upper()
-                match = next((option for option in options if re.sub(r"\s+", "", option["number"]).upper() == flight_number), None)
-                if match:
-                    with database() as connection:
-                        connection.execute(
-                            "UPDATE trips SET carrier=?,departure_at=?,arrival_at=?,origin_airport=?,destination_airport=? WHERE id=? AND user_id=?",
-                            (match.get("carrier", ""), match.get("departure", ""), match.get("arrival", ""), match.get("origin_airport", ""), match.get("destination_airport", ""), legacy_schedule["id"], account_id),
-                        )
-                    for field in ("carrier", "departure_at", "arrival_at", "origin_airport", "destination_airport"):
-                        legacy_schedule[field] = match.get(field, "")
-            except (OSError, ValueError, KeyError, TypeError):
-                pass
+    for trip in trips:
+        if trip['ticket_price_estimate_rub']:
+            continue
+        origin = known_city_coordinates(trip['origin'])
+        destination = known_city_coordinates(trip['destination'])
+        if origin and destination:
+            trip['ticket_price_estimate_rub'] = estimate_ticket_price_rub(origin, destination)
     return {"trips": trips}
 
 

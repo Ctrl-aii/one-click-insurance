@@ -64,7 +64,7 @@ async function flightApi(path, options = {}) {
         throw new Error(messages.join(' '));
       }
     }
-    throw new Error('Не удалось обработать данные. Проверьте логин и пароль.');
+    throw Object.assign(new Error(response.status >= 500 ? 'Сервер временно недоступен. Попробуйте ещё раз.' : 'Не удалось обработать запрос.'), {status: response.status});
   }
   return result;
 }
@@ -477,19 +477,45 @@ async function submitFlightAuth(event) {
 }
 
 async function logoutFlight() {
-  await flightApi('/auth/logout', {method: 'POST'});
+  if (flightState.loggingOut) return;
+  flightState.loggingOut = true;
   accountRequestVersion++;
-  flightState.user = null;
-  flightState.savedTrips = [];
-  flightState.tripsError = '';
-  window.resetPayoutCalculator?.();
-  flightState.tripId = null;
-  flightState.selected = null;
-  paid = false;
-  policy = false;
-  mvpPolicy = null;
-  closeFlightAuth();
-  go(0);
+  const button = [...document.querySelectorAll('.authSheet button')].find(item => item.textContent === 'Выйти');
+  if (button) {
+    button.disabled = true;
+    button.textContent = 'Выходим…';
+  }
+  try {
+    await flightApi('/auth/logout', {method: 'POST'});
+    accountRequestVersion++;
+    flightState.user = null;
+    flightState.savedTrips = [];
+    flightState.tripsError = '';
+    flightState.tripId = null;
+    flightState.selected = null;
+    flightState.tripView = 'list';
+    flightState.weather = null;
+    flightState.status = '';
+    window.resetPayoutCalculator?.();
+    paid = false;
+    policy = false;
+    insured = false;
+    mvpPolicy = null;
+    checkoutDraft.email = '';
+    checkoutDraft.phone = '';
+    pageHistory.length = 0;
+    flightState.loggingOut = false;
+    closeFlightAuth();
+    go(0);
+  } catch (error) {
+    flightState.loggingOut = false;
+    const status = document.getElementById('flight-auth-status');
+    if (status) status.textContent = 'Не удалось выйти. ' + error.message;
+    if (button) {
+      button.disabled = false;
+      button.textContent = 'Выйти';
+    }
+  }
 }
 
 async function selectScheduleFlight(index) {
@@ -909,6 +935,7 @@ calendarTicket = function () {
 };
 
 async function restoreFlightAccount() {
+  if (flightState.loggingOut) return;
   const version = ++accountRequestVersion;
   try {
     const user = await flightApi('/auth/me');
@@ -937,6 +964,7 @@ async function restoreFlightAccount() {
 }
 
 async function showSavedTrips() {
+  if (flightState.loggingOut) return;
   flightState.tripView = 'list';
   flightState.tripId = null;
   flightState.selected = null;

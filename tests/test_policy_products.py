@@ -1,5 +1,6 @@
 import unittest
 import sqlite3
+from contextlib import contextmanager
 import uuid
 from datetime import date, timedelta
 from pathlib import Path
@@ -152,6 +153,31 @@ class ProductApiTest(unittest.TestCase):
         self.context.__exit__(None, None, None)
         product_api.DATABASE = self.old_database
         self.database.unlink(missing_ok=True)
+
+    def test_logout_clears_session_and_can_be_repeated(self):
+        self.assertEqual(self.client.get('/api/v2/auth/me').status_code, 200)
+        self.assertEqual(self.client.post('/api/v2/auth/logout', headers=self.headers).status_code, 200)
+        self.assertEqual(self.client.get('/api/v2/auth/me').status_code, 401)
+        self.assertEqual(self.client.post('/api/v2/auth/logout', headers=self.headers).status_code, 200)
+
+    def test_trip_list_works_readonly_without_external_services(self):
+        with product_api.database() as connection:
+            connection.execute('UPDATE trips SET checkout_completed=1,ticket_price_estimate_rub=NULL,flight_source=?,arrival_at=NULL WHERE id=?', ('YANDEX_RASP', self.trip_id))
+        original_database = product_api.database
+
+        @contextmanager
+        def readonly_database():
+            with original_database() as connection:
+                connection.execute('PRAGMA query_only=ON')
+                yield connection
+
+        with patch.object(product_api, 'database', readonly_database), patch.object(product_api, 'fetch_json', side_effect=AssertionError('Unexpected external request')), patch.object(product_api.rasp, 'search', side_effect=AssertionError('Unexpected schedule request')):
+            response = self.client.get('/api/v2/trips')
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()['trips'][0]['id'], self.trip_id)
+        self.assertGreater(response.json()['trips'][0]['ticket_price_estimate_rub'], 0)
+        with product_api.database() as connection:
+            self.assertIsNone(connection.execute('SELECT ticket_price_estimate_rub FROM trips WHERE id=?', (self.trip_id,)).fetchone()[0])
 
     def test_checkout_is_idempotent_and_preserves_completed_product(self):
         path = f"/api/v2/trips/{self.trip_id}/checkout"

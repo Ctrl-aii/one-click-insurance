@@ -1,4 +1,90 @@
-# Страховка 360 / СпасибоТревел
+# Страховка 360
+
+**Страховой ИИ-помощник для путешествий · Ctrl+aii · Хакатон УрФУ 2026 · Кейс Сбера №3**
+
+Учебный MVP, встроенный в сценарий покупки авиабилета: от выбора рейса и сравнения страховок до предварительного расчёта компенсации.
+
+> Статус: подготовка к финальной защите. Реальные продажи, полисы и выплаты не осуществляются.
+
+[Продукт и запуск](#быстрый-запуск-windows--powershell) · [Архитектура](#архитектура) · [Результаты](#результаты-и-ограничения) · [Команда](#команда) · [Бэклог](BACKLOG.md)
+
+## Возможности
+
+- Поиск рейсов через Яндекс.Расписания.
+- Погодная рекомендация на основе Open-Meteo.
+- Сравнение учебных карточек АльфаТревел и Евроинс.
+- Сохранение демопоездок и выбранных полисов.
+- Программный калькулятор выплат и объяснение результата через GigaChat.
+
+## Быстрый запуск (Windows / PowerShell)
+
+```powershell
+git clone --branch main https://github.com/Ctrl-aii/one-click-insurance.git
+cd one-click-insurance
+py -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+Copy-Item .env.local.example .env.local
+notepad .env.local
+.\.venv\Scripts\python.exe -m uvicorn backend.server:app --host 127.0.0.1 --port 8767
+```
+
+Заполните собственные GIGACHAT_CREDENTIALS и YANDEX_RASP_API_KEY в локальном файле настроек. Откройте http://127.0.0.1:8767/. Не публикуйте ключи и пользовательскую базу.
+
+## Архитектура
+
+```mermaid
+flowchart TD
+ U[Пассажир] --> F[Интерфейс MVP]
+ F --> B[FastAPI]
+ B --> W[Open-Meteo]
+ B --> R[Яндекс.Расписания]
+ B --> G[GigaChat и инструменты]
+ B --> C[Калькулятор правил]
+ G --> C
+ B --> D[(SQLite)]
+```
+
+ИИ объясняет условия; суммы определяются программными правилами. Погодный сигнал не является вероятностью задержки.
+
+## Результаты и ограничения
+
+По сохранённому отчёту v13: 804/1849 основных оценённых сценариев прошли строгую автоматическую проверку (43,48%); 132/279 контрольных (47,31%). Цель 95% не достигнута. Оценщик частично использует прежние правила. Итоговый пользовательский тест и приёмка общей сборки ещё не подтверждены.
+
+[Отчёт эксперимента](tests/gigachat_eval/v13/final-report-v13.md) · [Карточки продуктов](docs/policy-products.md) · [Повторная проверка](docs/retetest-products.md)
+
+## Команда
+
+| Участник | Направление |
+|---|---|
+| [Ульяна](https://github.com/ylik-mal) | Тимлид, бэклог, приёмка |
+| [Стёпа](https://github.com/volqiii) | Backend, интеграция |
+| [Тимур](https://github.com/mrsolo743-dot) | Расчёты и ИИ |
+| [Лера](https://github.com/strlklv) | Интерфейс и адаптация |
+| [Диана](https://github.com/ildikaa) | Сценарий и аналитика |
+| [Ксюша](https://github.com/ksusha134) | Страховые правила и разметка |
+| [Артём](https://github.com/Temka0609) | Тестирование |
+
+### Вклад и артефакты
+
+| Направление | Материалы | Статус |
+|---|---|---|
+| Управление | [#28](https://github.com/Ctrl-aii/one-click-insurance/issues/28), [BACKLOG.md](BACKLOG.md) | Приёмка |
+| Backend | [#25](https://github.com/Ctrl-aii/one-click-insurance/issues/25), [PR #45](https://github.com/Ctrl-aii/one-click-insurance/pull/45) | Погодная доработка на ревью |
+| Расчёт и ИИ | [#5](https://github.com/Ctrl-aii/one-click-insurance/issues/5) | Финальная проверка |
+| UI | [PR #46](https://github.com/Ctrl-aii/one-click-insurance/pull/46) | Слито; независимый QA ожидается |
+| Аналитика | [PR #41](https://github.com/Ctrl-aii/one-click-insurance/pull/41), [PR #43](https://github.com/Ctrl-aii/one-click-insurance/pull/43) | На приёмке |
+| Страховые правила | [PR #44](https://github.com/Ctrl-aii/one-click-insurance/pull/44) | На приёмке |
+| QA | [#9](https://github.com/Ctrl-aii/one-click-insurance/issues/9), [#27](https://github.com/Ctrl-aii/one-click-insurance/issues/27) | Итоговый отчёт ожидается |
+
+## Управление проектом
+
+[Бэклог](BACKLOG.md) · [Issues](https://github.com/Ctrl-aii/one-click-insurance/issues) · [Pull requests](https://github.com/Ctrl-aii/one-click-insurance/pulls) · [Приёмка #28](https://github.com/Ctrl-aii/one-click-insurance/issues/28)
+
+---
+
+<details>
+<summary>Подробная техническая документация и история изменений</summary>
+
 
 Проверка перед слиянием PR #39 включает полный локальный набор `python -m unittest discover -s tests -p 'test_*.py'`. Для вопроса о задержке ровно на 4 часа помощник различает пороги Альфы и Евроинса; при 3 часах сообщает, что порог обеих карточек не достигнут. Короткое уточнение «то есть...» продолжает разговор о страховке. Общий вопрос вне темы проекта сохраняет ссылку на область работы помощника.
 
@@ -82,9 +168,9 @@ GigaChat получает историю диалога и при необход
 Нужны Git и Python 3.12 или совместимая версия. Откройте PowerShell и вставьте команды ниже:
 
 ```powershell
-git clone --branch feature-menu --single-branch https://github.com/Ctrl-aii/one-click-insurance.git one-click-insurance-feature-menu
-if ($LASTEXITCODE -ne 0) { throw 'Не удалось скачать ветку feature-menu. Проверьте, что папка one-click-insurance-feature-menu ещё не существует.' }
-Set-Location one-click-insurance-feature-menu
+git clone --branch main --single-branch https://github.com/Ctrl-aii/one-click-insurance.git one-click-insurance-main
+if ($LASTEXITCODE -ne 0) { throw 'Не удалось скачать ветку main. Проверьте, что папка one-click-insurance-main ещё не существует.' }
+Set-Location one-click-insurance-main
 py -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 if (-not (Test-Path .env.local)) { Copy-Item .env.local.example .env.local }
@@ -96,11 +182,11 @@ Start-Process -FilePath notepad.exe -ArgumentList '.env.local' -WorkingDirectory
 
 ### Обновить файлы проекта
 
-Если проект уже скачан, нажмите `Ctrl+C` в окне сервера. В том же PowerShell, из папки проекта, вставьте команды ниже. Они подтянут изменения из `feature-menu` и снова запустят сервер. База аккаунтов и поездок сохранится.
+Если проект уже скачан, нажмите `Ctrl+C` в окне сервера. В том же PowerShell, из папки проекта, вставьте команды ниже. Они подтянут изменения из `main` и снова запустят сервер. База аккаунтов и поездок сохранится.
 
 ```powershell
-if ((git branch --show-current) -ne 'feature-menu') { throw 'Нужна ветка feature-menu' }
-git pull --ff-only origin feature-menu
+if ((git branch --show-current) -ne 'main') { throw 'Нужна ветка main' }
+git pull --ff-only origin main
 if ($LASTEXITCODE -ne 0) { throw 'Обновление не удалось' }
 .\.venv\Scripts\python.exe -m uvicorn backend.server:app --host 127.0.0.1 --port 8767
 ```
@@ -135,3 +221,5 @@ python -m unittest tests.test_policy_products
 
 Не добавляйте в GitHub `.env.local`, локальную базу SQLite и пользовательские данные.
 
+
+</details>

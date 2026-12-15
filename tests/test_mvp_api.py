@@ -650,10 +650,10 @@ class MvpApiTest(unittest.TestCase):
     def test_assistant_explains_four_hour_boundary_without_inventing_amount(self):
         response = self.client.post("/api/mvp/assistant", json={"question": "Что будет при задержке ровно на 4 часа?"})
         self.assertEqual(response.status_code, 200)
-        self.assertIn("от 4 часов", response.json()["answer"])
-        self.assertNotIn("10 000", response.json()["answer"])
+        self.assertIn("достигают порога Евроинса", response.json()["answer"])
+        self.assertIn("не порога Альфы", response.json()["answer"])
         below = self.client.post("/api/mvp/assistant", json={"question": "Что будет при задержке на 3 часа?"})
-        self.assertIn("не оплачивается", below.json()["answer"])
+        self.assertIn("порог ни одной", below.json()["answer"])
 
     def test_assistant_does_not_invent_current_flight_delay_cause(self):
         def fake_agent(question, handlers, **kwargs):

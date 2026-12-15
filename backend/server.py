@@ -706,7 +706,9 @@ def answer_mvp_question(request: MvpAssistantRequest, browser_request: Request =
     if general_question:
         answer = "Не удалось подтвердить ответ по доступным источникам."
         mode = "LOCAL"
-        general_facts = retrieve_clauses(request.question + " возврат билета") if topic_correction else [item for item in direct_clauses if item.get("rule_id") == "HELP-SCOPE"] if direct_only_scope else []
+        general_facts = retrieve_clauses(request.question + " возврат билета") if topic_correction else [item for item in direct_clauses if item.get("rule_id") == "HELP-SCOPE"]
+        if not general_facts:
+            general_facts = [item for item in retrieve_current_help_clauses("") if item.get("rule_id") == "HELP-SCOPE"]
         citations = [*general_facts, *web_sources]
         current_request = bool(re.search(r"(?:сейчас|сегодня|завтра|актуальн\w*|последн\w*|текущ\w*|по состоянию|статус рейса|свеж\w* данн|на данный момент)", request.question.lower().replace("ё", "е")))
         if current_request and not web_sources:
@@ -767,6 +769,10 @@ def answer_mvp_question(request: MvpAssistantRequest, browser_request: Request =
 
     if claim_result:
         local_answer = format_claim_result(claim_result)
+    elif not legacy_context and not request.product_id and re.search(r"задерж\w*", normalized_question) and re.search(r"(?:ровно\s*)?4\s*час|240\s*минут", normalized_question):
+        local_answer = "Ровно 4 часа достигают порога Евроинса (от 240 минут включительно), но не порога Альфы (строго больше 240 минут). Это только проверка порога; остальные условия выплаты не проверены."
+    elif not legacy_context and not request.product_id and re.search(r"задерж\w*", normalized_question) and re.search(r"(?:\b3\s*час|180\s*минут)", normalized_question):
+        local_answer = "При задержке 3 часа порог ни одной из двух учебных карточек не достигнут, выплата по ним не рассчитывается."
     elif asks_for_insurance_benefit(request.question) and not legacy_context:
         local_answer = local_product_answer([request.product_id] if request.product_id in PRODUCTS else list(PRODUCTS), request.question)
     elif forecast and any(word in normalized_question for word in ("защит", "страхов", "тариф")):

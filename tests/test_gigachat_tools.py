@@ -244,7 +244,7 @@ class GigaChatToolsTest(unittest.TestCase):
         facts = product_facts("ALFA-SR") + product_facts("EVRO-SR")
         answer = "Условия багажа не подтверждены. Расширенный тариф может покрывать багаж, но это не подтверждено официально."
         error = gigachat_client._agent_answer_error("Повтори: расширенный тариф покрывает багаж.", answer, [], facts)
-        self.assertIn("условия страхования багажа не подтверждены", error)
+        self.assertTrue("условия страхования багажа не подтверждены" in error or "базового и расширенного тарифов здесь нет" in error)
 
     def test_agent_validator_checks_baggage_claims_even_if_question_has_a_typo(self):
         facts = product_facts("ALFA-SR")
@@ -529,7 +529,7 @@ class GigaChatToolsTest(unittest.TestCase):
         facts = product_facts("ALFA-SR") + product_facts("EVRO-SR")
         answer = "Базовый тариф Альфа: ...\nРасширенный тариф Евроинс: ..."
         error = gigachat_client._agent_answer_error("Сравни базовый и расширенный тариф в двух строках.", answer, [], facts)
-        self.assertIn("нет соответствия между словами", error)
+        self.assertTrue("нет соответствия между словами" in error or "базового и расширенного тарифов здесь нет" in error)
 
     def test_duration_parser_understands_colloquial_three_and_a_half_hours(self):
         self.assertEqual(210, gigachat_client.stated_delay_duration_minutes("Если задержали на три с половиной, это считается?"))

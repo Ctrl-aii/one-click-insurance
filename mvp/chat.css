@@ -36,3 +36,109 @@
 .floatingChat .retryBtn{display:block;margin-top:12px;padding:9px 16px;border:1px solid #c9d6cc;border-radius:12px;color:#1f3d2b;background:#fff;font:600 15px inherit;font-family:inherit;cursor:pointer}
 .floatingChat .retryBtn:hover{background:#f1f6f2}
 .floatingChat .retryBtn:focus-visible{outline:2px solid #159e49;outline-offset:2px}
+/* ===== МОБИЛЬНЫЙ ЧАТ: ЦЕНТР + СКРЫТЬ ПЛАВАЮЩУЮ КНОПКУ ===== */
+@media (max-width: 720px) {
+
+  /* --- Вариант 1: плавающий чат .floatingChat --- */
+  .floatingChat {
+    position: fixed !important;
+    top: 50% !important;
+    left: 50% !important;
+    right: auto !important;
+    bottom: auto !important;
+    transform: translate(-50%, -50%) !important;
+
+    width: min(100%, 380px) !important;
+    max-width: 100% !important;
+    height: min(72dvh, 560px) !important;
+    max-height: 78dvh !important;
+    margin: 0 !important;
+
+    border-radius: 24px !important;
+    background: #fff !important;
+    box-shadow: 0 18px 50px rgba(16, 45, 30, 0.24) !important;
+
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 6px !important;
+    padding: 14px 12px 12px !important;
+    overflow: hidden !important;
+    z-index: 100000 !important;
+    box-sizing: border-box !important;
+  }
+
+  .floatingChat .chathead {
+    flex: none !important;
+    margin: 0 !important;
+  }
+  .floatingChat #chatLog,
+  .floatingChat .chatLog {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    padding: 4px 2px 6px !important;
+    -webkit-overflow-scrolling: touch;
+  }
+  .floatingChat .chatinput,
+  .floatingChat .chips {
+    flex: none !important;
+    margin: 0 !important;
+  }
+  .floatingChat .chatinput {
+    position: static !important;
+    padding: 4px 0 0 !important;
+  }
+  .floatingChat .bubble,
+  .floatingChat .chips,
+  .floatingChat .chatinput,
+  .floatingChat .chathead {
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    word-break: break-word !important;
+  }
+
+  /* --- Вариант 2: если чат в .overlay > .sheet --- */
+  .overlay {
+    position: fixed !important;
+    inset: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    padding: 14px !important;
+    background: rgba(20, 45, 30, 0.45) !important;
+    z-index: 99999 !important;
+  }
+  .overlay > .sheet {
+    position: relative !important;
+    inset: auto !important;
+    transform: none !important;
+    width: min(100%, 380px) !important;
+    max-width: 100% !important;
+    height: min(72dvh, 560px) !important;
+    max-height: 78dvh !important;
+    margin: 0 auto !important;
+    border-radius: 24px !important;
+    background: #fff !important;
+    box-shadow: 0 18px 50px rgba(16, 45, 30, 0.24) !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 6px !important;
+    padding: 14px 12px 12px !important;
+    overflow: hidden !important;
+    z-index: 100000 !important;
+  }
+
+  /* --- Скрываем плавающую кнопку ✨/×, пока открыт чат --- */
+  body:has(.floatingChat) .floatingAI,
+  body:has(.overlay) .floatingAI {
+    display: none !important;
+  }
+
+  /* --- Убираем горизонтальный скролл --- */
+  html, body, main {
+    overflow-x: hidden !important;
+    max-width: 100% !important;
+  }
+}

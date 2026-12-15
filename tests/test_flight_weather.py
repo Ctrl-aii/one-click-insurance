@@ -4,7 +4,7 @@ from unittest.mock import patch
 from urllib.parse import parse_qs, urlparse
 
 from backend import product_api, rasp
-from backend.flight_weather import flight_weather_advice, hourly_airport_forecast, weather_level
+from backend.flight_weather import flight_weather_advice, hourly_airport_forecast, weather_factors, weather_level
 
 
 class FlightWeatherTest(unittest.TestCase):
@@ -44,6 +44,17 @@ class FlightWeatherTest(unittest.TestCase):
         result = flight_weather_advice(self.trip, fetch, self.locate)
         self.assertEqual(result["risk"], "high")
         self.assertEqual(result["airports"][1]["risk_level"], "HIGH")
+        self.assertEqual(result["airports"][0]["risk_factors"], [])
+        self.assertEqual([item["key"] for item in result["airports"][1]["risk_factors"]], ["visibility"])
+        self.assertIn("низкая видимость 0,7 км", result["message"])
+
+    def test_only_triggered_factors_explain_risk_at_thresholds(self):
+        self.assertEqual(weather_factors(-24.9, 44.9, .99, 3001), [])
+        for metrics, key in (((-25, 15, 0, 10000), "temperature"), ((-5, 45, 0, 10000), "wind"), ((-5, 15, 1, 10000), "snow"), ((-5, 15, 0, 3000), "visibility")):
+            with self.subTest(key=key):
+                factors = weather_factors(*metrics)
+                self.assertEqual([item["key"] for item in factors], [key])
+                self.assertEqual(weather_level(*metrics), factors[0]["level"])
 
     def test_outside_window_bad_weather_is_ignored(self):
         def fetch(url):

@@ -3,15 +3,29 @@ from math import isfinite
 from urllib.parse import urlencode
 
 
+def weather_factors(temperature, wind, snow, visibility):
+    factors = []
+    for key, value, medium, high, below, label, unit, divisor in (
+        ("temperature", temperature, -25, -35, True, "мороз до", "°C", 1),
+        ("wind", wind, 45, 70, False, "порывы ветра до", "км/ч", 1),
+        ("snow", snow, 1, 3, False, "снегопад за интервал", "см", 1),
+        ("visibility", visibility, 3000, 1000, True, "низкая видимость", "км", 1000),
+    ):
+        if value is None or not (value <= medium if below else value >= medium):
+            continue
+        level = "HIGH" if (value <= high if below else value >= high) else "MEDIUM"
+        number = f"{value / divisor:g}".replace(".", ",").replace("-", "−")
+        factors.append({"key": key, "level": level, "text": f"{label} {number} {unit}"})
+    return factors
+
+
 def weather_level(temperature, wind, snow, visibility):
-    values = (temperature, wind, snow, visibility)
-    high = any((temperature is not None and temperature <= -35, wind is not None and wind >= 70, snow is not None and snow >= 3, visibility is not None and visibility <= 1000))
-    medium = any((temperature is not None and temperature <= -25, wind is not None and wind >= 45, snow is not None and snow >= 1, visibility is not None and visibility <= 3000))
-    return "HIGH" if high else "MEDIUM" if medium else "UNKNOWN" if any(value is None for value in values) else "LOW"
+    factors = weather_factors(temperature, wind, snow, visibility)
+    return "HIGH" if any(item["level"] == "HIGH" for item in factors) else "MEDIUM" if factors else "UNKNOWN" if any(value is None for value in (temperature, wind, snow, visibility)) else "LOW"
 
 
 def hourly_airport_forecast(airport, city, role, timestamp, coordinates, fetch, scenario=None):
-    result = {"airport": airport or "Аэропорт не указан", "city": city, "role": role, "event_at": timestamp, "risk_level": "UNKNOWN", "available": False, "reason": "Нет времени рейса с часовым поясом."}
+    result = {"airport": airport or "Аэропорт не указан", "city": city, "role": role, "event_at": timestamp, "risk_level": "UNKNOWN", "risk_factors": [], "available": False, "reason": "Нет времени рейса с часовым поясом."}
     try:
         event = datetime.fromisoformat(timestamp)
         if event.utcoffset() is None:
@@ -69,7 +83,7 @@ def hourly_airport_forecast(airport, city, role, timestamp, coordinates, fetch, 
     available = all(value is not None for value in metrics.values()) and not result.get("incomplete_samples", False)
     if not available and level == "LOW":
         level = "UNKNOWN"
-    result.update(metrics=metrics, risk_level=level, available=available, reason="" if available else "Не все часы или погодные показатели доступны.")
+    result.update(metrics=metrics, risk_level=level, risk_factors=weather_factors(**metrics), available=available, reason="" if available else "Не все часы или погодные показатели доступны.")
     return result
 
 
@@ -91,6 +105,8 @@ def flight_weather_advice(trip, fetch, locate_airport, scenario=None):
     messages = []
     for item in endpoints:
         label = f"{item['role']} · {item['airport']} ({item['city']})"
+        if item["risk_factors"]:
+            messages.append(label + ": повышенный риск из-за факторов — " + ", ".join(factor["text"] for factor in item["risk_factors"]) + ".")
         metrics = item.get("metrics", {})
         if metrics:
             values = [f"температура {metrics['temperature']:g} °C" if metrics.get("temperature") is not None else "", f"порывы до {metrics['wind']:g} км/ч" if metrics.get("wind") is not None else "", f"видимость от {metrics['visibility'] / 1000:g} км" if metrics.get("visibility") is not None else "", f"снегопад {metrics['snow']:g} см в интервале" if metrics.get("snow") is not None else ""]

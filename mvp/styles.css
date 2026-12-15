@@ -298,3 +298,162 @@ body{min-width:0}
 .searchStatus{color:#8a351e;font-size:14px;line-height:1.4}
 @media(min-width:768px) and (max-width:999px){main{width:calc(100% - 32px)}header{flex-wrap:wrap;gap:12px}header .brand{font-size:20px}.headerLinks{order:3;flex-basis:100%;margin:0;justify-content:center;gap:12px}.headerRight{margin-left:auto}}
 @media(min-width:768px){#app[data-page="0"]>.homeheading,#app[data-page="0"]>.categories{grid-column:1/-1}#app[data-page="0"]>section:has(.searchfields){grid-column:1/-1;width:min(100%,650px);justify-self:center}#app[data-page="0"]>.hotbg{grid-column:1/-1}}
+/* =========================================================
+   РЯД: ПОИСК + БАННЕР ИИ-ПОМОЩНИКА (по центру)
+   ========================================================= */
+.homeSearchRow {
+  grid-column: 1 / -1;
+  justify-self: center;
+  align-self: center;
+  width: 100%;
+  max-width: 780px;
+  margin: 18px auto 10px;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+  box-sizing: border-box;
+}
+
+.homeSearchRow > section {
+  margin: 0 !important;
+  height: 100%;
+  box-sizing: border-box;
+}
+
+@media (min-width: 700px) {
+  main:has(.homeSearchRow) {
+    max-width: 1040px !important;
+    width: calc(100% - 32px) !important;
+  }
+
+  .homeSearchRow {
+    grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.82fr);
+    gap: 16px;
+    align-items: stretch;
+  }
+}
+
+/* =========================================================
+   БАННЕР «ВАШ ИИ-ПОМОЩНИК»
+   ========================================================= */
+.assistantBanner {
+  padding: 0 !important;
+  overflow: hidden;
+  display: flex;
+  height: 100%;
+  background: linear-gradient(135deg, #eef9e9, #e2f5f4) !important;
+  border-radius: 24px;
+}
+
+.assistantBannerContent {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 12px;
+  padding: 22px;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+}
+
+.assistantBannerIcon {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #ffffff;
+  background: linear-gradient(135deg, #74e08b 0%, #16b687 100%);
+  box-shadow: 0 4px 12px rgba(22, 182, 135, 0.25);
+  flex: none;
+}
+
+.assistantBannerIcon svg {
+  width: 24px;
+  height: 24px;
+  display: block;
+}
+
+.assistantBannerText {
+  min-width: 0;
+}
+
+.assistantBannerText h2 {
+  font-size: 20px;
+  margin: 0 0 6px;
+  letter-spacing: -0.3px;
+}
+
+.assistantBannerText p {
+  font-size: 14px;
+  margin: 0;
+  color: #5b6b63;
+  line-height: 1.4;
+}
+
+.assistantBannerBtn {
+  width: auto !important;
+  min-height: 42px;
+  padding: 10px 18px !important;
+  font-size: 14px;
+  margin: 4px 0 0 !important;
+  background: linear-gradient(105deg, #65c918, #0eaa39 55%, #007a43) !important;
+  color: #fff !important;
+  border-radius: 14px !important;
+  box-shadow: 0 4px 12px rgba(22, 168, 57, 0.2);
+}
+
+.assistantBannerBtn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(22, 168, 57, 0.28);
+}
+
+/* =========================================================
+   МОБИЛЬНАЯ АДАПТАЦИЯ БАННЕРА (до 699px)
+   ========================================================= */
+@media (max-width: 699px) {
+  .homeSearchRow {
+    margin: 4px auto 0 !important;
+    gap: 12px;
+    max-width: 100%;
+  }
+
+  .assistantBannerContent {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 12px;
+    padding: 16px;
+  }
+
+  .assistantBannerIcon {
+    width: 40px;
+    height: 40px;
+  }
+
+  .assistantBannerIcon svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .assistantBannerText {
+    flex: 1 1 150px;
+  }
+
+  .assistantBannerText h2 {
+    font-size: 17px;
+    margin: 0 0 3px;
+  }
+
+  .assistantBannerText p {
+    font-size: 12.5px;
+  }
+
+  .assistantBannerBtn {
+    width: 100% !important;
+    min-height: 42px;
+    margin-top: 2px !important;
+  }
+}
+

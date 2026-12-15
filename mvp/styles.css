@@ -225,3 +225,64 @@ main div[style*="rgb(255, 255, 255)"]:not(.soft-glow) {
 .soft-glow:has(button, input):hover {
   transform: none;
 }
+
+@media (min-width: 768px) {
+  #app[data-page="5"] > .ticketsGrid {
+    align-items: start;
+  }
+  .ticketsGrid .ticketsLeft,
+  .ticketsGrid .ticketsRight {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    min-width: 0;
+  }
+  .ticketsGrid .ticketsLeft .flightCard {
+    flex: none;
+    min-height: 0;
+    justify-content: flex-start;
+  }
+  .ticketsGrid .ticketsRight .ticketInsurance,
+  .ticketsGrid .tripHelp,
+  .ticketsGrid .ticketCalculatorCard {
+    padding: 24px;
+  }
+  .ticketsGrid .tripHelp,
+  .ticketsGrid .ticketCalculatorCard {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .ticketsGrid .tripHelp h2,
+  .ticketsGrid .ticketCalculatorCard h2 {
+    font-size: 21px;
+    margin: 0;
+  }
+  .ticketsGrid .tripHelp p,
+  .ticketsGrid .ticketCalculatorCard p {
+    font-size: 15px;
+    line-height: 1.45;
+    margin: 0;
+  }
+  .ticketsGrid .ticketCalculatorCard button {
+    margin: 0;
+    min-height: 48px;
+  }
+}
+
+@media (max-width: 767px) {
+  .ticketsGrid .ticketsLeft,
+  .ticketsGrid .ticketsRight {
+    display: contents;
+  }
+  .ticketsGrid .flightCard { order: 1; }
+  .ticketsGrid .ticketInsurance { order: 2; }
+  .ticketsGrid .tripHelp { order: 3; }
+  .ticketsGrid .ticketCalculatorCard { order: 4; }
+}
+
+#checkoutEmail::placeholder,
+#checkoutPhone::placeholder {
+  color: #56636d;
+  opacity: 1;
+}

@@ -14,7 +14,7 @@ const flightState = {
   weather: null
 };
 
-const checkoutDraft = {email: 'example@demo.ru', phone: '+7 900 000 00 00'};
+const checkoutDraft = {email: '', phone: ''};
 const pageHistory = [];
 let searchOriginPage = 0;
 
@@ -229,7 +229,10 @@ route = function () {
 const originalTripLayout = tripLayout;
 tripLayout = function (cart) {
   let html = originalTripLayout(cart).replace(btn('Сравнить варианты', 'go(15)', 'outlineInsurance'), '');
-  if (!cart && !insured) html = html.replace(btn('Продолжить без страховки', 'go(3)'), btn('Перейти к оформлению', 'go(3)'));
+  if (!cart) {
+    html = html.replace(btn('Продолжить без страховки', 'go(3)'), btn('Перейти к оформлению', 'go(11)'))
+      .replace(btn('Перейти в корзину', 'go(3)'), btn('Перейти к оформлению', 'go(11)'));
+  }
   if (!flightState.selected) return html;
   const passengerCount = Math.max(1, counts.reduce((sum, count) => sum + count, 0));
   const ticketPerPassenger = Number(flightState.selected.price_estimate_rub) || 0;
@@ -249,6 +252,24 @@ function arrangeTripGrid() {
   const grid = app.querySelector('.tripGrid');
   if (!grid?.querySelector('.tripLeft .flightCard') || !grid.querySelector('.tripRight .compactInsurance')) return;
   grid.classList.add('tripGridBalanced');
+}
+
+function arrangeSavedTripGrid() {
+  const grid = app.querySelector('.ticketsGrid');
+  if (!grid || grid.querySelector('.ticketsLeft')) return;
+  const flight = grid.querySelector(':scope > .flightCard');
+  const insurance = grid.querySelector(':scope > .ticketInsurance');
+  const help = grid.querySelector(':scope > .tripHelp');
+  const calculator = grid.querySelector(':scope > .ticketCalculatorCard');
+  if (!flight || !insurance || !help) return;
+  const left = document.createElement('div');
+  const right = document.createElement('div');
+  left.className = 'ticketsLeft';
+  right.className = 'ticketsRight';
+  left.append(flight, help);
+  right.append(insurance);
+  if (calculator) right.append(calculator);
+  grid.append(left, right);
 }
 
 function renderAuth() {
@@ -296,7 +317,9 @@ render = function () {
     const ticketTotal = ticketPrice * passengerCount;
     const insuranceTotal = insured ? price() : 0;
     if (contact) {
-      contact.innerHTML = `<h2>Контактные данные</h2><p>Заполните почту и телефон. Данные нужны только для демонстрации: они не отправляются на сервер и не сохраняются в профиле.</p><label>Почта<input id="checkoutEmail" type="email" name="email" autocomplete="email" required value="${esc(checkoutDraft.email)}" oninput="checkoutDraft.email=this.value"></label><label>Телефон<input id="checkoutPhone" type="tel" name="tel" autocomplete="tel" pattern="[+]?[0-9 ()-]{10,20}" required value="${esc(checkoutDraft.phone)}" oninput="checkoutDraft.phone=this.value"></label>`;
+      contact.innerHTML = `<h2>Контактные данные</h2><p>Заполните почту и телефон. Данные нужны только для демонстрации: они не отправляются на сервер и не сохраняются в профиле.</p><label>Почта<input id="checkoutEmail" type="email" name="email" autocomplete="email" placeholder="example@demo.ru" required oninput="checkoutDraft.email=this.value"></label><label>Телефон<input id="checkoutPhone" type="tel" name="tel" autocomplete="tel" placeholder="+7 900 000 00 00" required oninput="checkoutDraft.phone=this.value;this.setCustomValidity('')"></label>`;
+      contact.querySelector('#checkoutEmail').value = checkoutDraft.email;
+      contact.querySelector('#checkoutPhone').value = checkoutDraft.phone;
       contact.classList.add('checkoutDemoNote');
     }
     if (summary) {
@@ -336,6 +359,7 @@ render = function () {
       ticketsGrid.append(calculatorCard);
     }
   }
+  if (page === 5 && paid) arrangeSavedTripGrid();
   if (page === 4 && paid && policy) {
     const policyCard = app.querySelector('.confirmInsurance');
     if (policyCard && !policyCard.querySelector('.ticketCalculatorAction')) {
@@ -434,6 +458,8 @@ async function logoutFlight() {
 
 async function selectScheduleFlight(index) {
   pageHistory.length = 0;
+  checkoutDraft.email = '';
+  checkoutDraft.phone = '';
   flightState.selected = flightState.flights[index];
   flightState.tripId = null;
   flightState.weather = null;
@@ -541,6 +567,11 @@ completeMvpPurchase = async function () {
     email?.reportValidity();
     return;
   }
+  if (phone) {
+    const digits = phone.value.replace(/\D/g, '');
+    const valid = /^[+\d\s()\-]+$/.test(phone.value.trim()) && (digits.length === 10 || (digits.length === 11 && /^[78]/.test(digits)));
+    phone.setCustomValidity(valid ? '' : 'Введите 10 цифр номера или 11 цифр с кодом +7.');
+  }
   if (!phone?.checkValidity()) {
     phone?.reportValidity();
     return;
@@ -568,6 +599,8 @@ completeMvpPurchase = async function () {
     await flightApi('/trips/' + flightState.tripId + '/complete', {method: 'POST'});
     paid = true;
     policy = insured;
+    checkoutDraft.email = '';
+    checkoutDraft.phone = '';
     pageHistory.length = 0;
     go(4);
     pageHistory.length = 0;
@@ -713,13 +746,94 @@ successPage = function () {
     .replaceAll('24 500 ₽', ticketLabel);
 };
 
-printTicket = function () {
+function ticketPdfBytes(jpeg, width, height) {
+  const encoder = new TextEncoder();
+  const parts = [];
+  const offsets = [0];
+  let length = 0;
+  const append = value => {
+    const bytes = typeof value === 'string' ? encoder.encode(value) : value;
+    parts.push(bytes);
+    length += bytes.length;
+  };
+  const object = (number, content) => {
+    offsets[number] = length;
+    append(`${number} 0 obj\n${content}\nendobj\n`);
+  };
+  append('%PDF-1.4\n');
+  object(1, '<< /Type /Catalog /Pages 2 0 R >>');
+  object(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+  object(3, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>');
+  offsets[4] = length;
+  append(`4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${width} /Height ${height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>\nstream\n`);
+  append(jpeg);
+  append('\nendstream\nendobj\n');
+  const drawing = 'q 595.28 0 0 841.89 0 0 cm /Im0 Do Q\n';
+  object(5, `<< /Length ${encoder.encode(drawing).length} >>\nstream\n${drawing}endstream`);
+  const xref = length;
+  append('xref\n0 6\n0000000000 65535 f \n');
+  for (let i = 1; i <= 5; i++) append(`${String(offsets[i]).padStart(10, '0')} 00000 n \n`);
+  append(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  return parts;
+}
+
+printTicket = async function () {
   if (!flightState.selected) return;
-  const popup = window.open('', '_blank');
-  if (!popup) return;
-  popup.document.write(`<title>Учебный билет</title><h1>Учебный билет — не действителен</h1><p>${esc(flightState.selected.number)} · ${esc(from)} — ${esc(to)}</p><p>${esc(flightState.selected.departure || flightDate())}</p>`);
-  popup.document.close();
-  popup.print();
+  const flight = flightState.selected;
+  try {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1240;
+    canvas.height = 1754;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Canvas unavailable');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#087b52';
+    ctx.font = 'bold 42px Arial';
+    ctx.fillText('СпасибоТревел', 80, 110);
+    ctx.fillStyle = '#172b25';
+    ctx.font = 'bold 48px Arial';
+    ctx.fillText('Учебный билет', 80, 210);
+    ctx.font = '30px Arial';
+    const lines = [
+      `${flight.origin || selectedOrigin()} — ${flight.destination || selectedDestination()}`,
+      `Рейс: ${flight.number || 'не указан'}`,
+      `Перевозчик: ${flight.carrier || 'не указан'}`,
+      `Вылет: ${flight.departure || 'не указан'}`,
+      `Прилёт: ${flight.arrival || 'не указан'}`,
+      `Пассажиров: ${flight.passenger_count || 1}`,
+      `Класс: ${flight.flight_class || 'Эконом'}`,
+      'Демо-документ. Билет не оплачен и не действителен для посадки.'
+    ];
+    let y = 310;
+    for (const line of lines) {
+      let row = '';
+      for (const word of line.split(' ')) {
+        const next = row ? row + ' ' + word : word;
+        if (row && ctx.measureText(next).width > canvas.width - 160) {
+          ctx.fillText(row, 80, y);
+          y += 42;
+          row = word;
+        } else row = next;
+      }
+      ctx.fillText(row, 80, y);
+      y += 72;
+    }
+    const image = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.92));
+    if (!image) throw new Error('Image unavailable');
+    const jpeg = new Uint8Array(await image.arrayBuffer());
+    const pdf = new Blob(ticketPdfBytes(jpeg, canvas.width, canvas.height), {type: 'application/pdf'});
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(pdf);
+    link.href = url;
+    link.download = `demo-ticket-${String(flight.number || 'flight').replace(/[^a-z0-9-]/gi, '')}.pdf`;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  } catch {
+    alert('Не удалось создать PDF. Попробуйте ещё раз.');
+  }
 };
 
 calendarTicket = function () {

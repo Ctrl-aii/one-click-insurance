@@ -11,7 +11,6 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal, ROUND_HALF_UP
-from pathlib import Path
 from urllib.parse import urlencode
 from urllib.request import HTTPSHandler, ProxyHandler, Request as UrlRequest, build_opener
 
@@ -25,9 +24,10 @@ from backend import rasp
 from backend.product_rules import PRODUCTS, asks_for_product_catalog, current_product_context_facts, evaluate_policy_product, evaluate_product_claim, get_product, local_product_answer, product_facts, public_product
 from backend.ticket_prices import estimate_ticket_price_rub, known_city_coordinates
 from backend.official_web import search_official
+from backend.local_storage import migrate_legacy_database, product_database_path
 
 
-DATABASE = Path(__file__).resolve().parent.parent / "data" / "product.sqlite3"
+DATABASE = product_database_path()
 router = APIRouter(prefix="/api/v2")
 LOGIN_PATTERN = re.compile(r"^[a-z0-9._-]{3,30}$")
 FLIGHT_PATTERN = re.compile(r"^[A-Z0-9А-ЯЁ-]{2,12}$")
@@ -51,6 +51,8 @@ def database():
 
 
 def initialize_database():
+    if not os.getenv("PRODUCT_DATABASE_PATH") and DATABASE == product_database_path():
+        migrate_legacy_database(DATABASE)
     with database() as connection:
         connection.executescript("""
             CREATE TABLE IF NOT EXISTS users (

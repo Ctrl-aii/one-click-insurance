@@ -296,6 +296,10 @@ main div[style*="rgb(255, 255, 255)"]:not(.soft-glow) {
 .weatherAdvice[data-risk="low"] h3{color:#086747}
 .weatherAirport{margin:8px 0;padding-top:8px;border-top:1px solid #d5e5dd}
 .weatherAirport strong,.weatherAirport small{display:block}
+.tripGridBalanced:has(>.weatherAdvice){grid-template-areas:"weather weather" "left right"}
+.tripGridBalanced>.weatherAdvice{grid-area:weather;margin:0;padding:20px;border-radius:24px}
+.weatherAirports{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+@media(max-width:780px){.tripGridBalanced:has(>.weatherAdvice){grid-template-areas:"weather" "left" "right"}.weatherAirports{grid-template-columns:minmax(0,1fr);gap:0}}
 .weatherDemoControls{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .weatherDemoControls button.alt{width:auto;margin:0;padding:8px;font-size:12px;min-height:36px}
 .weatherDemoControls button[aria-pressed="true"]{outline:2px solid #008b64}

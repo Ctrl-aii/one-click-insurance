@@ -36,3 +36,25 @@
 .floatingChat .retryBtn{display:block;margin-top:12px;padding:9px 16px;border:1px solid #c9d6cc;border-radius:12px;color:#1f3d2b;background:#fff;font:600 15px inherit;font-family:inherit;cursor:pointer}
 .floatingChat .retryBtn:hover{background:#f1f6f2}
 .floatingChat .retryBtn:focus-visible{outline:2px solid #159e49;outline-offset:2px}
+@media(max-width:780px),(pointer:coarse) and (max-width:1024px){
+  .floatingChat{inset:auto!important;top:var(--mobile-viewport-top,0px)!important;left:0!important;right:0!important;bottom:auto!important;transform:none!important;display:flex;flex-direction:column;width:100%;max-width:none;height:var(--mobile-viewport-height,100dvh);max-height:var(--mobile-viewport-height,100dvh);margin:0;padding:calc(12px + env(safe-area-inset-top)) 12px calc(10px + env(safe-area-inset-bottom));border:0;border-radius:0;gap:8px;overflow:hidden}
+  .floatingChat .chathead{min-height:44px;padding-right:98px}
+  .floatingChat .chathead .close,.floatingChat .newChatIcon{width:44px;height:44px;min-height:44px;top:0}
+  .floatingChat .newChatIcon{right:46px}
+  .floatingChat .chathead b{font-size:18px}
+  .floatingChat .chathead small{font-size:11px}
+  .floatingChat #chatLog{flex:1;min-height:0;max-height:none;overflow-y:auto;overscroll-behavior:contain}
+  .floatingChat .chatSwitcher select{max-width:100%;min-height:44px;height:44px;font-size:16px}
+  .floatingChat .supportComposer{margin-top:0;padding:7px;min-width:0}
+  .floatingChat .chatinput input{min-width:0;font-size:16px!important}
+  .floatingChat .supportComposer .chatinput button{width:44px;height:44px;min-height:44px;flex:none}
+  .floatingChat .supportQuickQuestions{max-height:110px}
+  .floatingChat .supportQuickQuestions button{min-height:44px;padding:10px 12px;font-size:14px}
+  .floatingChat #chatLog .bubble.ai div{font-size:16px;overflow-wrap:anywhere}
+  .floatingChat #chatLog .bubble.user{max-width:92%!important;padding:12px 14px!important;overflow-wrap:anywhere}
+  body.mobileKeyboardOpen .floatingChat .supportQuickQuestions{display:none}
+  body:has(.floatingChat)>.floatingAI,body:has(.floatingChat) .floatingAI{display:none}
+}
+@media(max-width:1024px) and (max-height:500px){
+  .floatingChat .supportQuickQuestions,.floatingChat .chathead small{display:none}
+}

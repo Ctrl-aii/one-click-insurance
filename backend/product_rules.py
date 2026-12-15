@@ -133,6 +133,14 @@ def asks_for_product_catalog(question: str) -> bool:
     ))
 
 
+def asks_for_insurance_benefit(question: str) -> bool:
+    normalized = question.lower().replace("ё", "е")
+    return bool(
+        re.search(r"страхов\w*|полис\w*|страховани\w*", normalized)
+        and re.search(r"полез\w*|польз[аыуеой]\w*|зачем|для чего|смысл|чем.{0,25}помо\w*|что.{0,25}да[её]т", normalized)
+    )
+
+
 def current_product_context_facts(question: str, selected_product: str | None = None) -> list[dict[str, str]]:
     facts = [*product_catalog_facts(), *relevant_product_facts(question, selected_product)]
     unique = {}
@@ -176,7 +184,7 @@ def relevant_product_facts(question: str, selected_product: str | None = None) -
     asks_territory = bool(re.search(r"территор|страна|росси|валют|евро|рубл", normalized))
     asks_unconfirmed_event = bool(re.search(r"отмен|снят|снял|багаж|чемодан|расход|покрыт|событи", normalized))
     asks_overview = bool(re.search(r"страхов|полис|карточк|услови|покрыва", normalized))
-    asks_recommendation = bool(re.search(r"выбр|подход|рекомендац|совет|лучше", normalized))
+    asks_recommendation = bool(re.search(r"выбр|подход|рекомендац|совет|лучше", normalized)) or asks_for_insurance_benefit(question)
 
     if asks_price:
         target_suffixes.add("PRICE")
@@ -224,6 +232,14 @@ def relevant_product_facts(question: str, selected_product: str | None = None) -
 
 def local_product_answer(product_ids: list[str], question: str) -> str:
     normalized = question.lower().replace("ё", "е")
+    if asks_for_insurance_benefit(question):
+        if product_ids == ["ALFA-SR"]:
+            detail = "По демо-карточке Альфы порог строго больше 240 минут, сумма зависит от полных часов задержки."
+        elif product_ids == ["EVRO-SR"]:
+            detail = "По демо-карточке Евроинса порог от 240 минут включительно, сумма фиксированная. Применимость зависит от территории полиса."
+        else:
+            detail = "У Альфы сумма зависит от длительности задержки, у Евроинса она фиксированная и зависит от применимости полиса по территории."
+        return f"Страховая выплата может частично компенсировать финансовые потери при длительной задержке рейса. {detail} Выплата зависит от подтверждения события и остальных условий; демо не гарантирует выплату."
     if len(product_ids) > 1:
         return "В демо доступны две карточки. Альфа: строго больше 240 минут, 1 250 ₽ за полный час начиная с четвёртого, максимум 15 000 ₽. Евроинс: от 240 минут включительно, фиксированные 50 €, общий лимит 50 €; применимость зависит от территории полиса. Цены в демо: 133,30 ₽ и 428,66 ₽ соответственно."
     product = PRODUCTS[product_ids[0]]

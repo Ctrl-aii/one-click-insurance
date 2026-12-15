@@ -12,8 +12,8 @@ from urllib.request import HTTPSHandler, ProxyHandler, Request, build_opener, ur
 from backend.assistant_tools import FUNCTIONS, FUNCTIONS_BY_NAME, call_tool
 from backend.mvp_rules import INSURANCE_RULES, claim_result_answer_complete, claim_result_conflicts, format_delay_duration, stated_delay_minutes_in_answer
 from backend.gigachat_config import CHAT_GENERATION, CORRECTION_PROMPT, GENERAL_SYSTEM_PROMPT, MAX_TOOL_CALLS, RETRY_INCLUDE_DRAFT, SYSTEM_PROMPT, WEATHER_GENERATION, WEATHER_SYSTEM_PROMPT, generation_parameters
-from backend.product_rules import get_product
-from backend.mvp_knowledge import project_scope_reply, retrieve_current_help_clauses
+from backend.product_rules import asks_for_insurance_benefit, asks_for_product_catalog, get_product, local_product_answer
+from backend.mvp_knowledge import asks_for_trip_specific_context, project_scope_reply, retrieve_current_help_clauses
 
 
 OAUTH_URL = "https://ngw.devices.sberbank.ru:9443/api/v2/oauth"
@@ -1603,6 +1603,10 @@ def grounded_guard_fallback(question: str, error: str, history: list[dict[str, s
     intent = primary_user_intent(question, history)
     rule_ids = {item.get("rule_id") for item in facts or []}
     current_products = {product_id for product_id in ("ALFA-SR", "EVRO-SR") if any(str(rule_id).startswith(f"{product_id}-") for rule_id in rule_ids)}
+    if current_products and not claim_result and asks_for_insurance_benefit(question) and problem.startswith("сначала объясни практическую пользу"):
+        return local_product_answer(sorted(current_products), question)
+    if current_products and problem.startswith("не привязывай общий вопрос"):
+        return local_product_answer(sorted(current_products), question)
     if current_products == {"ALFA-SR", "EVRO-SR"}:
         if intent == "baggage":
             return "Текущие учебные карточки не подтверждают покрытие багажа. По ним нельзя определить право на выплату или способ её получить."
@@ -2366,6 +2370,14 @@ def _agent_answer_error(question: str, content: str, history, citations, calcula
             return "Неясно, к какому событию относится уточнение. Спроси одним коротким вопросом: речь о возврате билета или о задержке рейса на четыре часа?"
     rule_ids = {item.get("rule_id", "") for item in citations if isinstance(item, dict)}
     current_products = {product_id for product_id in ("ALFA-SR", "EVRO-SR") if any(str(rule_id).startswith(f"{product_id}-") for rule_id in rule_ids)}
+    if current_products and (asks_for_insurance_benefit(question) or asks_for_product_catalog(question)) and not asks_for_trip_specific_context(question, history):
+        asserts_trip = bool(re.search(r"\bвы\s+летите\b|\bваш\s+рейс\s+[a-z]{1,3}[- ]?\d|\bдля\s+вашей\s+поездки.{0,45}(?:подход|выбра|лучше)|\bваш\s+маршрут\s*[:—-]", normalized))
+        if asserts_trip:
+            return "Не привязывай общий вопрос о страховке к открытой поездке. Удали маршрут, номер рейса и персональный вывод о подходящем полисе. Ответь по условиям карточек."
+    if current_products and not calculation and not claim_result and asks_for_insurance_benefit(question):
+        explains_usefulness = bool(re.search(r"расход\w*|затрат\w*|бюджет\w*|финансов\w*|потер\w*|помог\w*|сниз\w*|поддерж\w*", normalized))
+        if not explains_usefulness:
+            return "Сначала объясни практическую пользу страхования при длительной задержке, например возможность покрыть часть дополнительных расходов. Затем кратко укажи ограничения выбранных карточек. Одного списка тарифов или порогов недостаточно. Не обещай выплату."
     legacy_rule_ids = {rule_id for rule_id in rule_ids if re.match(r"(?:BASIC|EXTENDED|CANCEL-BASIC|CANCEL-EXTENDED|BASIC-PREMIUM|EXTENDED-PREMIUM)", str(rule_id), re.I)}
     assigns_legacy_plan = bool(re.search(r"(?:базов\w*|расширенн\w*).{0,90}(?:тариф\w*|план\w*|страхов\w*|покрыва\w*|выплат\w*|руб\w*|₽)|(?:тариф\w*|план\w*|страхов\w*).{0,70}(?:базов\w*|расширенн\w*)", normalized))
     explicitly_rejects_legacy_mapping = bool(re.search(r"(?:не\s+(?:являются|называются|соответствуют|относятся)|нет\s+(?:такого|базового|расширенного)).{0,75}(?:базов\w*|расширенн\w*)|(?:базов\w*|расширенн\w*).{0,75}(?:не\s+(?:являются|называются|соответствуют|относятся)|не используется)", normalized))
@@ -2556,6 +2568,11 @@ def explain_with_tools(question: str, handlers: dict, history: list[dict[str, st
             "calculation": claim_result,
         }
     names = set(function_names or handlers.keys())
+    use_selected_trip = asks_for_trip_specific_context(question, history)
+    if not use_selected_trip:
+        names.discard("get_trip_context")
+    if not re.search(r"(?:мои|моих|моих\s+сохраненных|сохраненные|все\s+мои)\s+(?:поездк\w*|билет\w*|рейс\w*)|(?:какие|сколько)\s+у\s+меня\s+(?:поездк\w*|билет\w*|рейс\w*)", question.lower().replace("ё", "е")):
+        names.discard("find_my_trips")
     functions = [item for item in FUNCTIONS if item["name"] in names and item["name"] in handlers]
     if not functions:
         raise GigaChatError("Для ассистента не настроены инструменты.")
@@ -2574,6 +2591,10 @@ def explain_with_tools(question: str, handlers: dict, history: list[dict[str, st
         if text:
             source = str(item.get("source_document", "")).strip()
             context_items.append(f"{text}" + (f" [Источник: {source}]" if source else ""))
+    if not use_selected_trip:
+        context_items.append("Текущий вопрос не требует данных выбранной поездки. Отвечай в рамках вопроса. Не добавляй маршрут, дату, номер рейса или вывод о подходящем полисе из открытого экрана и старых ответов. Данные, прямо указанные пользователем в текущем вопросе, учитывай.")
+    if asks_for_insurance_benefit(question):
+        context_items.append("Пользователь спрашивает о практической пользе страховки. Объясни, как выплата при подтверждённой задержке может уменьшить финансовые потери, и какие ограничения важны. Не предполагай, что рейс задержан, и не обещай выплату.")
     if claim_result:
         context_items.append("Результат расчёта программы (источник истины): " + json.dumps(claim_result, ensure_ascii=False, default=str))
     context_text = "\n".join(context_items) if context_items else "Пока дополнительных данных нет; при необходимости получи их через доступные инструменты."

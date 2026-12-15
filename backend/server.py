@@ -18,7 +18,7 @@ from backend.mvp_knowledge import asks_for_trip_specific_context, contextual_pla
 from backend.mvp_rules import INSURANCE_RULES, delay_minutes_from_hours, evaluate_claim, format_claim_result, infer_claim_inputs
 from backend.mvp_weather import TIMEZONE as MVP_WEATHER_TIMEZONE, airport_weather
 from backend.product_api import build_assistant_tools as build_product_assistant_tools, initialize_database as initialize_product_database, router as product_router, user_id as product_user_id
-from backend.product_rules import PRODUCTS, asks_for_product_catalog, current_product_context_facts
+from backend.product_rules import PRODUCTS, asks_for_insurance_benefit, asks_for_product_catalog, current_product_context_facts, local_product_answer
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -461,7 +461,7 @@ def build_mvp_assistant_tools(question: str, history: list[dict[str, str]], poli
         "flight_source": "SIMULATED" if policy else None,
     }
     policy_context = dict(policy) if policy and current_product_id and stored_product_id == current_product_id else {"plan_id": plan_id, "product_id": None} if policy and plan_id and not current_product_context else None
-    handlers = build_product_assistant_tools(account_id, trip if policy and asks_for_trip_specific_context(question) else None, policy_context, question, existing_calculation=claim_result, product_context_id=current_product_id)
+    handlers = build_product_assistant_tools(account_id, trip if policy and asks_for_trip_specific_context(question, history) else None, policy_context, question, existing_calculation=claim_result, product_context_id=current_product_id, history=history)
 
     if policy and not current_product_context:
         def search_legacy_knowledge(arguments):
@@ -509,7 +509,7 @@ def build_mvp_assistant_tools(question: str, history: list[dict[str, str]], poli
             return {"status": status, "source_status": "LIVE" if status == "LIVE" else status, "message": f"{forecast['signal']} {forecast['recommendation']}", "city": "Якутск", "date": target.isoformat(), "citations": [citation]}
 
         handlers["search_project_knowledge"] = search_legacy_knowledge
-        if asks_for_trip_specific_context(question):
+        if asks_for_trip_specific_context(question, history):
             handlers["get_trip_context"] = legacy_trip_context
         handlers["calculate_demo_claim"] = legacy_calculation
         handlers["get_weather_forecast"] = legacy_weather
@@ -547,7 +547,7 @@ def answer_mvp_question(request: MvpAssistantRequest, browser_request: Request =
                     delay_minutes=request.delay_minutes,
                 )
             context_facts = []
-            if policy_data and asks_for_trip_specific_context(request.question):
+            if policy_data and asks_for_trip_specific_context(request.question, request.history):
                 context_facts.append({
                     "rule_id": "TRIP-CONTEXT",
                     "text": f"Выбранный учебный рейс {policy_data['flight_id']} на {policy_data['departure_date']}. Фактический статус рейса не проверен.",
@@ -632,7 +632,7 @@ def answer_mvp_question(request: MvpAssistantRequest, browser_request: Request =
             "source_document": forecast["source_url"],
             "source_version": forecast["forecasted_at"],
         })
-    if policy and any(word in normalized_question for word in ("рейс", "поездк", "вылет", "погод", "прогноз", "задерж", "отмен")):
+    if policy and asks_for_trip_specific_context(request.question, request.history):
         clauses.insert(0, {
             "rule_id": "TRIP-CONTEXT",
             "text": f"Выбран учебный рейс {policy['flight_id']} на {policy['departure_date']}. Это демо-данные; фактический статус рейса не проверен.",
@@ -723,7 +723,7 @@ def answer_mvp_question(request: MvpAssistantRequest, browser_request: Request =
         current_facts = current_product_context_facts(retrieval_question, request.product_id)
         current_help = retrieve_current_help_clauses(retrieval_question)
         current_facts.extend(current_help)
-        answer = grounded_guard_fallback(request.question, agent_error, request.history, facts=current_facts)
+        answer = local_product_answer([request.product_id] if request.product_id in PRODUCTS else list(PRODUCTS), request.question) if asks_for_insurance_benefit(request.question) else grounded_guard_fallback(request.question, agent_error, request.history, facts=current_facts)
         if not answer:
             cited_rules = {item.get("rule_id") for item in current_help}
             if "HELP-PURCHASE" in cited_rules:
@@ -744,6 +744,8 @@ def answer_mvp_question(request: MvpAssistantRequest, browser_request: Request =
 
     if claim_result:
         local_answer = format_claim_result(claim_result)
+    elif asks_for_insurance_benefit(request.question) and not legacy_context:
+        local_answer = local_product_answer([request.product_id] if request.product_id in PRODUCTS else list(PRODUCTS), request.question)
     elif forecast and any(word in normalized_question for word in ("защит", "страхов", "тариф")):
         local_answer = f"{forecast['signal']} Оба учебных тарифа покрывают задержку от 4 часов. Расширенный также покрывает отмену по условиям; потеря багажа не покрывается."
     elif clauses:

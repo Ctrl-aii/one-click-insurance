@@ -19,10 +19,10 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
 from pydantic import BaseModel, Field, model_validator
 
 from backend.mvp_rules import delay_minutes_from_hours, evaluate_claim
-from backend.mvp_knowledge import airspace_refund_answer, asks_for_trip_specific_context, contextualize_question, conversational_answer, mentioned_plan, retrieve_clauses, retrieve_current_help_clauses
+from backend.mvp_knowledge import airspace_refund_answer, asks_for_trip_specific_context, contextualize_question, conversational_answer, local_trip_answer, mentioned_plan, retrieve_clauses, retrieve_current_help_clauses
 from backend.gigachat_client import GigaChatError, configured as gigachat_configured, explain as gigachat_explain, explain_general as gigachat_explain_general, explain_calculation as gigachat_explain_calculation, explain_weather as gigachat_explain_weather, explain_with_tools as gigachat_explain_with_tools
 from backend import rasp
-from backend.product_rules import PRODUCTS, asks_for_product_catalog, current_product_context_facts, evaluate_policy_product, evaluate_product_claim, get_product, local_product_answer, product_facts, public_product
+from backend.product_rules import PRODUCTS, asks_for_insurance_benefit, asks_for_product_catalog, current_product_context_facts, evaluate_policy_product, evaluate_product_claim, get_product, local_product_answer, product_facts, public_product
 from backend.ticket_prices import estimate_ticket_price_rub, known_city_coordinates
 from backend.official_web import search_official
 from backend.local_storage import migrate_legacy_database, product_database_path
@@ -718,8 +718,8 @@ def resolve_question_city(name: str) -> dict | None:
     return None
 
 
-def build_assistant_tools(account_id: str, trip: dict | None, policy: dict | None, question: str, claim_request: dict | None = None, existing_calculation: dict | None = None, product_context_id: str | None = None):
-    trip_data = dict(trip) if trip and asks_for_trip_specific_context(question) else None
+def build_assistant_tools(account_id: str, trip: dict | None, policy: dict | None, question: str, claim_request: dict | None = None, existing_calculation: dict | None = None, product_context_id: str | None = None, history: list[dict[str, str]] | None = None):
+    trip_data = dict(trip) if trip and asks_for_trip_specific_context(question, history) else None
     policy_data = dict(policy) if policy else None
     selected_product_id = (policy_data or {}).get("product_id") if policy_data else product_context_id
 
@@ -992,7 +992,7 @@ def assistant(body: AssistantInput, account_id: str = Depends(user_id)):
         "text": "Погодная подсказка помогает сравнить страховки до выбора. Прогноз не подтверждает задержку и сам по себе не даёт права на выплату. Объясняя пользу, опирайся на условия доступных карточек и подтверждение события. Не обещай выплату из-за снега или ветра и не определяй её самостоятельно.",
         "source_document": "product_documentation", "source_version": "weather-advice-v1",
     })
-    if asks_for_trip_specific_context(question):
+    if asks_for_trip_specific_context(question, body.history):
         context_facts.append({
             "rule_id": "SELECTED-TRIP-CONTEXT",
         "text": f"Выбранная поездка: {trip_data['origin']} — {trip_data['destination']}, дата {trip_data['departure_date']}, рейс {trip_data['flight_number']}. {('Номер найден в расписании Яндекса, но фактический статус рейса не проверен.' if trip_data['flight_source'] == 'YANDEX_RASP' else 'Номер рейса введён вручную и не подтверждён расписанием.')}",
@@ -1004,7 +1004,7 @@ def assistant(body: AssistantInput, account_id: str = Depends(user_id)):
     else:
         context_facts.extend(current_product_context_facts(contextual_question, selected_product_id))
         context_facts.extend(retrieve_current_help_clauses(contextual_question))
-    if selected_product_id in PRODUCTS and not policy_data and asks_for_trip_specific_context(question):
+    if selected_product_id in PRODUCTS and not policy_data and asks_for_trip_specific_context(question, body.history):
         product = get_product(selected_product_id)
         context_facts.append({
             "rule_id": "SELECTED-PRODUCT-CONTEXT",
@@ -1026,7 +1026,7 @@ def assistant(body: AssistantInput, account_id: str = Depends(user_id)):
             ])
         else:
             calculation = evaluate_claim(policy["plan_id"], body.claim_request.event_type, body.claim_request.delay_hours, body.claim_request.expenses_rub, body.claim_request.carrier_confirmed, body.claim_request.expense_documents, delay_minutes=body.claim_request.delay_minutes)
-    handlers = build_assistant_tools(account_id, trip_data, policy_data, question, body.claim_request.model_dump(exclude_none=True) if body.claim_request else None, calculation, selected_product_id)
+    handlers = build_assistant_tools(account_id, trip_data, policy_data, question, body.claim_request.model_dump(exclude_none=True) if body.claim_request else None, calculation, selected_product_id, body.history)
     if gigachat_configured():
         try:
             result = gigachat_explain_with_tools(question, handlers, history=body.history, facts=context_facts, claim_result=calculation)
@@ -1046,7 +1046,7 @@ def assistant(body: AssistantInput, account_id: str = Depends(user_id)):
             product_id for product_id in PRODUCTS
             if any(str(fact.get("rule_id", "")).startswith(f"{product_id}-") for fact in facts)
         )) or [selected_product_id]
-        answer = local_product_answer(available_products, question)
+        answer = local_product_answer([selected_product_id] if asks_for_insurance_benefit(question) else available_products, question)
     elif not policy_data:
         facts = current_product_context_facts(contextual_question, selected_product_id)
         facts.extend(retrieve_current_help_clauses(question))
@@ -1058,4 +1058,9 @@ def assistant(body: AssistantInput, account_id: str = Depends(user_id)):
     else:
         facts = retrieve_clauses(question, policy_data.get("plan_id") if policy_data else None)
         answer = conversational_answer(question) or " ".join(item["text"] for item in facts[:3]) or "Не удалось получить сведения из базы знаний."
+    trip_answer = local_trip_answer(question, trip_data, body.history)
+    if trip_answer:
+        answer = trip_answer
+    elif asks_for_insurance_benefit(question) and asks_for_trip_specific_context(question, body.history):
+        answer = f"Для выбранной поездки {trip_data['origin']} — {trip_data['destination']}: {answer}"
     return {"mode": "FALLBACK" if gigachat_configured() else "LOCAL", "answer": answer, "citations": [*context_facts, *facts], "calculation": None, "tool_calls": []}

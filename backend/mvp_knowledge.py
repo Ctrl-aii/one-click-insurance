@@ -65,19 +65,45 @@ def has_current_product_reference(question: str, history: list[dict[str, str]] |
     return bool(re.search(r"\b(?:альфа(?:\s*тревел)?|евро\s*инс)\w*\b", normalize_query(conversation)))
 
 
-def asks_for_trip_specific_context(question: str) -> bool:
+def asks_for_trip_specific_context(question: str, history: list[dict[str, str]] | None = None) -> bool:
     normalized = normalize_query(question).strip()
-    return bool(re.search(
-        r"погод\w*|прогноз\w*|расписан\w*|статус\s+(?:моего\s+)?рейс\w*|"
-        r"\b(?:мой|моя|моем|моей|моему|мою|этот|эта|этом|этой)\s+(?:рейс\w*|перел[её]т\w*|маршрут\w*|поездк\w*|вылет\w*)|"
-        r"\bдля\s+(?:моей|этой|данной)\s+поездк\w*|\bна\s+(?:мой|этот)\s+рейс\w*|"
-        r"\bпо\s+(?:моему|этому)\s+маршрут\w*|\bкуда\s+я\s+лечу\b|"
-        r"\bмне\s+(?:подойдет|подойд[её]т|выбрать)\b|\bчто\s+(?:мне|для\s+меня)\b|\bа\s+мне\b|"
-        r"\b(?:какая|какой|какую|какие)\b.{0,30}\b(?:подойдет|подойд[её]т|лучше|выбрать)\b|"
-        r"\b(?:что\s+выбрать|какую\s+выбрать|какой\s+лучше|что\s+мне\s+подойдет|"
-        r"что\s+мне\s+подойд[её]т|посоветуй|порекомендуй)\b",
-        normalized,
-    ))
+    if re.search(r"\b[a-z]{2}\s?[- ]?\d{2,4}\b|\bиз\s+[а-я-]+\s+в\s+[а-я-]+\b|\b(?:я\s+лечу|мой\s+рейс)\s+(?:в|из|до)\s+[а-я-]+\b", normalized):
+        return False
+    trip = r"(?:рейс\w*|перелет\w*|полет\w*|маршрут\w*|поездк\w*|вылет\w*)"
+    reference = r"(?:мо(?:й|я|е|ем|ей|ему|ю|его|их)|эт(?:от|а|о|ом|ой|ому|у|ого)|данн\w*|выбранн\w*|сохраненн\w*)"
+    if re.search(rf"\b{reference}\s+{trip}\b|\b{trip}\s+(?:у\s+меня|котор\w*\s+я\s+выбрал\w*)\b", normalized):
+        return True
+    if re.search(r"\b(?:(?:куда|откуда)\s+я\s+лечу|я\s+лечу|у\s+меня\s+(?:какой|когда|во\s+сколько)|(?:какой|когда|во\s+сколько).{0,20}у\s+меня\s+(?:рейс|вылет|прилет|маршрут|полет))\b", normalized):
+        return True
+    if re.search(r"\b(?:погод\w*|прогноз\w*|расписан\w*).{0,35}\b(?:аэропорт\w*\s+(?:вылета|прилета)|вылета|прилета)\b", normalized):
+        return True
+    if re.search(r"\b(?:статус|номер|время\s+(?:вылета|прилета)|когда\s+(?:вылет|прилет))\b", normalized) and re.search(rf"\b{trip}\b", normalized):
+        return not bool(re.search(r"\b[a-z]{2}\s?\d{2,4}\b|\b(?:из|до|в)\s+[а-я]{4,}", normalized))
+    if re.search(rf"\b(?:задержан\w*|отменен\w*|опаздыва\w*)\s+ли\s+{trip}\b", normalized):
+        return not bool(re.search(r"\b[a-z]{2}\s?\d{2,4}\b|\b(?:из|до|в)\s+[а-я]{4,}", normalized))
+    if re.search(r"\b(?:почему|из-за\s+чего)\s+(?:задержали|отменили|задержан|отменен)\s+рейс\b", normalized):
+        return not bool(re.search(r"\b[a-z]{2}\s?\d{2,4}\b|\b(?:из|до|в)\s+[а-я]{4,}", normalized))
+    if re.search(r"\b(?:а\s+)?(?:там|на\s+нем|у\s+него|в\s+нем|тогда)\b", normalized) and is_contextual_follow_up(normalized):
+        previous = next((turn.get("content", "") for turn in reversed(history or []) if turn.get("role") == "user"), "")
+        return bool(previous and asks_for_trip_specific_context(previous))
+    return False
+
+
+def local_trip_answer(question: str, trip: dict, history: list[dict[str, str]] | None = None) -> str | None:
+    if not asks_for_trip_specific_context(question, history):
+        return None
+    normalized = normalize_query(question)
+    if re.search(r"страхов\w*|полис\w*|тариф\w*|компенсац\w*|выплат\w*", normalized):
+        return None
+    route = " — ".join(str(trip[key]) for key in ("origin", "destination") if trip.get(key))
+    number = trip.get("flight_number") or trip.get("flight_id")
+    departure = trip.get("departure_date")
+    if re.search(r"статус|задержан\w*\s+ли|отменен\w*\s+ли|почему.{0,30}(?:задерж|отмен)|из-за\s+чего.{0,30}(?:задерж|отмен)", normalized):
+        return "Фактический статус выбранного рейса не проверен. Проверьте табло аэропорта или приложение авиакомпании."
+    if re.search(r"какой\s+у\s+меня\s+рейс|номер.{0,20}рейс|(?:куда|откуда)\s+я\s+лечу|(?:когда|во\s+сколько).{0,20}(?:вылет|прилет|рейс)|расскажи.{0,20}(?:мой|моем|моей).{0,15}(?:рейс|поездк|маршрут|полет)", normalized):
+        details = [route, f"Рейс {number}" if number else "", f"Дата вылета {departure}" if departure else ""]
+        return ". ".join(value for value in details if value) + "." if any(details) else None
+    return None
 
 
 def project_scope_reply(question: str, history: list[dict[str, str]] | None = None, product_context: bool = False) -> str | None:

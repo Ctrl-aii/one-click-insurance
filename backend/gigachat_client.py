@@ -13,7 +13,7 @@ from backend.assistant_tools import FUNCTIONS, FUNCTIONS_BY_NAME, call_tool
 from backend.mvp_rules import INSURANCE_RULES, claim_result_answer_complete, claim_result_conflicts, format_delay_duration, stated_delay_minutes_in_answer
 from backend.gigachat_config import CHAT_GENERATION, CORRECTION_PROMPT, GENERAL_SYSTEM_PROMPT, MAX_TOOL_CALLS, RETRY_INCLUDE_DRAFT, SYSTEM_PROMPT, WEATHER_GENERATION, WEATHER_SYSTEM_PROMPT, generation_parameters
 from backend.product_rules import asks_for_insurance_benefit, asks_for_product_catalog, get_product, local_product_answer, local_trip_benefit_answer
-from backend.mvp_knowledge import asks_for_trip_specific_context, project_scope_reply, retrieve_current_help_clauses
+from backend.mvp_knowledge import asks_for_trip_specific_context, contextualize_question, project_scope_reply, retrieve_current_help_clauses
 
 
 OAUTH_URL = "https://ngw.devices.sberbank.ru:9443/api/v2/oauth"
@@ -1608,6 +1608,12 @@ def grounded_guard_fallback(question: str, error: str, history: list[dict[str, s
         if trip_fact and asks_for_trip_specific_context(question, history):
             return local_trip_benefit_answer({"origin": trip_fact.get("trip_origin"), "destination": trip_fact["trip_destination"], "flight_number": trip_fact.get("trip_flight_number")})
         return local_product_answer(sorted(current_products), question)
+    if current_products and not claim_result and asks_for_product_catalog(question):
+        return local_product_answer(sorted(current_products), question)
+    if current_products and not claim_result and intent == "ticket_refund":
+        return "Стоимость билета возвращает авиакомпания по правилам тарифа. Учебный полис эту сумму не возвращает."
+    if current_products and not claim_result and re.search(r"\b(?:цен\w*|стоимост\w*|сколько\s+стоит)\b", query):
+        return local_product_answer(sorted(current_products), question)
     if current_products and problem.startswith("карточки описывают расчет выплаты за задержку"):
         trip_fact = next((item for item in facts or [] if item.get("trip_destination")), None)
         if trip_fact and asks_for_trip_specific_context(question, history):
@@ -1655,6 +1661,8 @@ def grounded_guard_fallback(question: str, error: str, history: list[dict[str, s
         if "HELP-CLAIM" in rule_ids:
             return "В демо откройте «Мои поездки», сообщите о событии, посмотрите учебный расчёт и сохраните заявление. Загрузка файлов и обращение в реальную страховую не предусмотрены."
         return "В документах проекта нет подтверждённого порядка подачи заявления. Не буду придумывать канал обращения."
+    if current_products and "условия страхования багажа не подтверждены" in problem and not re.search(BAGGAGE_TERM_PATTERN, contextualize_question(question, history).lower().replace("ё", "е")):
+        return None
     if current_products and "условия страхования багажа не подтверждены" in problem:
         return "Текущие учебные карточки не подтверждают покрытие багажа, поэтому по этим данным нельзя определить право на выплату или её сумму."
     if not hard_safety_request and intent == "baggage":
@@ -2354,9 +2362,8 @@ def explain_general(question: str, sources: list[dict[str, str]] | None = None, 
 
 
 def _trim_unrequested_baggage_discussion(question: str, content: str, history=None) -> str:
-    user_context = " ".join([question] + [turn["content"] for turn in history or [] if turn.get("role") == "user" and isinstance(turn.get("content"), str)]).lower().replace("ё", "е")
     current_question = question.lower().replace("ё", "е")
-    if not asks_for_insurance_benefit(question) or re.search(BAGGAGE_TERM_PATTERN, current_question) or not re.search(r"(?:мо(?:ей|ю)|выбранн\w*)\s+поездк\w*", current_question) and re.search(BAGGAGE_TERM_PATTERN, user_context):
+    if not asks_for_insurance_benefit(question) or re.search(BAGGAGE_TERM_PATTERN, current_question):
         return content
     sentences = re.split(r"(?<=[.!?;])\s+|\n+", content.strip())
     return " ".join(sentence for sentence in sentences if not re.search(BAGGAGE_TERM_PATTERN, sentence.lower().replace("ё", "е")))
@@ -2609,7 +2616,7 @@ def explain_with_tools(question: str, handlers: dict, history: list[dict[str, st
     functions = [item for item in FUNCTIONS if item["name"] in names and item["name"] in handlers]
     if not functions:
         raise GigaChatError("Для ассистента не настроены инструменты.")
-    dialogue = (history or [])[-20:]
+    dialogue = (history or [])[-20:] if contextualize_question(question, history) != question.strip() else []
     messages = [{"role": "system", "content": SYSTEM_PROMPT}]
     for turn in dialogue:
         role = turn.get("role")

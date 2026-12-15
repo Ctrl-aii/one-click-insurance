@@ -5,7 +5,10 @@ from pathlib import Path
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 
-from fastapi.testclient import TestClient
+try:
+    from fastapi.testclient import TestClient
+except RuntimeError:
+    from tests.asgi_client import ASGITestClient as TestClient
 
 from backend import product_api, server
 
@@ -31,9 +34,9 @@ class ProductApiTest(unittest.TestCase):
 
     def test_accounts_trips_and_policies_are_isolated(self):
         self.assertEqual(self.client_a.get("/api/v2/trips").status_code, 401)
-        first = self.client_a.post("/api/v2/auth/register", headers=self.headers, json={"login": "first-user", "password": "long-password-123"})
+        first = self.client_a.post("/api/v2/auth/register", headers=self.headers, json={"login": "first-user", "password": "long-password-123", "agreement_accepted": True})
         self.assertEqual(first.status_code, 200)
-        second = self.client_b.post("/api/v2/auth/register", headers=self.headers, json={"login": "second-user", "password": "another-password-123"})
+        second = self.client_b.post("/api/v2/auth/register", headers=self.headers, json={"login": "second-user", "password": "another-password-123", "agreement_accepted": True})
         self.assertEqual(second.status_code, 200)
         self.assertEqual(self.client_a.get("/api/v2/auth/me").json()["login"], "first-user")
         self.assertEqual(self.client_a.post("/api/v2/trips", json={}).status_code, 403)
@@ -74,17 +77,35 @@ class ProductApiTest(unittest.TestCase):
         self.assertFalse(again.json()["created"])
         changed = self.client_a.post(f"/api/v2/policies/{policy_id}/claims", headers=self.headers, json={**claim_input, "delay_hours": 5})
         self.assertEqual(changed.status_code, 409)
-        with patch.object(product_api, "gigachat_configured", return_value=True), patch.object(product_api, "gigachat_explain", return_value="Оба тарифа покрывают задержку, а расширенный ещё и отмену.") as model:
+        with patch.object(product_api, "gigachat_configured", return_value=True), patch.object(product_api, "gigachat_explain_with_tools", return_value={"answer": "Оба тарифа покрывают задержку, а расширенный ещё и отмену.", "citations": [], "calculation": None, "tool_calls": []}) as model:
             answer = self.client_a.post("/api/v2/assistant", headers=self.headers, json={"trip_id": trip_id, "question": "Какую защиту выбрать?"})
         self.assertEqual(answer.status_code, 200)
         self.assertEqual(answer.json()["mode"], "GIGACHAT")
-        self.assertIn("DELAY-4H", str(model.call_args.args[1]))
-        self.assertNotIn("first-user", str(model.call_args.args[1]))
+        self.assertIn("search_project_knowledge", model.call_args.args[1])
+        self.assertNotIn("first-user", str(model.call_args.kwargs["facts"]))
         self.assertEqual(self.client_b.post("/api/v2/assistant", headers=self.headers, json={"trip_id": trip_id, "question": "Какая защита?"}).status_code, 404)
         self.assertEqual(self.client_a.post("/api/v2/auth/logout", headers=self.headers).status_code, 200)
         self.assertEqual(self.client_a.get("/api/v2/trips").status_code, 401)
         self.assertEqual(self.client_a.post("/api/v2/auth/login", headers=self.headers, json={"login": "first-user", "password": "long-password-123"}).status_code, 200)
         self.assertEqual(len(self.client_a.get("/api/v2/trips").json()["trips"]), 1)
+
+    def test_unselected_knowledge_search_uses_both_current_products_not_legacy_tariffs(self):
+        handlers = product_api.build_assistant_tools("", None, None, "Что покрывает базовый тариф?")
+        result = handlers["search_project_knowledge"]({"query": "Что покрывает базовый тариф?"})
+        rule_ids = {item["rule_id"] for item in result["citations"]}
+        self.assertIn("ALFA-SR-DELAY", rule_ids)
+        self.assertIn("EVRO-SR-DELAY", rule_ids)
+        self.assertNotIn("DELAY-4H", rule_ids)
+        self.assertNotIn("CANCEL-BASIC", rule_ids)
+
+    def test_selected_product_knowledge_search_stays_with_selected_card(self):
+        handlers = product_api.build_assistant_tools(
+            "", None, {"product_id": "EVRO-SR"}, "Что покрывает выбранная карточка?"
+        )
+        result = handlers["search_project_knowledge"]({"query": "Что покрывает выбранная карточка?"})
+        rule_ids = {item["rule_id"] for item in result["citations"]}
+        self.assertIn("EVRO-SR-DELAY", rule_ids)
+        self.assertNotIn("ALFA-SR-DELAY", rule_ids)
 
     def test_city_selection_rejects_foreign_location(self):
         with patch.object(product_api, "fetch_json", return_value={"id": 99, "name": "Берлин", "country_code": "DE", "latitude": 52.52, "longitude": 13.41}):
@@ -134,7 +155,7 @@ class ProductApiTest(unittest.TestCase):
                 public_search = client.get("/api/v2/flights", params={"origin_id": 11, "destination_id": 12, "departure_date": future})
                 self.assertEqual(public_search.status_code, 200)
                 self.assertEqual(public_search.json()["flights"][0]["number"], "SU 6")
-                self.assertEqual(client.post("/api/v2/auth/register", headers=self.headers, json={"login": "checkout-user", "password": "long-password-123"}).status_code, 200)
+                self.assertEqual(client.post("/api/v2/auth/register", headers=self.headers, json={"login": "checkout-user", "password": "long-password-123", "agreement_accepted": True}).status_code, 200)
                 draft = client.post("/api/v2/trips", headers=self.headers, json={"origin_id": 11, "destination_id": 12, "departure_date": future, "flight_number": "SU6", "schedule_selected": True}).json()
                 self.assertFalse(draft["checkout_completed"])
                 policy = client.post(f"/api/v2/trips/{draft['id']}/policy", headers=self.headers, json={"plan_id": "basic"})
@@ -167,7 +188,7 @@ class ProductApiTest(unittest.TestCase):
         result = response.json()
         self.assertEqual(result["source_status"], "LIVE")
         self.assertIn("Омск", result["answer"])
-        self.assertIn("именно ваш рейс", result["answer"])
+        self.assertIn("конкретного рейса", result["answer"])
         self.assertNotIn("₽", result["answer"])
         self.assertNotIn("страхов", result["answer"].lower())
         with patch.object(product_api, "fetch_json", side_effect=fake_json), patch.object(product_api, "gigachat_configured", return_value=False):
@@ -186,13 +207,17 @@ class ProductApiTest(unittest.TestCase):
                 return {"results": [place]}
             return daily
 
-        with patch.object(product_api, "fetch_json", side_effect=fake_json), patch.object(product_api, "gigachat_configured", return_value=True), patch.object(product_api, "gigachat_explain_weather", return_value="В Петербурге завтра сильных погодных помех не видно. Статус рейса проверьте у авиакомпании ближе к вылету.") as model:
+        def fake_agent(question, handlers, **kwargs):
+            weather = handlers["get_weather_forecast"]({"city": "Питер", "date": future.isoformat()})
+            return {"answer": weather["message"], "citations": weather.get("citations", []), "calculation": None, "tool_calls": [{"name": "get_weather_forecast", "arguments": {"city": "Питер", "date": future.isoformat()}}]}
+
+        with patch.object(product_api, "fetch_json", side_effect=fake_json), patch.object(product_api, "gigachat_configured", return_value=True), patch.object(product_api, "gigachat_explain_with_tools", side_effect=fake_agent) as model:
             response = self.client_a.post("/api/v2/assistant/flight-advice", headers=self.headers, json={"question": "Лечу в Питер завтра, возможна задержка или отмена?"})
         result = response.json()
         self.assertEqual(result["mode"], "GIGACHAT")
         self.assertEqual(result["city"], "Санкт-Петербург")
-        self.assertEqual(model.call_args.args[1]["temperature"], -6)
-        self.assertEqual(model.call_args.args[1]["wind"], 32)
+        self.assertIn("get_weather_forecast", model.call_args.args[1])
+        self.assertEqual(model.call_args.kwargs["function_names"], list(model.call_args.args[1]))
 
     def test_flight_advice_checks_both_cities_in_question(self):
         future = date.today() + timedelta(days=1)
@@ -207,15 +232,16 @@ class ProductApiTest(unittest.TestCase):
             origin = float(query["latitude"][0]) == 56.83
             return {"daily": {"time": [future.isoformat()], "temperature_2m_min": [-10 if origin else 1], "wind_gusts_10m_max": [34 if origin else 55], "snowfall_sum": [0.2 if origin else 0]}}
 
-        with patch.object(product_api, "fetch_json", side_effect=fake_json), patch.object(product_api, "gigachat_configured", return_value=True), patch.object(product_api, "gigachat_explain_weather", return_value="В Петербурге ветер сильнее, но задержку по прогнозу подтвердить нельзя. Проверьте статус рейса у авиакомпании.") as model:
+        def fake_agent(question, handlers, **kwargs):
+            destination = handlers["get_weather_forecast"]({"city": "Санкт-Петербург", "date": future.isoformat()})
+            origin = handlers["get_weather_forecast"]({"city": "Екатеринбург", "date": future.isoformat()})
+            return {"answer": destination["message"] + " " + origin["message"], "citations": [*destination.get("citations", []), *origin.get("citations", [])], "calculation": None, "tool_calls": [{"name": "get_weather_forecast", "arguments": {"city": "Санкт-Петербург", "date": future.isoformat()}}, {"name": "get_weather_forecast", "arguments": {"city": "Екатеринбург", "date": future.isoformat()}}]}
+
+        with patch.object(product_api, "fetch_json", side_effect=fake_json), patch.object(product_api, "gigachat_configured", return_value=True), patch.object(product_api, "gigachat_explain_with_tools", side_effect=fake_agent) as model:
             response = self.client_a.post("/api/v2/assistant/flight-advice", headers=self.headers, json={"question": "Лечу из еката в питер завтра, может быть задержка?"})
         self.assertEqual(response.json()["mode"], "GIGACHAT")
-        weather = model.call_args.args[1]
-        self.assertEqual(weather["city"], "Санкт-Петербург")
-        self.assertEqual(weather["wind"], 55)
-        self.assertEqual(weather["origin"]["city"], "Екатеринбург")
-        self.assertEqual(weather["origin"]["wind"], 34)
-        self.assertEqual(weather["origin"]["level"], "LOW")
+        self.assertEqual([call["arguments"]["city"] for call in response.json()["tool_calls"]], ["Санкт-Петербург", "Екатеринбург"])
+        self.assertEqual(len([item for item in response.json()["citations"] if item["rule_id"] == "WEATHER-FORECAST"]), 2)
 
 
 if __name__ == "__main__":

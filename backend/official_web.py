@@ -11,6 +11,7 @@ SEARCH_URL = "https://searchgo.ru/api/v1/search/"
 OFFICIAL_HOSTS = {
     "aeroflot.ru", "pobeda.aero", "s7.ru", "uralairlines.ru", "utair.ru",
     "flysmartavia.com", "nordwindairlines.ru", "azimuth.ru", "rossiya-airlines.com",
+    "alfastrah.ru", "euro-ins.ru", "erv.ru", "cbr.ru",
 }
 MAX_INDEX_AGE_DAYS = 180
 

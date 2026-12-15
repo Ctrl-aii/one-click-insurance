@@ -22,7 +22,7 @@ def is_contextual_follow_up(question: str) -> bool:
     normalized = normalize_query(question).strip()
     words = re.findall(r"[а-яa-z0-9]+", normalized)
     starts_as_follow_up = bool(re.match(
-        r"(?:а\s*(?:если|при|почему|сколько|какой|какая|какие|что|лимит\w*|предел\w*)|и\s*(?:если|какой|какая|какие|сколько)|тогда|это|он|она|они|его|ее|там|такой|такая|без\s+него|с\s+ним)\b",
+        r"(?:а\s*(?:если|при|почему|сколько|какой|какая|какие|что|еще|другие|вариант\w*|лимит\w*|предел\w*)|и\s*(?:если|какой|какая|какие|сколько|еще|другие|вариант\w*)|тогда|это|он|она|они|его|ее|там|такой|такая|без\s+него|с\s+ним)\b",
         normalized,
     ))
     generic_limit = len(words) <= 7 and bool(re.search(r"\b(?:максимальн\w*\s+)?(?:лимит\w*|предел\w*)\b", normalized))
@@ -54,7 +54,94 @@ def contextualize_question(question: str, history: list[dict[str, str]] | None =
     return f"{previous_user} {text}".strip()
 
 
+def has_current_product_reference(question: str, history: list[dict[str, str]] | None = None) -> bool:
+    conversation = " ".join(
+        [question, *(
+            turn.get("content", "")
+            for turn in (history or [])[-8:]
+            if turn.get("role") == "user" and isinstance(turn.get("content"), str)
+        )]
+    )
+    return bool(re.search(r"\b(?:альфа(?:\s*тревел)?|евро\s*инс)\w*\b", normalize_query(conversation)))
+
+
+def asks_for_trip_specific_context(question: str, history: list[dict[str, str]] | None = None) -> bool:
+    normalized = normalize_query(question).strip()
+    if re.search(r"\b[a-z]{2}\s?[- ]?\d{2,4}\b|\bиз\s+[а-я-]+\s+в\s+[а-я-]+\b|\b(?:я\s+лечу|мой\s+рейс)\s+(?:в|из|до)\s+[а-я-]+\b", normalized):
+        return False
+    trip = r"(?:рейс\w*|перелет\w*|полет\w*|маршрут\w*|поездк\w*|вылет\w*)"
+    reference = r"(?:мо(?:й|я|е|ем|ей|ему|ю|его|их)|эт(?:от|а|о|ом|ой|ому|у|ого)|данн\w*|выбранн\w*|сохраненн\w*)"
+    if re.search(rf"\b{reference}\s+{trip}\b|\b{trip}\s+(?:у\s+меня|котор\w*\s+я\s+выбрал\w*)\b", normalized):
+        return True
+    if re.search(r"\b(?:(?:куда|откуда)\s+я\s+лечу|я\s+лечу|у\s+меня\s+(?:какой|когда|во\s+сколько)|(?:какой|когда|во\s+сколько).{0,20}у\s+меня\s+(?:рейс|вылет|прилет|маршрут|полет))\b", normalized):
+        return True
+    if re.search(r"\b(?:погод\w*|прогноз\w*|расписан\w*).{0,35}\b(?:аэропорт\w*\s+(?:вылета|прилета)|вылета|прилета)\b", normalized):
+        return True
+    if re.search(r"\b(?:статус|номер|время\s+(?:вылета|прилета)|когда\s+(?:вылет|прилет))\b", normalized) and re.search(rf"\b{trip}\b", normalized):
+        return not bool(re.search(r"\b[a-z]{2}\s?\d{2,4}\b|\b(?:из|до|в)\s+[а-я]{4,}", normalized))
+    if re.search(rf"\b(?:задержан\w*|отменен\w*|опаздыва\w*)\s+ли\s+{trip}\b", normalized):
+        return not bool(re.search(r"\b[a-z]{2}\s?\d{2,4}\b|\b(?:из|до|в)\s+[а-я]{4,}", normalized))
+    if re.search(r"\b(?:почему|из-за\s+чего)\s+(?:задержали|отменили|задержан|отменен)\s+рейс\b", normalized):
+        return not bool(re.search(r"\b[a-z]{2}\s?\d{2,4}\b|\b(?:из|до|в)\s+[а-я]{4,}", normalized))
+    if re.search(r"\b(?:а\s+)?(?:там|на\s+нем|у\s+него|в\s+нем|тогда)\b", normalized) and is_contextual_follow_up(normalized):
+        previous = next((turn.get("content", "") for turn in reversed(history or []) if turn.get("role") == "user"), "")
+        return bool(previous and asks_for_trip_specific_context(previous))
+    return False
+
+
+def local_trip_answer(question: str, trip: dict, history: list[dict[str, str]] | None = None) -> str | None:
+    if not asks_for_trip_specific_context(question, history):
+        return None
+    normalized = normalize_query(question)
+    if re.search(r"страхов\w*|полис\w*|тариф\w*|компенсац\w*|выплат\w*", normalized):
+        return None
+    route = " — ".join(str(trip[key]) for key in ("origin", "destination") if trip.get(key))
+    number = trip.get("flight_number") or trip.get("flight_id")
+    departure = trip.get("departure_date")
+    if re.search(r"статус|задержан\w*\s+ли|отменен\w*\s+ли|почему.{0,30}(?:задерж|отмен)|из-за\s+чего.{0,30}(?:задерж|отмен)", normalized):
+        return "Фактический статус выбранного рейса не проверен. Проверьте табло аэропорта или приложение авиакомпании."
+    if re.search(r"какой\s+у\s+меня\s+рейс|номер.{0,20}рейс|(?:куда|откуда)\s+я\s+лечу|(?:когда|во\s+сколько).{0,20}(?:вылет|прилет|рейс)|расскажи.{0,20}(?:мой|моем|моей).{0,15}(?:рейс|поездк|маршрут|полет)", normalized):
+        details = [route, f"Рейс {number}" if number else "", f"Дата вылета {departure}" if departure else ""]
+        return ". ".join(value for value in details if value) + "." if any(details) else None
+    return None
+
+
+def project_scope_reply(question: str, history: list[dict[str, str]] | None = None, product_context: bool = False) -> str | None:
+    normalized = normalize_query(question).strip()
+    if not normalized:
+        return None
+    social_message = bool(re.fullmatch(r"(?:привет(?:ик)?|здравствуй(?:те)?|здрасьте|добрый день|доброе утро|добрый вечер|салют|хай|йо|спасибо(?: большое)?|благодарю|спс|пожалуйста|как дела|как ты|что нового|ок(?:ей)?|ладно|ясно|ага|понял(?:а)?|да|нет|неа)[?!., ]*", normalized))
+    joke_request = bool(re.search(r"шутк|анекдот|пошути|что-нибудь смешн", normalized))
+    project_topic = bool(re.search(
+        r"страх\w*|полис\w*|альфа(?:\s*тревел)?|евро\s*инс|выплат\w*|компенсац\w*|рейс\w*|вылет\w*|авиа\w*|билет\w*|аэропорт\w*|перевозчик\w*|погод\w*|прогноз\w*|маршрут\w*|поездк\w*|путешеств\w*|задерж\w*|опозд\w*|отмен\w*|багаж\w*|тариф\w*|услов\w*|карточк\w*|покрыт\w*|оплат\w*|подтвержден\w*|документ\w*|регистрац\w*|посадоч\w*|заявлен\w*|возврат\w*|мои поездки|поддержк\w*|профил\w*|аккаунт\w*|сервис\w*|приложени\w*|сайт\w*|проект\w*|кнопк\w*|экран\w*|интерфейс\w*|giga\s*chat|ассистент\w*|помощник\w*|чат\w*|гитхаб|репозитор\w*|ветк\w*|коммит\w*|сервер\w*|api\b",
+        normalized,
+    )) or bool(re.search(r"калькулятор.{0,35}(?:выплат|страх|поездк|проект|сайт|приложени)|(?:выплат|страх|поездк).{0,35}калькулятор", normalized))
+    if social_message or joke_request or project_topic:
+        return None
+    recent = " ".join(
+        turn.get("content", "")
+        for turn in (history or [])[-8:]
+        if turn.get("role") in {"user", "assistant"} and isinstance(turn.get("content"), str)
+    )
+    recent_project_topic = has_current_product_reference(recent) or bool(re.search(
+        r"страх\w*|полис\w*|выплат\w*|компенсац\w*|калькулятор|рейс\w*|вылет\w*|авиа\w*|билет\w*|аэропорт\w*|перевозчик\w*|погод\w*|прогноз\w*|маршрут\w*|поездк\w*|путешеств\w*|задерж\w*|опозд\w*|отмен\w*|багаж\w*|тариф\w*|услов\w*|карточк\w*|покрыт\w*|мои поездки|приложени\w*|сайт\w*|проект\w*",
+        normalize_query(recent),
+    ))
+    if recent_project_topic and re.match(r"(?:то есть|значит|получается)\b", normalized):
+        return None
+    followup_tokens = set(re.findall(r"[а-яa-z0-9]+", normalized))
+    allowed_followup_tokens = {
+        "а", "и", "ну", "если", "при", "почему", "сколько", "какой", "какая", "какие", "что", "где", "куда", "как", "есть", "ли", "еще", "другие", "вариант", "варианты", "можно", "нужно", "дальше", "подробнее", "это", "он", "она", "они", "его", "ее", "там", "тогда", "ровно", "точно", "до", "после", "час", "часа", "часов", "минут", "мин", "лимит", "предел", "максимум", "выбрать", "лучше", "стоит", "дороже", "дешевле", "разница", "различие", "карточка", "карточки", "полис", "полиса", "страховка", "страховки", "выплата", "выплаты", "рейс", "рейса", "задержка", "задержки", "отмена", "отмены", "калькулятор", "рублей", "руб", "евро", "4", "5", "6", "7", "8", "9", "10"
+    }
+    is_elliptical_followup = (is_contextual_follow_up(normalized) or normalized in {"подробнее", "а подробнее", "и подробнее", "почему", "а почему", "а сколько", "сколько", "какой", "какая", "какие", "где", "куда", "а где", "а как", "а что дальше", "что дальше", "и что дальше", "а дальше", "и дальше"}) and len(followup_tokens) <= 8 and followup_tokens <= allowed_followup_tokens
+    if (product_context or recent_project_topic) and is_elliptical_followup:
+        return None
+    return "Я помощник СпасибоТревел по авиапоездкам, рейсам и учебной страховке. Этот вопрос вне темы сервиса."
+
+
 def contextual_plan(question: str, history: list[dict[str, str]] | None = None) -> str | None:
+    if has_current_product_reference(question, history):
+        return None
     selected = mentioned_plan(question)
     if selected:
         return selected
@@ -69,7 +156,7 @@ def contextual_plan(question: str, history: list[dict[str, str]] | None = None) 
 def conversational_answer(question: str) -> str | None:
     text = re.sub(r"[!?.,:;]+", " ", question.lower().replace("ё", "е")).strip()
     if re.search(r"\bкто\s+ты\b|\bты\s+кто\b|\bкак\s+тебя\s+зовут\b|\bпредставься\b", text):
-        return "Я GigaChat, помощник по поездке и учебной страховке. Подскажу по рейсу, условиям полиса и оформлению обращения."
+        return "Я GigaChat, помощник СпасибоТревел по авиапоездкам и учебной страховке. Помогу разобраться с рейсом и условиями полиса."
     if re.fullmatch(r"(?:привет|здравствуй|здравствуйте|добрый день|доброе утро|добрый вечер|салют|хай)", text):
         return "Привет! Чем помочь с поездкой или страховкой?"
     if re.search(r"\bчто\s+ты\s+умеешь\b|\bчто\s+ты\s+можешь\b|\bчем\s+(?:ты\s+)?можешь\s+помочь\b|\bкакие\s+вопросы\s+можно\s+задать\b", text):
@@ -139,11 +226,14 @@ def retrieve_clauses(question: str, plan_id: str | None = None) -> list[dict[str
     asks_to_search = any(word in text for word in ("найти рейс", "поиск рейс", "найди билет", "подобрать рейс", "выбрать рейс", "ищу билет", "ищу рейс"))
     if asks_to_search:
         selected.append("HELP-SEARCH")
-    if any(word in text for word in ("страхов", "защит", "тариф", "сравн")):
-        selected.append("HELP-INSURANCE")
-    if any(word in text for word in ("оформ", "купить", "оплат", "корзин")):
+    if plan_id in ("basic", "extended"):
+        if any(word in text for word in ("страхов", "защит", "тариф", "сравн")):
+            selected.append("HELP-INSURANCE")
+    elif any(word in text for word in ("страхов", "застрах", "защит", "тариф", "сравн")):
+        selected.append("HELP-PRODUCT-CHOICE")
+    if any(word in text for word in ("оформ", "купить", "оплат", "корзин", "застрах", "добавить страхов", "добавить полис", "подключить страхов")):
         selected.append("HELP-PURCHASE")
-    asks_about_claim_steps = any(word in text for word in ("заявлен", "обращен", "что делать", "страхового случая", "после случая", "куда написать", "куда отправить", "как получить выплат", "как подать", "куда обратиться"))
+    asks_about_claim_steps = any(word in text for word in ("заявлен", "обращен", "что делать", "страхового случая", "после случая", "куда написать", "куда отправить", "как получить выплат", "как подать", "куда обратиться")) or bool(re.search(r"калькулятор.{0,30}выплат|выплат.{0,30}калькулятор", text))
     asks_personal_payout = any(word in text for word in ("выплат", "начислят", "одобрят", "одобрен", "страховой случай", "мне положено", "мой случай")) or bool(re.search(r"(?:у меня|мой) .{0,55}(?:рейс|вылет|задерж|отмен)", text))
     if asks_personal_payout:
         selected.append("POLICY-DEMO")
@@ -167,4 +257,11 @@ def retrieve_clauses(question: str, plan_id: str | None = None) -> list[dict[str
         {"rule_id": rule_id, "text": facts[rule_id], "source_document": "docs/mvp-help.md" if rule_id in help_clauses else "docs/mvp-terms.md", "source_version": RULES_VERSION}
         for rule_id in unique
         if rule_id in clauses or rule_id in help_clauses
+    ]
+
+
+def retrieve_current_help_clauses(question: str) -> list[dict[str, str]]:
+    return [
+        item for item in retrieve_clauses(question)
+        if item.get("source_document") == "docs/mvp-help.md" and item.get("rule_id") not in {"HELP-CLAIM", "HELP-INSURANCE"}
     ]

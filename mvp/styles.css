@@ -12,7 +12,7 @@ body{min-width:1000px;background:radial-gradient(ellipse at 75% 0,#c6e9fa,transp
 
 /* Desktop v10 refinements */
 #app>.support{max-width:none;justify-self:stretch;width:100%;padding:24px 32px;min-height:100px}.support strong{font-size:21px}.support small{font-size:16px}.support .arrow{font-size:30px}.supportIcon{width:58px;height:58px}
-#app>.originalBanner{width:100%;height:auto;max-height:none;object-fit:contain;display:block;align-self:center;background:transparent;border-radius:26px}#app[data-page="0"]>.originalBanner,#app[data-page="9"]>.originalBanner{grid-column:2;align-self:center}
+#app>.originalBanner{width:100%;height:auto;max-height:none;object-fit:contain;display:block;align-self:start;background:transparent;border-radius:26px}#app[data-page="0"]>.originalBanner,#app[data-page="9"]>.originalBanner{grid-column:2;align-self:start}
 .benefits{gap:20px}.benefits .bonusBenefit{position:relative;overflow:hidden;min-height:190px;padding:30px;display:flex;align-items:center;background:linear-gradient(125deg,#fff 55%,#e0f6e5)}.bonusBenefit>div{max-width:76%;position:relative;z-index:1}.bonusBenefit h2{font-size:25px;line-height:1.25;margin:12px 0}.bonusBenefit p{font-size:18px;color:#59676a;margin:0}.benefitKicker{font-size:14px;font-weight:bold;color:#13833d}.benefitArt{position:absolute;right:24px;bottom:15px;font-size:94px;font-weight:bold;color:#18a94d;text-shadow:3px 5px 0 #087e35,0 8px 18px #13833d30;transform:rotate(-12deg)}.bonusBenefit.earn{background:linear-gradient(125deg,#fff 55%,#dceffc)}.earn .benefitArt{color:#149bd2;text-shadow:3px 5px 0 #087ca8}.earn .benefitKicker{color:#087ca8}
 #app>.sky{grid-column:1/-1;width:100%;min-height:150px;display:flex;flex-direction:column;justify-content:center;font-size:30px;font-weight:bold;background-position:center;border-radius:26px}#app>.sky small{font-size:17px;font-weight:normal;margin-top:8px}.loading{padding:65px 0}.loading h2{font-size:29px}.loading p{font-size:19px}
 #app[data-page="3"]>.pay{max-width:none;justify-self:stretch;padding:30px 34px;display:grid;grid-template-columns:1fr 1fr;gap:12px 32px;align-items:center}#app[data-page="3"]>.pay p{font-size:19px;margin:0;grid-column:1}#app[data-page="3"]>.pay h2{font-size:29px;margin:0;grid-column:1}#app[data-page="3"]>.pay button{grid-column:2;grid-row:1 / span 3;min-height:60px;font-size:19px}
@@ -34,3 +34,267 @@ header .brand{color:#fff!important}
 body{min-width:0;background:#eef3f8;font-size:15px;background-attachment:scroll}main{width:100%;max-width:520px;margin:0 auto;padding:16px 12px 90px;background:linear-gradient(155deg,#d4e5f5,#f1f2f7 420px);border-radius:0;min-height:100dvh}header{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px 6px;margin:0 0 18px;padding:0 0 12px}header .brand{font-size:clamp(14px,4.2vw,20px);padding:8px 10px;gap:5px;justify-self:start}header .brand .thanksIcon{width:25px;height:25px}.headerRight{gap:5px}header .prime{font-size:13px;padding:7px;gap:4px}.profileIcon{width:36px;height:36px;min-height:36px;padding:8px}.headerLinks{grid-row:2;grid-column:1/-1;justify-content:space-between;margin:0;gap:4px;font-size:13px}.headerLinks a{padding:10px 9px;white-space:nowrap}#app,#app[data-page]{display:flex;flex-direction:column;gap:12px;align-items:stretch}#app>*{min-width:0;max-width:100%}#app>h1,#app>.homeheading{font-size:27px;margin:4px 2px}#app>section,#app[data-page="4"]>section,#app[data-page="8"]>section{padding:16px;border-radius:22px}#app>button.alt:first-child{width:auto;align-self:flex-start;padding:9px 16px;min-height:44px}#app>.categories{gap:0;justify-content:space-around;margin:0 0 4px}.categories div i{width:54px;height:54px}.categories div{font-size:13px}.searchfields{padding:10px 48px 10px 8px}.searchfields input{font-size:16px}.swap{right:2px;width:40px}.pair{gap:6px}.pair button{min-width:0;font-size:13px;padding:10px 5px}input,select,textarea,.chatinput input{font-size:16px;max-width:100%}#app>.originalBanner{border-radius:20px}.benefits{display:flex;flex-direction:column;gap:12px}.benefits .bonusBenefit{min-height:125px;padding:16px}.bonusBenefit>div{max-width:70%}.bonusBenefit h2{font-size:19px;margin:5px 0}.bonusBenefit p{font-size:14px}.originalBenefitArt{max-width:30%;height:auto;object-fit:contain}.hotbg .carousel{display:flex;overflow-x:auto;gap:10px}.hotbg .carousel>*{flex:0 0 82%;padding:14px}.flightTimes,.ticketsLeft .flightTimes{grid-template-columns:1fr 1.15fr 1fr;gap:5px;margin:14px 0}.flightTimes b,.ticketsLeft .flightTimes b{font-size:clamp(24px,7vw,32px)}.flightFooter span{font-size:11px}.flightTop{gap:8px}.airline{flex:none}.direct{font-size:11px;padding:6px}.flightLine small{font-size:11px}#app>.tripGrid,#app[data-page="5"]>.ticketsGrid,.confirmGrid{display:flex;flex-direction:column;gap:12px;margin:0}.tripLeft,.tripRight,.ticketsLeft{gap:12px}.tripGrid section,.ticketsGrid section,.confirmGrid section{padding:16px;border-radius:22px}.tripLeft .passengerCard,.ticketsLeft .flightCard{min-height:0}.compactInsurance .cover div{font-size:12px}.insuranceLinks{flex-wrap:wrap;font-size:13px}.insuranceLinks a{padding:8px 0}#app>.tripPay,#app[data-page="3"]>.pay{display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:16px;position:static}#app>.tripPay p,#app[data-page="3"]>.pay p{font-size:14px}#app>.tripPay button,#app[data-page="3"]>.pay button{font-size:16px;min-height:48px}.confirmHero{flex-direction:column;text-align:center;gap:8px;margin:12px 0 20px}.confirmHero img{width:105px}.confirmHero h1{font-size:28px}.confirmHero p{font-size:16px}.confirmActions{display:flex;flex-direction:column;gap:8px;margin:16px 0}.confirmActions button{font-size:15px;min-height:48px}.confirmBanner{padding:18px;min-height:170px;background-size:auto,auto 100%,auto}.confirmBanner h2{font-size:21px}.confirmBanner p{font-size:14px}.ticketInsuranceHead h2{font-size:20px}.ticketInsuranceHead .tag{white-space:normal;max-width:46%}.ticketsGrid .tripHelp h2{font-size:20px}.ticketsGrid .tripHelp p{font-size:15px}.ticketBenefits{padding:12px}.ticketBenefit{font-size:14px}.ticketBenefitIcon{width:36px;height:36px}.plans{table-layout:fixed;font-size:12px;overflow-wrap:anywhere}.plans th,.plans td{padding:10px 4px;vertical-align:top}.plans button{font-size:12px;padding:8px 3px;min-height:44px}.compareCard{overflow:hidden}.overlay{align-items:flex-end;padding:0}.sheet,.travelSheet{width:min(100%,520px);max-width:100%;max-height:92dvh;border-radius:24px 24px 0 0;padding:16px 12px calc(16px + env(safe-area-inset-bottom))}.monthscroll{max-height:55dvh}.monthscroll section{padding:8px}.days button{min-height:43px;font-size:13px}.days button small{font-size:9px}.floatingAI{right:max(14px,calc((100vw - 500px)/2));bottom:calc(14px + env(safe-area-inset-bottom));width:54px;height:54px;min-height:54px;font-size:26px;margin:0}.floatingChat{inset:0;right:auto;left:50%;transform:translateX(-50%);width:min(100%,520px);height:100dvh;max-height:100dvh;max-width:100%;border-radius:0;padding:16px 12px calc(12px + env(safe-area-inset-bottom));gap:8px;z-index:100}.floatingChat #chatLog{flex:1;min-height:0;max-height:none;overflow-y:auto;overscroll-behavior:contain}.floatingChat .bubble.ai{margin-left:40px;max-width:calc(100% - 40px)}.floatingChat .bubble.ai:before{left:-37px;width:30px;height:30px}.floatingChat .bubble:not(.ai){margin-left:auto}.floatingChat .chips{flex:none;max-height:25dvh;overflow:auto}.floatingChat .chips button{min-height:40px}.floatingChat .chatinput{flex:none;margin:0}.floatingChat .chathead{margin:0}.floatingChat .close{min-height:44px}.floatingChat .chatinput button{flex:none}.loading{padding:55px 0}.loading svg{width:100%}#app>.sky{min-height:100px;font-size:23px}#app>.sky small{font-size:13px}.loading h2{font-size:22px}.loading p{font-size:15px}main>small{font-size:11px;margin:20px 8px 0}.consent input{width:auto;flex:none}button{touch-action:manipulation}body:has(.floatingChat),body:has(.overlay){overflow:hidden}
 }
 .flightDataNotice{display:block;color:#69777e;font-size:12px;line-height:1.45;margin-top:8px}
+.weatherNote{background:transparent!important;padding:4px 0 0!important;border-radius:0!important;color:#78838c;font-size:11px!important;line-height:1.35!important;margin:4px 0 0!important}
+.insuranceLinks{display:grid!important;grid-template-columns:1fr 1fr;gap:8px!important;margin-top:12px!important}
+.insuranceAction{min-height:42px;padding:9px 10px;border:1px solid #cfe4d8;border-radius:12px;background:#fff;color:#087b52;font-size:13px;font-weight:650;line-height:1.25}
+.insuranceAction:hover{background:#f4fbf7;border-color:#8ec9aa}
+.compactInsurance button.insuranceAction{min-height:42px;margin:0;padding:9px 10px;border:1px solid #cfe4d8;border-radius:12px;background:#fff;color:#087b52;box-shadow:none;font-size:13px;font-weight:650;line-height:1.25}
+.compactInsurance button.insuranceAction:hover{background:#f4fbf7;border-color:#8ec9aa}
+.ticketEstimate{display:grid;gap:4px;margin-top:16px;padding:12px 14px;border:1px solid #e3eaf0;border-radius:14px;background:#f7fafc}
+.ticketEstimate b{font-size:16px}
+.ticketEstimate small,.checkoutSummary>small,.calculatorNote{color:#69727b;line-height:1.45}
+.checkoutDemoNote{border:1px solid #dfe8ee}
+.checkoutSummary h2{margin:0 0 14px}
+.checkoutPriceLine{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-bottom:1px solid #e8ebed}
+.checkoutPriceLine strong{text-align:right;white-space:nowrap}
+.checkoutTotal{font-size:19px;font-weight:700;border-bottom:0}
+.checkoutSummary button#demoCheckoutSubmit,.ticketCalculatorAction{width:100%;min-height:48px;margin-top:14px;border:0;border-radius:14px;background:linear-gradient(100deg,#00a981,#008b60);color:#fff;font-size:15px;font-weight:700}
+.ticketCalculatorAction{background:#fff;color:#087b52;border:1px solid #b9ddca}
+.ticketCalculatorAction:hover{background:#f4fbf7}
+.calculatorNote{margin:12px 0 0}
+.answerMode{display:block;margin-top:7px;color:#7a838b;font-size:11px}
+@media(max-width:700px){.checkoutPriceLine{font-size:14px}.checkoutTotal{font-size:17px}.ticketEstimate{padding:10px 12px}}
+.productTerms{display:grid;gap:12px;margin:18px 0}
+.productTermLine{display:grid;grid-template-columns:minmax(150px,.8fr) minmax(0,1.2fr);gap:14px;align-items:start;padding:14px 0;border-bottom:1px solid #e8edef}
+.productTermLine span{color:#697780;font-size:14px}
+.productTermLine strong{font-size:15px;line-height:1.45}
+.productTermNote,.productTerms small,.productCompareNote,.compareDisclosure{color:#71808a;line-height:1.5}
+.productTermNotice,.productCompareNotice{padding:14px 16px;border-radius:14px;background:#f3f7f5;color:#46554f;line-height:1.5}
+.productCompareGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:8px 0 18px}
+.productCompareOption{display:flex;flex-direction:column;align-items:stretch;gap:14px;min-width:0;padding:22px;border:1px solid #e1e9ed;border-radius:20px;background:#fff;box-shadow:0 6px 20px #173a4910}
+.productCompareHead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.productCompareHead h2{margin:0 0 5px;font-size:20px;line-height:1.25}
+.productCompareHead small{color:#75818a}
+.productComparePrice{flex:none;color:#008b50;font-size:25px;white-space:nowrap}
+.productCompareRow{display:grid;gap:5px;padding-top:12px;border-top:1px solid #e8edef}
+.productCompareRow span{color:#71808a;font-size:13px}
+.productCompareRow strong{font-size:15px;line-height:1.45}
+.productCompareOption button{margin-top:auto;min-height:46px}
+.compareDisclosure{margin:12px 0 0;font-size:13px}
+@media(max-width:700px){.productCompareGrid{grid-template-columns:1fr}.productCompareOption{padding:17px}.productCompareHead h2{font-size:18px}.productTermLine{grid-template-columns:1fr;gap:5px}.insuranceAction{font-size:12px;padding:8px 6px}}
+@media(min-width:768px){#app[data-page="5"]>.ticketsGrid{width:100%;max-width:1160px;justify-self:center;grid-template-columns:minmax(0,1.72fr) minmax(0,1fr);align-items:stretch;gap:18px}.ticketsGrid>.flightCard{min-height:0;display:flex;flex-direction:column;justify-content:flex-start;padding:24px}.ticketsGrid>.ticketInsurance{display:flex;flex-direction:column;gap:12px;padding:24px}.ticketBenefits{flex:none;display:block;padding:16px}.ticketBenefits>b{display:block;margin-bottom:12px}.ticketBenefits .productTerms{margin:0;gap:0}.ticketBenefits .productTermLine{padding:12px 0}.ticketBenefits .productTermNote{margin:12px 0}.ticketsGrid>.tripHelp,.ticketsGrid>.ticketCalculatorCard{display:flex;flex-direction:column;gap:10px}.ticketsGrid>.tripHelp h2,.ticketsGrid>.ticketCalculatorCard h2{font-size:21px;margin:0}.ticketsGrid>.tripHelp p,.ticketsGrid>.ticketCalculatorCard p{font-size:15px;line-height:1.45;margin:0}.ticketsGrid>.tripHelp button.alt,.ticketsGrid>.ticketCalculatorCard button{margin-top:auto;min-height:48px}.ticketsGrid>.ticketCalculatorCard button{margin-bottom:0}}
+
+.tripPolicyOptions{display:grid;gap:10px;margin:12px 0}
+.tripPolicyOption{display:grid;gap:6px;min-height:210px;padding:12px;border:1px solid #d9e8df;border-radius:14px;background:#ffffffc9}
+.tripPolicyOption.isSelected{border-color:#00a477;background:#f7fffa}
+.tripPolicyHead{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.tripPolicyHead strong{font-size:15px;line-height:1.35}
+.tripPolicyHead b{color:#008b60;font-size:15px;white-space:nowrap}
+.tripPolicyOption>small{color:#657579;font-size:13px;line-height:1.45}
+.tripPolicyOption p{margin:2px 0;font-size:14px;font-weight:600;line-height:1.45}
+.tripPolicyOption .tripPolicyCaveat{padding-top:2px}
+.compactInsurance .tripPolicyOption button{min-height:40px;margin:4px 0 0;padding:8px 10px;font-size:14px}
+.tripPolicySelected{padding-top:4px;color:#008b60;font-size:13px;font-weight:700}
+.compactInsurance .insuranceLinks{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.compactInsurance .insuranceLinks .insuranceAction{min-height:40px;margin:0;padding:8px;font-size:13px;background:#fff;color:#008b60;border:1px solid #cfe5d8}
+.tripPolicyDescription{margin:2px 0;font-size:14px;line-height:1.45}.tripPolicyDescription b,.tripPolicyCaveat b{color:#384c49;font-size:13px}
+
+.tripGridBalanced{grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);grid-template-areas:"left right";align-items:start}
+.tripGridBalanced>.tripLeft{grid-area:left;align-self:start;min-width:0;gap:18px}
+.tripGridBalanced>.tripRight{grid-area:right;align-self:start;min-width:0}
+.tripGridBalanced .tripLeft .flightCard{flex:none;min-height:0;justify-content:flex-start}
+.tripGridBalanced .tripLeft .passengerCard{min-height:145px}
+.tripGridBalanced .tripPolicyOptions{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tripGridBalanced .tripPolicyOption{min-width:0}
+.tripGridBalanced .tripPolicyOption button{width:100%}
+@media(max-width:1100px){.tripGridBalanced .tripPolicyOptions{grid-template-columns:minmax(0,1fr)}.tripGridBalanced .tripPolicyOption{min-height:0;padding:15px;gap:8px}}
+.compactInsurance .tripPolicyClear{width:auto!important;min-height:24px!important;margin:0!important;padding:4px 0!important;border:0!important;background:transparent!important;color:#008b60!important;font-size:12px;text-align:left;cursor:pointer}
+.compactInsurance .tripPolicyClear:hover{text-decoration:underline}
+.ticketSavedNotice{margin:0 0 16px;padding:12px 16px;border-radius:12px;background:#fff3d8;color:#6b5422;line-height:1.45}
+.confirmationNotice{margin:0 0 20px;padding:12px 16px;border-radius:12px;background:#fff3d8;color:#6b5422;line-height:1.45}
+@media(max-width:780px){.tripGridBalanced{grid-template-columns:minmax(0,1fr);grid-template-areas:"left" "right"}.tripGridBalanced>.tripLeft{align-self:stretch}.tripGridBalanced>.tripRight{align-self:stretch}}
+@media(max-width:480px){.tripGridBalanced .tripPolicyOptions{grid-template-columns:minmax(0,1fr)}}
+@media(min-width:768px){main{max-width:1240px}body:has(#app[data-page="1"]) main,body:has(#app[data-page="3"]) main{max-width:1550px}}
+@media(min-width:768px){#app[data-page="5"]>.ticketsGrid{align-items:start}}
+@media(min-width:768px){.ticketInsuranceCompact{gap:12px}.ticketProductCompactTop{display:flex;flex-direction:column;gap:5px}.ticketProductCompactTop strong{font-size:17px}.ticketProductCompactTop span{color:#69727b;font-size:13px}.ticketProductCompactFacts{display:grid;gap:9px}.ticketProductCompactFact{display:grid;grid-template-columns:minmax(90px,.8fr) minmax(0,1.2fr);gap:10px;padding-bottom:9px;border-bottom:1px solid #e1ece7}.ticketProductCompactFact span{color:#69727b;font-size:13px}.ticketProductCompactFact strong{font-size:14px;line-height:1.35}.ticketProductCompactFacts>small{font-size:12px;line-height:1.4}}
+#flight-auth-form{display:grid;gap:8px}#flight-auth-form label{display:grid;gap:6px;color:#4f5d58;font-size:13px}#flight-auth-form input{width:100%;margin:0}.authFieldHint{display:block;color:#69727b;font-size:12px;line-height:1.4;margin-top:-3px}#flight-auth-status{min-height:1.25em;color:#a33}
+.authSheet h2{margin:8px 0}.authTabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px;border-radius:14px;background:#e8edf0;margin:0 40px 18px 0}.authTabs button{min-height:40px;margin:0;padding:8px 12px;border-radius:11px;background:transparent;color:#4d5a5e;font-size:14px}.authTabs button.isActive{background:#fff;color:#087b52;box-shadow:0 1px 5px #172b3b18}.authRegisterPrompt{text-align:center;margin:14px 0 4px;color:#69727b;font-size:13px}.authModeSwitch{min-height:46px;margin:0;background:#fff;color:#087b52;border:1px solid #a9d8bd;border-radius:14px;font-size:15px}.authModeSwitch:hover{background:#f4fbf7;border-color:#76bd98}
+.scheduleResultsGrid{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;align-items:stretch;gap:16px}.scheduleResultsGrid>.flightCard{width:100%;min-width:0;min-height:340px;align-self:stretch}.scheduleDataNotice{grid-column:1/-1}
+@media(max-width:700px){.scheduleResultsGrid{grid-template-columns:minmax(0,1fr);grid-auto-rows:auto}.scheduleResultsGrid>.flightCard{min-height:300px}}
+.savedTripsGrid{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr;align-items:stretch;gap:16px}.savedTripCard{display:flex;flex-direction:column;gap:10px;min-width:0;min-height:250px}.savedTripHead{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}.savedTripHead h2{margin:0 0 4px;font-size:19px}.savedTripHead p{margin:0;color:#69727b;font-size:13px}.savedTripHead .tag{flex:none;margin:0}.savedTripDetails{display:grid;grid-template-columns:minmax(90px,.8fr) minmax(0,1.2fr);gap:7px 10px;margin:auto 0}.savedTripDetails span{color:#69727b;font-size:13px}.savedTripDetails strong{font-size:14px;line-height:1.35}.savedTripCard>button{margin-top:auto}
+@media(max-width:700px){.savedTripsGrid{grid-template-columns:minmax(0,1fr);grid-auto-rows:auto}.savedTripCard{min-height:230px}}
+@media(min-width:768px){#app[data-page="5"]>.ticketsGrid{justify-self:start}}
+#flight-auth-form .authAgreement{margin:4px 0;padding:10px 12px;border:1px solid #d6e0e4;border-radius:12px;background:#fff}#flight-auth-form .authAgreement summary{cursor:pointer;color:#087b52;font-size:13px;font-weight:650}#flight-auth-form .authAgreementText{max-height:220px;overflow:auto;padding-right:4px;color:#424b4e;font-size:12px;line-height:1.45}#flight-auth-form .authAgreementText p{margin:9px 0}.authAgreementDemo{padding-top:8px;border-top:1px solid #e7ecee;color:#087b52;font-weight:650}#flight-auth-form label.authAgreementCheck{display:flex;align-items:flex-start;gap:8px;margin:2px 0;color:#25332c;font-size:13px;line-height:1.4}#flight-auth-form .authAgreementCheck input{width:18px;height:18px;flex:none;margin:1px 0 0;accent-color:#00a477}.authDemoFooter{display:block;margin:10px 0 0;padding:8px 10px;border-radius:10px;background:#fff3dc;color:#715520;font-size:11px;line-height:1.4}
+/* ===== ПЛАВНЫЕ КНОПКИ ===== */
+button {
+  transition:
+    transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.25s ease,
+    filter 0.2s ease,
+    background-color 0.25s ease;
+  will-change: transform;
+}
+button:hover {
+  filter: brightness(1.06) saturate(1.05);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 18px rgba(22, 168, 57, 0.28);
+}
+button:active {
+  transform: translateY(0) scale(0.97);
+  box-shadow: 0 3px 8px rgba(22, 168, 57, 0.22);
+  transition-duration: 0.06s;
+}
+button.alt:hover,
+nav button.alt:hover {
+  filter: brightness(0.97);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.06);
+}
+button.alt:active,
+nav button.alt:active {
+  transform: translateY(0) scale(0.98);
+}
+button.close:hover {
+  transform: none;
+  filter: brightness(0.9);
+}
+
+/* ===== СВЕТЛО-ЗЕЛЕНЫЙ ФОН + ТУСКЛЫЕ КРУГИ ===== */
+body {
+  background-color: #eef9f1 !important;
+  background-image:
+    radial-gradient(circle at 13% 20%, rgba(101, 202, 24, 0.12) 0px, rgba(101, 202, 24, 0.12) 190px, transparent 196px),
+    radial-gradient(circle at 22% 30%, rgba(0, 165, 114, 0.11) 0px, rgba(0, 165, 114, 0.11) 155px, transparent 161px),
+    radial-gradient(circle at 86% 18%, rgba(128, 222, 86, 0.13) 0px, rgba(128, 222, 86, 0.13) 210px, transparent 216px),
+    radial-gradient(circle at 76% 29%, rgba(22, 168, 57, 0.10) 0px, rgba(22, 168, 57, 0.10) 165px, transparent 171px),
+    radial-gradient(circle at 46% 88%, rgba(101, 202, 24, 0.11) 0px, rgba(101, 202, 24, 0.11) 230px, transparent 236px),
+    radial-gradient(circle at 57% 81%, rgba(0, 155, 165, 0.09) 0px, rgba(0, 155, 165, 0.09) 175px, transparent 181px),
+    radial-gradient(circle at 17% 92%, rgba(0, 163, 108, 0.09) 0px, rgba(0, 163, 108, 0.09) 175px, transparent 181px),
+    linear-gradient(160deg, #e8f7ed 0%, #f4fbf6 55%, #e6f6ed 100%) !important;
+  background-repeat: no-repeat !important;
+  background-size: 100% 100% !important;
+  background-attachment: fixed !important;
+  animation: none !important;
+}
+body::before {
+  display: none !important;
+}
+main {
+  background: transparent !important;
+  position: relative;
+  z-index: 1;
+}
+
+/* ===== СБРОС СТАРЫХ СВЕЧЕНИЙ + СВЕЧЕНИЕ ТОЛЬКО У .soft-glow ===== */
+main section:not(.soft-glow),
+main article:not(.soft-glow),
+main aside:not(.soft-glow),
+main .card:not(.soft-glow),
+main .green:not(.soft-glow),
+main .weatherCard:not(.soft-glow),
+main .support:not(.soft-glow),
+main .product:not(.soft-glow),
+main .result:not(.soft-glow),
+main .flightCard:not(.soft-glow),
+main .insuranceCard:not(.soft-glow),
+main .pay:not(.soft-glow),
+main .sheet:not(.soft-glow),
+main [class*="card" i]:not(.soft-glow),
+main div[style*="background:#fff"]:not(.soft-glow),
+main div[style*="background: #fff"]:not(.soft-glow),
+main div[style*="background:white"]:not(.soft-glow),
+main div[style*="background: white"]:not(.soft-glow),
+main div[style*="rgb(255, 255, 255)"]:not(.soft-glow) {
+  box-shadow: none !important;
+}
+.soft-glow {
+  box-shadow:
+    0 0 0 1.5px rgba(101, 202, 24, 0.18),
+    0 0 10px rgba(22, 168, 57, 0.10),
+    0 4px 12px rgba(22, 90, 45, 0.05) !important;
+  transition:
+    box-shadow 0.3s ease,
+    transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1) !important;
+}
+.soft-glow:hover {
+  box-shadow:
+    0 0 0 1.5px rgba(101, 202, 24, 0.32),
+    0 0 14px rgba(22, 168, 57, 0.16),
+    0 6px 16px rgba(22, 90, 45, 0.07) !important;
+  transform: translateY(-1px);
+}
+.soft-glow button,
+.soft-glow input,
+.soft-glow .chips button,
+.soft-glow .bubble,
+.soft-glow .risk,
+.soft-glow .tag,
+.soft-glow small {
+  box-shadow: none !important;
+}
+.soft-glow:has(button, input):hover {
+  transform: none;
+}
+
+@media (min-width: 768px) {
+  #app[data-page="5"] > .ticketsGrid {
+    align-items: start;
+  }
+  .ticketsGrid .ticketsLeft,
+  .ticketsGrid .ticketsRight {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    min-width: 0;
+  }
+  .ticketsGrid .ticketsLeft .flightCard {
+    flex: none;
+    min-height: 0;
+    justify-content: flex-start;
+  }
+  .ticketsGrid .ticketsRight .ticketInsurance,
+  .ticketsGrid .tripHelp,
+  .ticketsGrid .ticketCalculatorCard {
+    padding: 24px;
+  }
+  .ticketsGrid .tripHelp,
+  .ticketsGrid .ticketCalculatorCard {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .ticketsGrid .tripHelp h2,
+  .ticketsGrid .ticketCalculatorCard h2 {
+    font-size: 21px;
+    margin: 0;
+  }
+  .ticketsGrid .tripHelp p,
+  .ticketsGrid .ticketCalculatorCard p {
+    font-size: 15px;
+    line-height: 1.45;
+    margin: 0;
+  }
+  .ticketsGrid .ticketCalculatorCard button {
+    margin: 0;
+    min-height: 48px;
+  }
+}
+
+@media (max-width: 767px) {
+  .ticketsGrid .ticketsLeft,
+  .ticketsGrid .ticketsRight {
+    display: contents;
+  }
+  .ticketsGrid .flightCard { order: 1; }
+  .ticketsGrid .ticketInsurance { order: 2; }
+  .ticketsGrid .tripHelp { order: 3; }
+  .ticketsGrid .ticketCalculatorCard { order: 4; }
+}
+
+#checkoutEmail::placeholder,
+#checkoutPhone::placeholder {
+  color: #56636d;
+  opacity: 1;
+}
+
+.weatherAdvice{margin:12px 0;padding:14px;border:1px solid #d5e5dd;border-radius:16px;background:#ffffffb8;color:#273d32}
+.weatherAdvice p{margin:7px 0;font-size:14px;line-height:1.45}
+.weatherAdvice small{font-size:12px;line-height:1.4;color:#51665a}
+.weatherAdvice[data-risk="high"]{border-color:#e4c780;background:#fff9e9}
+.weatherDemoControls{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.weatherDemoControls button.alt{width:auto;margin:0;padding:8px;font-size:12px;min-height:36px}
+.weatherDemoControls button[aria-pressed="true"]{outline:2px solid #008b64}
+body{min-width:0}
+.searchStatus{color:#8a351e;font-size:14px;line-height:1.4}
+@media(min-width:768px) and (max-width:999px){main{width:calc(100% - 32px)}header{flex-wrap:wrap;gap:12px}header .brand{font-size:20px}.headerLinks{order:3;flex-basis:100%;margin:0;justify-content:center;gap:12px}.headerRight{margin-left:auto}}
+@media(min-width:768px){#app[data-page="0"]>.homeheading,#app[data-page="0"]>.categories{grid-column:1/-1}#app[data-page="0"]>section:has(.searchfields){grid-column:1/-1;width:min(100%,650px);justify-self:center}#app[data-page="0"]>.hotbg{grid-column:1/-1}}

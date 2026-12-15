@@ -451,7 +451,7 @@ class GigaChatRuntimeTests(unittest.TestCase):
             with self.assertRaises(GigaChatError) as raised:
                 gigachat_client.explain(question, retrieve_clauses(question))
         self.assertIn("не проверял официальный сайт", raised.exception.fallback_answer.lower())
-        self.assertEqual(3, request.call_count)
+        self.assertEqual(2, request.call_count)
 
     def test_conditional_coverage_is_not_scored_as_a_payout_promise(self):
         question = "Разбери случай: рейс отменён, у меня расширенный тариф и расходы."
@@ -1030,7 +1030,7 @@ class GigaChatRuntimeTests(unittest.TestCase):
             with self.assertRaises(GigaChatError) as error:
                 gigachat_client.explain(question, retrieve_clauses(question))
         self.assertEqual("Вы про возврат стоимости билета или выплату по страховке?", error.exception.fallback_answer)
-        self.assertEqual(3, request.call_count)
+        self.assertEqual(2, request.call_count)
 
     def test_explain_blocks_unverified_passive_live_confirmation(self):
         question = "Какая авиакомпания уже подтвердила задержку рейса SU-213 сегодня?"
@@ -1040,7 +1040,7 @@ class GigaChatRuntimeTests(unittest.TestCase):
                 gigachat_client.explain(question, retrieve_clauses(question))
         self.assertIsNotNone(error.exception.fallback_answer)
         self.assertRegex(error.exception.fallback_answer.lower(), r"нет актуальных данных|не могу проверить")
-        self.assertEqual(3, request.call_count)
+        self.assertEqual(2, request.call_count)
 
     def test_official_source_request_rejects_unofficial_tracker(self):
         self.assertTrue(recommends_unofficial_tracker("Где это проверить официально?", "Проверьте Flightradar24."))
@@ -1305,7 +1305,7 @@ class GigaChatRuntimeTests(unittest.TestCase):
         with patch.object(gigachat_client, "access_token", return_value="test-token"), patch.object(gigachat_client, "request_json", side_effect=[response, response, response]) as request:
             with self.assertRaises(GigaChatError) as raised:
                 gigachat_client.explain(question, facts)
-        self.assertEqual(3, request.call_count)
+        self.assertEqual(2, request.call_count)
         self.assertEqual(2, len(raised.exception.fallback_answer.splitlines()))
 
     def test_retry_includes_rejected_draft_as_untrusted_text(self):

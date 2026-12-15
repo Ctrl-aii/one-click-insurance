@@ -4,21 +4,68 @@ const flightState = {
   connections: [],
   selected: null,
   tripId: null,
+  savedTrips: [],
+  tripsError: '',
+  tripView: 'list',
   user: null,
   authOpen: false,
+  authMode: 'login',
   afterAuth: null,
   status: '',
   weather: null
 };
 
+const checkoutDraft = {email: '', phone: ''};
+const pageHistory = [];
+let searchOriginPage = 0;
+let weatherRequestVersion = 0;
+let weatherScenario = null;
+let accountRequestVersion = 0;
+
+const originalHome = home;
+home = function () {
+  const template = document.createElement('template');
+  template.innerHTML = originalHome();
+  template.content.querySelectorAll('.originalBanner, .benefits, details').forEach(element => element.remove());
+  const heading = template.content.querySelector('.homeheading');
+  if (heading) heading.textContent = 'Найдите свой рейс';
+  const faq = [...template.content.querySelectorAll('section')].find(element => element.querySelector('h2')?.textContent === 'С вас вопросы, с нас ответы');
+  faq?.remove();
+  return template.innerHTML;
+};
+
+function saveCheckoutDraft() {
+  const email = document.getElementById('checkoutEmail');
+  const phone = document.getElementById('checkoutPhone');
+  if (email) checkoutDraft.email = email.value;
+  if (phone) checkoutDraft.phone = phone.value;
+}
+
 async function flightApi(path, options = {}) {
-  const response = await fetch('/api/v2' + path, {
-    credentials: 'same-origin',
-    headers: {'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest'},
-    ...options
-  });
-  const result = await response.json();
-  if (!response.ok) throw new Error(typeof result.detail === 'string' ? result.detail : 'Сервер не ответил.');
+  let response;
+  try {
+    response = await fetch('/api/v2' + path, {
+      credentials: 'same-origin',
+      headers: {'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest'},
+      ...options
+    });
+  } catch {
+    throw new Error('Не удалось связаться с сервером. Проверьте, что приложение запущено.');
+  }
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    if (typeof result.detail === 'string') throw Object.assign(new Error(result.detail), {status: response.status});
+    if (Array.isArray(result.detail)) {
+      const fields = [...new Set(result.detail.map(item => item.loc?.at(-1)).filter(Boolean))];
+      if (fields.includes('login') || fields.includes('password')) {
+        const messages = [];
+        if (fields.includes('login')) messages.push('Проверьте логин: 3-30 символов, латинские буквы, цифры, точка, дефис или подчёркивание.');
+        if (fields.includes('password')) messages.push('Пароль должен содержать от 12 до 128 символов.');
+        throw new Error(messages.join(' '));
+      }
+    }
+    throw Object.assign(new Error(response.status >= 500 ? 'Сервер временно недоступен. Попробуйте ещё раз.' : 'Не удалось обработать запрос.'), {status: response.status});
+  }
   return result;
 }
 
@@ -64,6 +111,16 @@ suggest = function (input, kind) {
   }, 240);
 };
 
+const originalTripPolicyOptions = tripPolicyOptions;
+tripPolicyOptions = function () {
+  return originalTripPolicyOptions().replace('<span class="tripPolicySelected">✓ Выбрано</span>', '<button class="tripPolicySelected tripPolicyClear" type="button" onclick="clearInsurance()">✓ Выбрано · снять выбор</button>');
+};
+
+function clearInsurance() {
+  insured = false;
+  render();
+}
+
 search = async function () {
   if (cat !== 0) {
     flightState.status = 'Поиск через Яндекс Расписания пока работает для авиарейсов.';
@@ -80,6 +137,11 @@ search = async function () {
     showModal('date');
     return;
   }
+  const animationStartedAt = Date.now();
+  const finishLoadingAnimation = async () => {
+    const remaining = 2000 - (Date.now() - animationStartedAt);
+    if (remaining > 0) await new Promise(resolve => setTimeout(resolve, remaining));
+  };
   flightState.status = 'Ищем рейсы…';
   go(12);
   try {
@@ -92,12 +154,14 @@ search = async function () {
     flightState.flights = data.flights;
     flightState.connections = data.connections || [];
     flightState.status = data.status !== 'LIVE' ? data.message : data.flights.length ? '' : flightState.connections.length ? 'Прямых рейсов нет. Найдены варианты с пересадкой.' : 'Рейсы на эту дату не найдены.';
-    go(10);
+    await finishLoadingAnimation();
+    if (page === 12) go(10);
   } catch (error) {
     flightState.flights = [];
     flightState.connections = [];
     flightState.status = error.message;
-    go(10);
+    await finishLoadingAnimation();
+    if (page === 12) go(10);
   }
 };
 
@@ -115,58 +179,162 @@ calendar = function () {
 };
 
 loading = function () {
-  return `<section class="sky" style="background-image:url(${pics.sky})">${esc(from)} → ${esc(to)}<br><small>${esc(date)} · ${counts.reduce((sum, count) => sum + count, 0)} пасс · ${esc(cls.toLowerCase())}</small></section><div class="loading"><svg viewBox="0 0 400 100" role="img" aria-label="Самолёт летит по дуге"><path d="M0 95 Q200 -5 400 95" fill="none" stroke="#d5dce5" stroke-width="3"/><path class="progress" d="M0 95 Q200 -5 400 95" fill="none" stroke="#38c96a" stroke-width="3"/><text fill="#38c96a" font-size="22">✈<animateMotion dur="2s" repeatCount="indefinite" path="M0 95 Q200 -5 400 95"/></text></svg><h2>Ищем рейсы</h2><p>${esc(from)} → ${esc(to)}</p></div>`;
+  return `<section class="sky" style="background-image:url(${pics.sky})">${esc(from)} → ${esc(to)}<br><small>${esc(date)} · ${counts.reduce((sum, count) => sum + count, 0)} пасс · ${esc(cls.toLowerCase())}</small></section><div class="loading"><svg viewBox="0 0 400 100" role="img" aria-label="Самолёт летит по дуге"><path d="M0 95 Q200 -5 400 95" fill="none" stroke="#d5dce5" stroke-width="3"/><path class="progress" d="M0 95 Q200 -5 400 95" fill="none" stroke="#38c96a" stroke-width="3"/><text fill="#38c96a" font-size="22">✈<animateMotion dur="2s" repeatCount="1" fill="freeze" path="M0 95 Q200 -5 400 95"/></text></svg><h2>Ищем рейсы</h2><p>${esc(from)} → ${esc(to)}</p></div>`;
 };
 
 function scheduleCard(flight, index) {
   const departure = flight.departure.replace('T', ' ').slice(0, 16);
   const arrival = flight.arrival ? flight.arrival.replace('T', ' ').slice(0, 16) : 'время не указано';
-  return card(`<div class="flightTop"><span class="airline">✈</span><div><strong>${esc(flight.carrier || 'Перевозчик не указан')}</strong><small>Рейс ${esc(flight.number)} · ${esc(cls)}</small></div><span class="direct">Прямой</span></div><div class="flightTimes"><div><b>${esc(departure.slice(11))}</b><small>${esc(flight.origin_airport || from)}</small></div><div class="flightLine"><div class="track"><span>✈</span></div><small>По расписанию</small></div><div><b>${esc(arrival.slice(11))}</b><small>${esc(flight.destination_airport || to)}</small></div></div><div class="flightFooter"><span>${esc(departure.slice(0, 10))}</span><span>Цена и наличие мест неизвестны</span></div>${btn('Выбрать рейс', `selectScheduleFlight(${index})`, 'black')}`, 'flightCard');
+  const price = ticketPriceText(flight.price_estimate_rub);
+  return card(`<div class="flightTop"><span class="airline">✈</span><div><strong>${esc(flight.carrier || 'Перевозчик не указан')}</strong><small>Рейс ${esc(flight.number)} · ${esc(cls)}</small></div><span class="direct">Прямой</span></div><div class="flightTimes"><div><b>${esc(departure.slice(11))}</b><small>${esc(flight.origin_airport || from)}</small></div><div class="flightLine"><div class="track"><span>✈</span></div><small>По расписанию</small></div><div><b>${esc(arrival.slice(11))}</b><small>${esc(flight.destination_airport || to)}</small></div></div><div class="flightFooter"><span>${esc(departure.slice(0, 10))}</span><span>Билет: ${price} за пассажира · ориентир</span></div>${btn('Выбрать рейс', `selectScheduleFlight(${index})`, 'black')}`, 'flightCard');
+}
+
+function ticketPriceText(amount) {
+  if (!Number.isFinite(Number(amount)) || Number(amount) <= 0) return 'цена не получена';
+  return new Intl.NumberFormat('ru-RU', {maximumFractionDigits: 0}).format(Number(amount)) + ' ₽';
+}
+
+function rubText(amount) {
+  const value = Number(amount) || 0;
+  return new Intl.NumberFormat('ru-RU', {minimumFractionDigits: Number.isInteger(value) ? 0 : 2, maximumFractionDigits: 2}).format(value) + ' ₽';
 }
 
 function connectionCard(connection) {
   const departure = connection.departure ? connection.departure.replace('T', ' ').slice(0, 16) : '';
   const arrival = connection.arrival ? connection.arrival.replace('T', ' ').slice(0, 16) : '';
   const legs = connection.legs.map(leg => `<div>${esc(leg.number)}: ${esc(leg.origin_airport)} ${esc((leg.departure || '').slice(11, 16))} → ${esc(leg.destination_airport)} ${esc((leg.arrival || '').slice(11, 16))}</div>`).join('');
-  return card(`<div class="flightTop"><span class="airline">✈</span><div><strong>С пересадкой: ${esc(connection.transfers.join(', ') || 'город не указан')}</strong><small>${esc(connection.legs.map(leg => leg.number).join(' + '))}</small></div><span class="direct">Пересадка</span></div><div class="flightTimes"><div><b>${esc(departure.slice(11))}</b><small>${esc(from)}</small></div><div class="flightLine"><div class="track"><span>✈</span></div><small>Местное время</small></div><div><b>${esc(arrival.slice(11))}</b><small>${esc(to)}</small></div></div><div class="flightFooter"><span>${esc(departure.slice(0, 10))}</span><span>Цена и наличие мест неизвестны</span></div><div>${legs}</div><p>Оформление страховки для маршрута с пересадкой пока недоступно.</p>`, 'flightCard');
+  return card(`<div class="flightTop"><span class="airline">✈</span><div><strong>С пересадкой: ${esc(connection.transfers.join(', ') || 'город не указан')}</strong><small>${esc(connection.legs.map(leg => leg.number).join(' + '))}</small></div><span class="direct">Пересадка</span></div><div class="flightTimes"><div><b>${esc(departure.slice(11))}</b><small>${esc(from)}</small></div><div class="flightLine"><div class="track"><span>✈</span></div><small>Местное время</small></div><div><b>${esc(arrival.slice(11))}</b><small>${esc(to)}</small></div></div><div class="flightFooter"><span>${esc(departure.slice(0, 10))}</span><span>Билет: ${ticketPriceText(connection.price_estimate_rub)} за пассажира · ориентир</span></div><div>${legs}</div><p>Оформление страховки для маршрута с пересадкой пока недоступно.</p>`, 'flightCard');
 }
 
 function renderScheduleResults() {
   app.innerHTML = btn('‹ Назад', 'go(0)', 'alt') + `<h1>${esc(from)} — ${esc(to)}</h1>` +
     (flightState.status ? card(`<p>${esc(flightState.status)}</p>`) : '') +
-    flightState.flights.map(scheduleCard).join('') +
-    flightState.connections.map(connectionCard).join('') +
-    '<small>Данные предоставлены сервисом <a href="https://rasp.yandex.ru/" target="_blank" rel="noopener noreferrer">Яндекс.Расписания</a>. Расписание не подтверждает наличие билетов.</small>' + widget();
+    `<div class="scheduleResultsGrid">${flightState.flights.map(scheduleCard).join('')}${flightState.connections.map(connectionCard).join('')}</div>` +
+    '<small>Расписание — от <a href="https://rasp.yandex.ru/" target="_blank" rel="noopener noreferrer">Яндекс.Расписаний</a>. Цены билетов сервис не передаёт: показан расчётный ориентир по расстоянию, не тариф для покупки и не подтверждение наличия мест.</small>' + widget();
 }
 
 const originalRoute = route;
+function selectedOrigin() {
+  return from || flightState.selected?.origin || flightState.selected?.origin_airport || '';
+}
+
+function selectedDestination() {
+  return to || flightState.selected?.destination || flightState.selected?.destination_airport || '';
+}
+
+window.currentAssistantTripContext = function () {
+  if (!flightState.selected) return null;
+  const origin = selectedOrigin();
+  const destination = selectedDestination();
+  if (!origin || !destination) return null;
+  return {
+    origin,
+    destination,
+    departure_date: flightState.selected.departure?.slice(0, 10) || flightDate(),
+    flight_number: flightState.selected.number || null
+  };
+};
+
 route = function () {
   const flight = flightState.selected;
   if (!flight) return originalRoute();
+  const origin = selectedOrigin();
+  const destination = selectedDestination();
   const departure = flight.departure ? flight.departure.replace('T', ' ').slice(0, 16) : flightDate();
   const arrival = flight.arrival ? flight.arrival.replace('T', ' ').slice(0, 16) : '';
-  return card(`<div class="flightTop"><span class="airline">✈</span><div><strong>${esc(flight.carrier || 'Перевозчик не указан')}</strong><small>Рейс ${esc(flight.number)} · ${esc(cls)}</small></div><span class="direct">Прямой</span></div><div class="flightDates"><small>${esc(departure.slice(0, 10))}</small><small>${esc(arrival.slice(0, 10))}</small></div><div class="flightTimes"><div><b>${esc(departure.slice(11) || '—')}</b><small>${esc(flight.origin_airport || from)}</small><small>${esc(from)}</small></div><div class="flightLine"><div class="track"><span>✈</span></div><small>Без пересадок</small></div><div><b>${esc(arrival.slice(11) || '—')}</b><small>${esc(flight.destination_airport || to)}</small><small>${esc(to)}</small></div></div><div class="flightFooter"><span>♙ ${counts.reduce((sum, count) => sum + count, 0)} пассажир</span><span>▣ ${esc(cls)}</span><span>Местное время</span></div>`, 'flightCard');
+  const estimate = Number(flight.price_estimate_rub) || 0;
+  const passengers = Number(flight.passenger_count) || counts.reduce((sum, count) => sum + count, 0);
+  const flightClass = flight.flight_class || cls;
+  const carrierCode = String(flight.number || '').match(/^[A-Z0-9]{1,2}/)?.[0] || '';
+  const carrierByCode = {FV: 'Россия', SU: 'Аэрофлот', DP: 'Победа', S7: 'S7 Airlines', U6: 'Уральские авиалинии', N4: 'Nordwind'};
+  const carrier = flight.carrier || carrierByCode[carrierCode] || 'Перевозчик не указан';
+  const scheduleLabel = flight.flight_source === 'YANDEX_RASP' ? 'Из расписания' : 'Рейс сохранён';
+  const fare = estimate
+    ? `<div class="ticketEstimate"><b>Билет: ${ticketPriceText(estimate)} за пассажира</b><small>Расчётный ориентир по расстоянию, не цена авиакомпании.</small></div>`
+    : '<div class="ticketEstimate"><b>Ориентир цены билета не рассчитан</b></div>';
+  return card(`<div class="flightTop"><span class="airline">✈</span><div><strong>${esc(carrier)}</strong><small>Рейс ${esc(flight.number)} · ${esc(flightClass)}</small></div><span class="direct">${scheduleLabel}</span></div><div class="flightDates"><small>${esc(departure.slice(0, 10) || 'Дата не сохранена')}</small><small>${esc(arrival.slice(0, 10) || 'Дата прилёта не сохранена')}</small></div><div class="flightTimes"><div><b>${esc(departure.slice(11) || '—')}</b><small>${esc(flight.origin_airport || 'Аэропорт не указан')}</small><small>${esc(origin)}</small></div><div class="flightLine"><div class="track"><span>✈</span></div><small>Без пересадок</small></div><div><b>${esc(arrival.slice(11) || '—')}</b><small>${esc(flight.destination_airport || 'Аэропорт не указан')}</small><small>${esc(destination)}</small></div></div><div class="flightFooter"><span>♙ ${passengers} пассажир(а)</span><span>▣ ${esc(flightClass)}</span><span>Местное время</span></div>${fare}`, 'flightCard');
 };
 
 const originalTripLayout = tripLayout;
 tripLayout = function (cart) {
-  const html = originalTripLayout(cart).replace(btn('Сравнить варианты', 'go(15)', 'outlineInsurance'), '');
+  let html = originalTripLayout(cart).replace(btn('Сравнить варианты', 'go(15)', 'outlineInsurance'), '');
+  if (!cart) {
+    html = html.replace(btn('Продолжить без страховки', 'go(3)'), btn('Перейти к оформлению', 'go(11)'))
+      .replace(btn('Перейти в корзину', 'go(3)'), btn('Перейти к оформлению', 'go(11)'));
+  }
   if (!flightState.selected) return html;
-  return html.replace('Погода в Якутске', `Погода: ${esc(to)}`)
+  html = html.replace('1 пассажир · Эконом', `${Number(flightState.selected.passenger_count) || counts.reduce((sum, count) => sum + count, 0)} пассажир(а) · ${esc(flightState.selected.flight_class || cls)}`);
+  const passengerCount = Math.max(1, counts.reduce((sum, count) => sum + count, 0));
+  const ticketPerPassenger = Number(flightState.selected.price_estimate_rub) || 0;
+  const ticketTotal = ticketPerPassenger * passengerCount;
+  const insuranceTotal = insured ? price() : 0;
+  const ticketSummary = ticketPerPassenger
+    ? `<p>Билет (ориентир): ${ticketPriceText(ticketPerPassenger)} за пассажира</p><p>${passengerCount} пассажир(а): ${ticketPriceText(ticketTotal)}</p><p>Страховка: ${rubText(insuranceTotal)}</p><h2>Ориентировочный итог: ${rubText(ticketTotal + insuranceTotal)}</h2><small>Цена рассчитана по расстоянию. Купить билет здесь нельзя.</small>`
+    : '<p>Цена билета не получена.</p>';
+  html = html.replace(/<p>Билет: 24 500 ₽<\/p><p>Страховка: [\s\S]*?<\/p><h2>Итого: [\s\S]*?<\/h2>/, ticketSummary);
+  return html.replace('Погода в Якутске', `Погода: ${esc(selectedDestination())}`)
     .replaceAll('26 декабря · проверяем прогноз', `${esc(date)} · проверяем прогноз`)
-    .replace('<p>Билет: 24 500 ₽</p>', '<p>Цена билета: неизвестна</p>')
-    .replace(/<h2>Итого: [^<]+<\/h2>/, `<h2>Учебная страховка: ${insured ? price() : 0} ₽</h2>`);
+    .replaceAll('${moneyPrice()}', moneyPrice());
 };
 
+function arrangeTripGrid() {
+  if (![1, 3].includes(page)) return;
+  const grid = app.querySelector('.tripGrid');
+  if (!grid?.querySelector('.tripLeft .flightCard') || !grid.querySelector('.tripRight .compactInsurance')) return;
+  grid.classList.add('tripGridBalanced');
+}
+
+function arrangeSavedTripGrid() {
+  const grid = app.querySelector('.ticketsGrid');
+  if (!grid || grid.querySelector('.ticketsLeft')) return;
+  const flight = grid.querySelector(':scope > .flightCard');
+  const insurance = grid.querySelector(':scope > .ticketInsurance');
+  const help = grid.querySelector(':scope > .tripHelp');
+  const calculator = grid.querySelector(':scope > .ticketCalculatorCard');
+  if (!flight || !insurance || !help) return;
+  const left = document.createElement('div');
+  const right = document.createElement('div');
+  left.className = 'ticketsLeft';
+  right.className = 'ticketsRight';
+  left.append(flight, help);
+  right.append(insurance);
+  if (calculator) right.append(calculator);
+  grid.append(left, right);
+}
+
 function renderAuth() {
-  app.insertAdjacentHTML('beforeend', `<div class="overlay"><div class="sheet travelSheet"><button class="close" type="button" onclick="closeFlightAuth()">×</button><h2>Вход в СпасибоТревел</h2>${flightState.user ? `<p>Вы вошли как ${esc(flightState.user.login)}.</p>${btn('Мои билеты', 'closeFlightAuth();go(5)', 'black')}${btn('Выйти', 'logoutFlight()', 'alt')}` : `<p>Войдите, чтобы продолжить оформление выбранного рейса.</p><form id="flight-auth-form"><label>Логин<input name="login" autocomplete="username" minlength="3" maxlength="30" required></label><label>Пароль<input name="password" type="password" autocomplete="current-password" minlength="12" required></label><button name="mode" value="login" type="submit" class="black">Войти</button><button name="mode" value="register" type="submit" class="alt">Зарегистрироваться</button></form>`}<p id="flight-auth-status" role="status"></p></div></div>`);
+  const registering = flightState.authMode === 'register';
+  const mode = registering ? 'register' : 'login';
+  const agreement = registering ? `<details class="authAgreement"><summary>Пользовательское соглашение</summary><div class="authAgreementText"><p>СпасибоТревел — учебный демо-сервис. Билеты здесь не покупаются и не бронируются, страховые договоры не оформляются, выплаты не назначаются. Цены, карточки продуктов и расчёты приведены для демонстрации.</p><p>Сообщения и часть контекста диалога, отправленные ИИ-помощнику, могут передаваться GigaChat для подготовки ответа. Не указывайте в чате персональные и конфиденциальные сведения: ФИО, адрес, телефон, электронную почту, паспортные и банковские данные, пароли, сведения о здоровье. Не отправляйте билеты, документы и изображения с такими данными.</p><p>Поля контактов в учебном оформлении остаются в браузере и не отправляются на сервер. Не используйте для аккаунта пароль, который вы применяете в других сервисах.</p><p class="authAgreementDemo">Демо-версия: сайт не оформляет реальные билеты и полисы и не производит выплаты.</p></div></details><label class="authAgreementCheck"><input name="agreement_accepted" type="checkbox" value="true" required><span>Я ознакомился(-ась) с соглашением и принимаю его</span></label>` : '';
+  app.insertAdjacentHTML('beforeend', `<div class="overlay"><div class="sheet travelSheet authSheet"><button class="close" type="button" onclick="closeFlightAuth()">×</button>${flightState.user ? `<h2>Аккаунт СпасибоТревел</h2><p>Вы вошли как ${esc(flightState.user.login)}.</p>${btn('Мои билеты', 'closeFlightAuth();go(5)', 'black')}${btn('Выйти', 'logoutFlight()', 'alt')}` : `<div class="authTabs"><button type="button" class="${registering ? '' : 'isActive'}" onclick="switchFlightAuthMode('login')">Войти</button><button type="button" class="${registering ? 'isActive' : ''}" onclick="switchFlightAuthMode('register')">Регистрация</button></div><h2>${registering ? 'Создать аккаунт' : 'Вход в СпасибоТревел'}</h2><p>${registering ? 'Создайте аккаунт, чтобы сохранять поездки и продолжать оформление.' : 'Войдите в аккаунт или создайте новый, чтобы сохранять поездки.'}</p><form id="flight-auth-form" data-mode="${mode}"><label>Логин<input name="login" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="30" pattern="[A-Za-z0-9._-]{3,30}" title="3-30 символов: латинские буквы, цифры, точка, дефис или подчёркивание" required></label><small class="authFieldHint">3-30 символов: латинские буквы, цифры, точка, дефис или подчёркивание.</small><label>Пароль<input name="password" type="password" autocomplete="${registering ? 'new-password' : 'current-password'}" minlength="12" maxlength="128" required></label><small class="authFieldHint">От 12 до 128 символов.</small>${agreement}<button name="mode" value="${mode}" type="submit" class="black">${registering ? 'Создать аккаунт' : 'Войти'}</button></form>${!registering ? '<p class="authRegisterPrompt">Впервые здесь?</p><button type="button" class="authModeSwitch" onclick="switchFlightAuthMode(\'register\')">Создать аккаунт</button>' : '<p class="authRegisterPrompt">Уже есть аккаунт?</p><button type="button" class="authModeSwitch" onclick="switchFlightAuthMode(\'login\')">Войти</button>'}`}<small class="authDemoFooter">Демо-прототип: реальные билеты и страховые полисы не оформляются, выплаты не производятся.</small><p id="flight-auth-status" role="status"></p></div></div>`);
   document.getElementById('flight-auth-form')?.addEventListener('submit', submitFlightAuth);
+}
+
+function switchFlightAuthMode(mode) {
+  const login = document.querySelector('#flight-auth-form [name="login"]')?.value || '';
+  flightState.authMode = mode === 'register' ? 'register' : 'login';
+  render();
+  const loginInput = document.querySelector('#flight-auth-form [name="login"]');
+  if (loginInput) loginInput.value = login;
 }
 
 const originalRender = render;
 render = function () {
   originalRender();
+  if (page === 5 && flightState.tripView === 'list') {
+    renderSavedTripsPage();
+    app.insertAdjacentHTML('beforeend', widget());
+  }
+  if (page === 5 && flightState.tripView === 'detail') app.insertAdjacentHTML('afterbegin', btn('‹ Все поездки', 'showSavedTrips()', 'alt'));
+  arrangeTripGrid();
   if (page === 0 || page === 9) {
+    if (flightState.status) {
+      const notice = document.createElement('p');
+      notice.className = 'searchStatus';
+      notice.setAttribute('role', 'status');
+      notice.textContent = flightState.status;
+      app.querySelector('section:has(.searchfields)')?.append(notice);
+    }
     const swap = app.querySelector('.swap');
     if (swap) swap.onclick = () => {
       [from, to] = [to, from];
@@ -177,11 +345,96 @@ render = function () {
   }
   if (page === 10) renderScheduleResults();
   if (page === 11 && flightState.selected) {
+    const heading = app.querySelector('h1');
+    if (heading) heading.textContent = 'Демо-оформление поездки';
     const contact = app.querySelector('.contact');
-    const priceLabel = contact?.nextElementSibling?.querySelector('h2');
-    if (priceLabel) priceLabel.textContent = `Учебная страховка: ${insured ? price() : 0} ₽ · Цена билета неизвестна`;
-    const contactNote = contact?.querySelector('p');
-    if (contactNote) contactNote.textContent = 'Контакты в учебном сценарии. Письма и билеты не отправляются.';
+    const summary = contact?.nextElementSibling;
+    const ticketPrice = Number(flightState.selected.price_estimate_rub) || 0;
+    const passengerCount = Math.max(1, Number(flightState.selected.passenger_count) || counts.reduce((sum, count) => sum + count, 0));
+    const ticketTotal = ticketPrice * passengerCount;
+    const insuranceTotal = insured ? price() : 0;
+    if (contact) {
+      contact.innerHTML = `<h2>Контактные данные</h2><p>Заполните почту и телефон. Данные нужны только для демонстрации: они не отправляются на сервер и не сохраняются в профиле.</p><label>Почта<input id="checkoutEmail" type="email" name="email" autocomplete="email" placeholder="example@demo.ru" required oninput="checkoutDraft.email=this.value"></label><label>Телефон<input id="checkoutPhone" type="tel" name="tel" autocomplete="tel" placeholder="+7 900 000 00 00" required oninput="checkoutDraft.phone=this.value;this.setCustomValidity('')"></label>`;
+      contact.querySelector('#checkoutEmail').value = checkoutDraft.email;
+      contact.querySelector('#checkoutPhone').value = checkoutDraft.phone;
+      contact.classList.add('checkoutDemoNote');
+    }
+    if (summary) {
+      summary.classList.add('checkoutSummary');
+      summary.innerHTML = `<h2>Сумма поездки · ориентир</h2><div class="checkoutPriceLine"><span>Билет · ${passengerCount} пассажир(а)</span><strong>${ticketPrice ? ticketPriceText(ticketTotal) : 'Не рассчитано'}</strong></div><div class="checkoutPriceLine"><span>Учебная страховка</span><strong>${rubText(insuranceTotal)}</strong></div><div class="checkoutPriceLine checkoutTotal"><span>Итого для демо</span><strong>${ticketPrice ? rubText(ticketTotal + insuranceTotal) : 'Цена билета неизвестна'}</strong></div><button id="demoCheckoutSubmit" class="black" type="button" onclick="completeMvpPurchase()">Сохранить поездку и открыть билет</button><small>Контактные данные остаются в этой форме. Цена билета - ориентир; демо не бронирует и не оплачивает билет.</small>`;
+    }
+  }
+  if (page === 5 && paid && policy) {
+    const productCard = app.querySelector('.ticketInsurance');
+    const ticketsGrid = productCard?.closest('.ticketsGrid');
+    if (productCard && ['ALFA-SR', 'EVRO-SR'].includes(plan)) {
+      const detailsButton = productCard.querySelector('button');
+      const termsSummary = plan === 'ALFA-SR'
+        ? '<div class="ticketProductCompactFact"><span>Порог задержки</span><strong>Строго больше 240 минут</strong></div><div class="ticketProductCompactFact"><span>Учебный расчёт</span><strong>1 250 ₽ за полный час начиная с четвёртого · максимум 15 000 ₽</strong></div><small>Отсчёт с четвёртого полного часа - учебная трактовка.</small>'
+        : '<div class="ticketProductCompactFact"><span>Порог задержки</span><strong>От 240 минут включительно</strong></div><div class="ticketProductCompactFact"><span>Учебная выплата</span><strong>50 € · общий лимит 50 €</strong></div><small>Применимость зависит от территории полиса; валюта договора не подтверждена.</small>';
+      productCard.classList.add('ticketInsuranceCompact');
+      productCard.innerHTML = `<div class="ticketInsuranceHead"><h2>Страховка для поездки</h2><span class="tag">Демо</span></div><div class="ticketProductCompactTop"><strong>${planName()}</strong><span>Цена в демо · ${moneyPrice()} ₽</span></div><div class="ticketProductCompactFacts">${termsSummary}</div>`;
+      if (detailsButton) {
+        detailsButton.textContent = 'Условия карточки';
+        productCard.append(detailsButton);
+      }
+    }
+    if (productCard && ticketsGrid && !ticketsGrid.querySelector('.ticketCalculatorCard')) {
+      const calculatorCard = document.createElement('section');
+      calculatorCard.className = 'ticketCalculatorCard';
+      const title = document.createElement('h2');
+      title.textContent = 'Калькулятор выплаты';
+      const note = document.createElement('p');
+      note.className = 'calculatorNote';
+      note.textContent = 'Проверьте примерный результат учебной формулы для этой поездки.';
+      const button = document.createElement('button');
+      button.className = 'ticketCalculatorAction';
+      button.type = 'button';
+      button.textContent = 'Открыть калькулятор выплаты';
+      button.onclick = () => { eventType = 'delay'; calc(); };
+      calculatorCard.append(title, note, button);
+      ticketsGrid.append(calculatorCard);
+    }
+  }
+  if (page === 5 && paid) arrangeSavedTripGrid();
+  if (page === 4 && paid && policy) {
+    const policyCard = app.querySelector('.confirmInsurance');
+    if (policyCard && !policyCard.querySelector('.ticketCalculatorAction')) {
+      const button = document.createElement('button');
+      button.className = 'ticketCalculatorAction';
+      button.type = 'button';
+      button.textContent = 'Открыть калькулятор выплаты';
+      button.onclick = () => { eventType = 'delay'; calc(); };
+      policyCard.append(button);
+    }
+  }
+  if (page === 14) {
+    const heading = app.querySelector('h1');
+    if (heading) heading.textContent = 'Калькулятор учебной выплаты';
+  }
+  if (page === 4 && paid) {
+    const heading = app.querySelector('.confirmHero h1');
+    const intro = app.querySelector('.confirmHero p');
+    const confirmation = app.querySelector('.confirmation');
+    if (heading) heading.textContent = 'Демо-оформление завершено';
+    if (intro) intro.textContent = 'Поездка сохранена. Откройте её в «Моих поездках» или распечатайте демо-билет.';
+    if (confirmation && !confirmation.querySelector('.confirmationNotice')) {
+      const notice = document.createElement('p');
+      notice.className = 'confirmationNotice';
+      notice.textContent = 'Билет не оплачен и не даёт права на посадку. Это учебная поездка.';
+      app.querySelector('.confirmHero')?.after(notice);
+    }
+  }
+  if (page === 5 && paid && flightState.selected) {
+    const tickets = app.querySelector('.ticketsGrid');
+    if (tickets && !app.querySelector('.ticketSavedNotice')) {
+      const heading = document.createElement('h1');
+      heading.textContent = 'Сохранённая поездка';
+      const notice = document.createElement('p');
+      notice.className = 'ticketSavedNotice';
+      notice.textContent = 'Это учебная запись: билет не оплачен и не является документом для посадки.';
+      tickets.before(heading, notice);
+    }
   }
   if (page === 7 && flightState.selected) {
     const claimRoute = [...app.querySelectorAll('p')].find(item => item.textContent.includes('S7 3007 · Полис №'));
@@ -189,19 +442,28 @@ render = function () {
   }
   if (page === 13 && flightState.selected) {
     const policyRoute = [...app.querySelectorAll('p')].find(item => item.textContent.includes('Москва — Якутск · S7 3007'));
-    if (policyRoute?.lastChild) policyRoute.lastChild.textContent = `${from} — ${to} · ${flightState.selected.number}`;
+    if (policyRoute?.lastChild) policyRoute.lastChild.textContent = `${selectedOrigin()} — ${selectedDestination()} · ${flightState.selected.number}`;
+    const period = [...app.querySelectorAll('p')].find(item => item.querySelector('b')?.textContent === 'Период поездки');
+    if (period?.lastChild) {
+      const departure = flightState.selected.departure?.slice(0, 10);
+      const arrival = flightState.selected.arrival?.slice(0, 10);
+      period.lastChild.textContent = [departure, arrival].filter(Boolean).join(' — ') || 'Даты не сохранены';
+    }
   }
   if (flightState.authOpen) renderAuth();
+  showMvpForecast();
 };
 
 function openFlightAuth(next) {
   flightState.afterAuth = next || null;
   flightState.authOpen = true;
+  flightState.authMode = 'login';
   render();
 }
 
 function closeFlightAuth() {
   flightState.authOpen = false;
+  flightState.authMode = 'login';
   flightState.afterAuth = null;
   render();
 }
@@ -213,7 +475,9 @@ async function submitFlightAuth(event) {
   const status = document.getElementById('flight-auth-status');
   const values = Object.fromEntries(new FormData(form));
   try {
-    const user = await flightApi('/auth/' + submitter.value, {method: 'POST', body: JSON.stringify(values)});
+    const mode = submitter?.value || form.dataset.mode || 'login';
+    const user = await flightApi('/auth/' + mode, {method: 'POST', body: JSON.stringify(values)});
+    accountRequestVersion++;
     flightState.user = user;
     flightState.authOpen = false;
     const next = flightState.afterAuth;
@@ -226,26 +490,64 @@ async function submitFlightAuth(event) {
 }
 
 async function logoutFlight() {
-  await flightApi('/auth/logout', {method: 'POST'});
-  flightState.user = null;
-  flightState.tripId = null;
-  flightState.selected = null;
-  paid = false;
-  policy = false;
-  mvpPolicy = null;
-  closeFlightAuth();
-  go(0);
+  if (flightState.loggingOut) return;
+  flightState.loggingOut = true;
+  accountRequestVersion++;
+  const button = [...document.querySelectorAll('.authSheet button')].find(item => item.textContent === 'Выйти');
+  if (button) {
+    button.disabled = true;
+    button.textContent = 'Выходим…';
+  }
+  try {
+    await flightApi('/auth/logout', {method: 'POST'});
+    accountRequestVersion++;
+    flightState.user = null;
+    flightState.savedTrips = [];
+    flightState.tripsError = '';
+    flightState.tripId = null;
+    flightState.selected = null;
+    flightState.tripView = 'list';
+    flightState.weather = null;
+    flightState.status = '';
+    window.resetPayoutCalculator?.();
+    paid = false;
+    policy = false;
+    insured = false;
+    mvpPolicy = null;
+    checkoutDraft.email = '';
+    checkoutDraft.phone = '';
+    pageHistory.length = 0;
+    flightState.loggingOut = false;
+    closeFlightAuth();
+    go(0);
+  } catch (error) {
+    flightState.loggingOut = false;
+    const status = document.getElementById('flight-auth-status');
+    if (status) status.textContent = 'Не удалось выйти. ' + error.message;
+    if (button) {
+      button.disabled = false;
+      button.textContent = 'Выйти';
+    }
+  }
 }
 
 async function selectScheduleFlight(index) {
+  window.resetPayoutCalculator?.();
+  pageHistory.length = 0;
+  checkoutDraft.email = '';
+  checkoutDraft.phone = '';
   flightState.selected = flightState.flights[index];
   flightState.tripId = null;
   flightState.weather = null;
-  plan = 'extended';
+  weatherScenario = null;
+  plan = 'ALFA-SR';
   insured = false;
   paid = false;
   policy = false;
   mvpPolicy = null;
+  mvpClaimPreview = null;
+  mvpClaimPreviewRequest = null;
+  mvpClaimSubmissionId = null;
   if (!flightState.user) {
     openFlightAuth(createSelectedTrip);
     return;
@@ -262,9 +564,12 @@ async function createSelectedTrip() {
         destination_id: flightState.places.to.id,
         departure_date: flightDate(),
         flight_number: flightState.selected.number,
-        schedule_selected: true
+        schedule_selected: true,
+        passenger_count: Math.max(1, counts.reduce((sum, count) => sum + count, 0)),
+        flight_class: cls
       })
     });
+    flightState.selected = {...flightState.selected, ...trip};
     flightState.tripId = trip.id;
     flightState.status = '';
     go(1);
@@ -275,9 +580,35 @@ async function createSelectedTrip() {
 }
 
 const originalGo = go;
+function goBackOneStep() {
+  let previous;
+  while (pageHistory.length) {
+    previous = pageHistory.pop();
+    if (previous !== 12) break;
+  }
+  if (previous !== undefined) {
+    originalGo(previous);
+    return;
+  }
+  const fallback = {9: 0, 10: 9, 1: 10, 2: 1, 3: 1, 11: 3, 4: 3, 5: 0, 6: 5, 7: 6, 8: 5, 13: 5, 14: 5, 15: 1};
+  originalGo(fallback[page] || 0);
+}
+
 go = function (nextPage) {
+  if (nextPage === 12) {
+    pageHistory.length = 0;
+    searchOriginPage = page;
+  } else if (page === 12 && nextPage === 10) {
+    pageHistory.push(searchOriginPage);
+  } else if (nextPage !== page && page !== 12) {
+    pageHistory.push(page);
+  }
   if (nextPage === 5 && !flightState.user) {
-    openFlightAuth(() => originalGo(5));
+    openFlightAuth(showSavedTrips);
+    return;
+  }
+  if (nextPage === 5) {
+    showSavedTrips();
     return;
   }
   originalGo(nextPage);
@@ -287,51 +618,93 @@ document.querySelector('.profileIcon').onclick = () => openFlightAuth();
 
 loadMvpForecast = async function () {
   if (!flightState.tripId) return;
+  const tripId = flightState.tripId;
+  const version = ++weatherRequestVersion;
+  let weather;
   try {
-    flightState.weather = await flightApi('/trips/' + flightState.tripId + '/weather');
+    weather = await flightApi('/trips/' + tripId + '/weather' + (weatherScenario ? '?scenario=' + weatherScenario : ''));
   } catch (error) {
-    flightState.weather = {message: error.message};
+    weather = {status: 'UNAVAILABLE', message: 'Не удалось получить прогноз.', recommendation: 'Проверьте прогноз ближе к вылету. Условия страховок доступны для сравнения.', notice: 'Прогноз не подтверждает задержку рейса.'};
   }
+  if (version !== weatherRequestVersion || tripId !== flightState.tripId) return;
+  flightState.weather = weather;
   showMvpForecast();
 };
 
+function setWeatherScenario(scenario) {
+  weatherScenario = ['low', 'high', 'unavailable'].includes(scenario) ? scenario : null;
+  loadMvpForecast();
+}
+
 showMvpForecast = function () {
-  if (!flightState.weather || ![1, 3].includes(page)) return;
-  const target = document.querySelector('.weatherCompact');
-  const note = document.querySelector('.weatherNote');
-  const source = document.querySelector('.compactWeather > small');
-  if (target && target.textContent !== flightState.weather.message) target.textContent = flightState.weather.message;
-  if (note && note.textContent !== 'Погода не доказывает задержку рейса.') note.textContent = 'Погода не доказывает задержку рейса.';
-  if (source && source.textContent !== 'Источник: Open-Meteo') source.textContent = 'Источник: Open-Meteo';
+  if (![1, 3].includes(page)) return;
+  const insurance = app.querySelector('.compactInsurance');
+  if (!insurance) return;
+  let hint = insurance.querySelector('.weatherAdvice');
+  if (!hint) {
+    hint = document.createElement('aside');
+    hint.className = 'weatherAdvice';
+    hint.setAttribute('aria-live', 'polite');
+    insurance.querySelector('.tripPolicyOptions')?.before(hint);
+  }
+  const weather = flightState.weather;
+  const demoControls = new URLSearchParams(location.search).get('weatherDemo') === '1'
+    ? '<div class="weatherDemoControls">' + [['low', 'Обычный прогноз'], ['high', 'Повышенный риск'], ['unavailable', 'Нет данных']].map(([value, label]) => `<button type="button" class="alt" aria-pressed="${weatherScenario === value}" onclick="setWeatherScenario('${value}')">${label}</button>`).join('') + '</div>' : '';
+  const html = weather
+    ? `<small>${esc(weather.demo ? 'Демо-сценарий' : 'Прогноз погоды · Open-Meteo')}${weather.city ? ' · ' + esc(weather.city) : ''}${weather.date ? ' · ' + esc(weather.date) : ''}</small><p>${esc(weather.message)}</p><p>${esc(weather.recommendation || '')}</p><small>${esc(weather.notice || 'Прогноз не подтверждает задержку рейса.')}</small>${demoControls}`
+    : '<p>Проверяем прогноз для города вылета…</p>' + demoControls;
+  if (hint.innerHTML !== html) hint.innerHTML = html;
+  hint.dataset.risk = weather?.risk || 'unavailable';
 };
 
 completeMvpPurchase = async function () {
-  if (!document.getElementById('c1')?.checked || !document.getElementById('c2')?.checked) {
-    showMvpPurchaseError('Отметьте оба демо-согласия.');
+  saveCheckoutDraft();
+  const email = document.getElementById('checkoutEmail');
+  const phone = document.getElementById('checkoutPhone');
+  if (!email?.checkValidity()) {
+    email?.reportValidity();
     return;
   }
+  if (phone) {
+    const digits = phone.value.replace(/\D/g, '');
+    const valid = /^[+\d\s()\-]+$/.test(phone.value.trim()) && (digits.length === 10 || (digits.length === 11 && /^[78]/.test(digits)));
+    phone.setCustomValidity(valid ? '' : 'Введите 10 цифр номера или 11 цифр с кодом +7.');
+  }
+  if (!phone?.checkValidity()) {
+    phone?.reportValidity();
+    return;
+  }
+  document.getElementById('mvp-purchase-error')?.remove();
   if (!flightState.user) {
-    openFlightAuth();
+    openFlightAuth(() => completeMvpPurchase());
     return;
   }
   if (!flightState.tripId) {
     showMvpPurchaseError('Сначала выберите рейс из расписания.');
     return;
   }
-  const button = [...document.querySelectorAll('#app button')].find(item => item.textContent.trim() === 'Продолжить');
-  if (button) button.disabled = true;
+  const button = document.getElementById('demoCheckoutSubmit');
+  if (button) {
+    button.disabled = true;
+    button.textContent = 'Сохраняем поездку…';
+  }
   try {
-    if (insured) {
-      const result = await flightApi('/trips/' + flightState.tripId + '/policy', {method: 'POST', body: JSON.stringify({plan_id: plan})});
-      mvpPolicy = {policy_id: result.id, plan_id: result.plan_id};
-    }
-    await flightApi('/trips/' + flightState.tripId + '/complete', {method: 'POST'});
+    const checkout = await flightApi('/trips/' + flightState.tripId + '/checkout', {method: 'POST', body: JSON.stringify({product_id: insured ? plan : null})});
+    const result = checkout.policy;
+    mvpPolicy = result ? {policy_id: result.id, plan_id: result.plan_id, product_id: result.product_id, model_id: result.model_id, rules_version: result.rules_version, price_rub: result.price_rub} : null;
     paid = true;
     policy = insured;
+    checkoutDraft.email = '';
+    checkoutDraft.phone = '';
+    pageHistory.length = 0;
     go(4);
+    pageHistory.length = 0;
   } catch (error) {
     showMvpPurchaseError(error.message);
-    if (button) button.disabled = false;
+    if (button) {
+      button.disabled = false;
+      button.textContent = 'Сохранить поездку и открыть билет';
+    }
   }
 };
 
@@ -364,12 +737,22 @@ askMvpAssistant = async function () {
       if (departureDate) request.departure_date = departureDate;
       const result = await flightApi('/assistant/flight-advice', {method: 'POST', body: JSON.stringify(request)});
       answer.text = result.answer;
+      answer.mode = result.mode || 'LOCAL';
     } else {
-      const result = await flightApi('/assistant', {method: 'POST', body: JSON.stringify({trip_id: flightState.tripId, question})});
+      const request = {
+        trip_id: flightState.tripId,
+        question,
+        product_id: mvpPolicy?.product_id || (insured && ['ALFA-SR', 'EVRO-SR'].includes(plan) ? plan : null),
+        history: history.slice(0, -2).slice(-12).map(item => ({role: item.ai ? 'assistant' : 'user', content: item.text.replace(/^Ответ\n/, '')}))
+      };
+      if (mvpPolicy && window.mvpClaimPolicyId === mvpPolicy.policy_id && mvpClaimPreviewRequest && /(?:мой|этот|последн\w*)\s+(?:расч[её]т|результат)|(?:объясн|поясн)\w*.{0,30}(?:расч[её]т|результат|сумм)|почему.{0,30}(?:\d|такая сумма|столько|ноль|нул)/i.test(question)) request.claim_request = mvpClaimPreviewRequest;
+      const result = await flightApi('/assistant', {method: 'POST', body: JSON.stringify(request)});
       answer.text = `${result.mode === 'GIGACHAT' ? 'GigaChat' : 'По учебным условиям'}: ${result.answer}`;
+      answer.mode = result.mode || 'LOCAL';
     }
   } catch (error) {
-    answer.text = error.message;
+    answer.text = error instanceof TypeError ? 'Сервер помощника недоступен.' : error.message;
+    answer.failedQuestion = question;
   }
   if (chat) render();
 };
@@ -381,20 +764,43 @@ requestMvpClaimPreview = async function () {
   mvpClaimPreviewRequest = null;
   mvpClaimSubmissionId = null;
   showMvpClaimResult(null, 'Проверяем учебные условия…', false);
+  const fieldValue = id => {
+    const value = document.getElementById(id)?.value;
+    return value === undefined || value === '' ? null : value === 'true' ? true : value === 'false' ? false : value;
+  };
+  const delayMinutes = Number(document.getElementById('mvp-delay-minutes')?.value ?? Math.round(hours * 60));
   const values = {
-    event_type: eventType === 'cancel' ? 'cancel' : 'delay',
-    delay_hours: hours,
+    event_type: eventType === 'cancel' ? 'cancel' : eventType === 'baggage' ? 'baggage' : 'delay',
+    delay_hours: delayMinutes / 60,
+    delay_minutes: delayMinutes,
     expenses_rub: expenses,
-    carrier_confirmed: Boolean(document.getElementById('mvp-carrier-evidence')?.checked),
-    expense_documents: Boolean(document.getElementById('mvp-expense-evidence')?.checked)
+    carrier_confirmed: fieldValue('mvp-carrier-proof') === true,
+    expense_documents: fieldValue('mvp-expense-evidence') === true,
+    mode: 'DEMO',
+    flight_type: fieldValue('mvp-flight-type'),
+    cause: fieldValue('mvp-cause'),
+    carrier_proof: fieldValue('mvp-carrier-proof'),
+    original_ticket: fieldValue('mvp-original-ticket'),
+    boarding_pass: fieldValue('mvp-boarding-pass'),
+    registration: fieldValue('mvp-registration'),
+    passenger_late: fieldValue('mvp-passenger-late'),
+    risk_included: fieldValue('mvp-risk-included'),
+    period_ok: fieldValue('mvp-period-ok'),
+    territory_ok: fieldValue('mvp-territory-ok'),
+    purchase_location_ok: fieldValue('mvp-purchase-location-ok'),
+    exclusion_present: fieldValue('mvp-exclusion-present'),
+    arrival_only: fieldValue('mvp-arrival-only')
   };
   try {
     const result = await flightApi('/policies/' + mvpPolicy.policy_id + '/claim-preview', {method: 'POST', body: JSON.stringify(values)});
     if (requestId !== mvpClaimRequestId || page !== 14) return;
     mvpClaimPreview = result;
     mvpClaimPreviewRequest = values;
-    window.mvpClaimAmount = result.amount_rub;
-    showMvpClaimResult(result.amount_rub, result.explanation, result.status === 'ELIGIBLE' && result.amount_rub > 0);
+    window.mvpClaimAmount = result.amount ?? result.amount_rub ?? 0;
+    const amount = result.amount_rub == null ? null : `${new Intl.NumberFormat('ru-RU',{maximumFractionDigits:0}).format(result.amount_rub)} ₽`;
+    const explainableProduct = Boolean(result.product_id);
+    const legacyEligible = result.status === 'ELIGIBLE' && (result.amount_rub || 0) > 0;
+    showMvpClaimResult(amount, result.explanation, explainableProduct || legacyEligible);
   } catch (error) {
     if (requestId === mvpClaimRequestId && page === 14) showMvpClaimResult(null, error.message, false);
   }
@@ -426,28 +832,114 @@ const originalSuccessPage = successPage;
 successPage = function () {
   let html = originalSuccessPage();
   if (!flightState.selected) return html;
+  const ticketPrice = Number(flightState.selected.price_estimate_rub) || 0;
+  const ticketLabel = ticketPrice ? `${ticketPriceText(ticketPrice)} (ориентир)` : 'цена не рассчитана';
   return html.replace('Заказ успешно оформлен!', 'Учебное оформление завершено')
     .replace('Теперь можете путешествовать спокойнее.', 'Это учебное оформление. Билет не куплен.')
     .replaceAll('S7 3007', esc(flightState.selected.number))
-    .replaceAll('Москва — Якутск', `${esc(from)} — ${esc(to)}`)
-    .replaceAll('24 500 ₽', 'цена билета неизвестна');
+    .replaceAll('Москва — Якутск', `${esc(selectedOrigin())} — ${esc(selectedDestination())}`)
+    .replaceAll('24 500 ₽', ticketLabel);
 };
 
-printTicket = function () {
+function ticketPdfBytes(jpeg, width, height) {
+  const encoder = new TextEncoder();
+  const parts = [];
+  const offsets = [0];
+  let length = 0;
+  const append = value => {
+    const bytes = typeof value === 'string' ? encoder.encode(value) : value;
+    parts.push(bytes);
+    length += bytes.length;
+  };
+  const object = (number, content) => {
+    offsets[number] = length;
+    append(`${number} 0 obj\n${content}\nendobj\n`);
+  };
+  append('%PDF-1.4\n');
+  object(1, '<< /Type /Catalog /Pages 2 0 R >>');
+  object(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+  object(3, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>');
+  offsets[4] = length;
+  append(`4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${width} /Height ${height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>\nstream\n`);
+  append(jpeg);
+  append('\nendstream\nendobj\n');
+  const drawing = 'q 595.28 0 0 841.89 0 0 cm /Im0 Do Q\n';
+  object(5, `<< /Length ${encoder.encode(drawing).length} >>\nstream\n${drawing}endstream`);
+  const xref = length;
+  append('xref\n0 6\n0000000000 65535 f \n');
+  for (let i = 1; i <= 5; i++) append(`${String(offsets[i]).padStart(10, '0')} 00000 n \n`);
+  append(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  return parts;
+}
+
+printTicket = async function () {
   if (!flightState.selected) return;
-  const popup = window.open('', '_blank');
-  if (!popup) return;
-  popup.document.write(`<title>Учебный билет</title><h1>Учебный билет — не действителен</h1><p>${esc(flightState.selected.number)} · ${esc(from)} — ${esc(to)}</p><p>${esc(flightState.selected.departure || flightDate())}</p>`);
-  popup.document.close();
-  popup.print();
+  const flight = flightState.selected;
+  try {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1240;
+    canvas.height = 1754;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Canvas unavailable');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#087b52';
+    ctx.font = 'bold 42px Arial';
+    ctx.fillText('СпасибоТревел', 80, 110);
+    ctx.fillStyle = '#172b25';
+    ctx.font = 'bold 48px Arial';
+    ctx.fillText('Учебный билет', 80, 210);
+    ctx.font = '30px Arial';
+    const lines = [
+      `${flight.origin || selectedOrigin()} — ${flight.destination || selectedDestination()}`,
+      `Рейс: ${flight.number || 'не указан'}`,
+      `Перевозчик: ${flight.carrier || 'не указан'}`,
+      `Вылет: ${flight.departure || 'не указан'}`,
+      `Прилёт: ${flight.arrival || 'не указан'}`,
+      `Пассажиров: ${flight.passenger_count || 1}`,
+      `Класс: ${flight.flight_class || 'Эконом'}`,
+      'Демо-документ. Билет не оплачен и не действителен для посадки.'
+    ];
+    let y = 310;
+    for (const line of lines) {
+      let row = '';
+      for (const word of line.split(' ')) {
+        const next = row ? row + ' ' + word : word;
+        if (row && ctx.measureText(next).width > canvas.width - 160) {
+          ctx.fillText(row, 80, y);
+          y += 42;
+          row = word;
+        } else row = next;
+      }
+      ctx.fillText(row, 80, y);
+      y += 72;
+    }
+    const image = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.92));
+    if (!image) throw new Error('Image unavailable');
+    const jpeg = new Uint8Array(await image.arrayBuffer());
+    const pdf = new Blob(ticketPdfBytes(jpeg, canvas.width, canvas.height), {type: 'application/pdf'});
+    const link = document.createElement('a');
+    const url = URL.createObjectURL(pdf);
+    link.href = url;
+    link.download = `demo-ticket-${String(flight.number || 'flight').replace(/[^a-z0-9-]/gi, '')}.pdf`;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  } catch {
+    alert('Не удалось создать PDF. Попробуйте ещё раз.');
+  }
 };
 
 calendarTicket = function () {
   const flight = flightState.selected;
   if (!flight?.departure || !flight?.arrival) return;
-  const start = flight.departure.replace(/[-:]/g, '').slice(0, 15);
-  const end = flight.arrival.replace(/[-:]/g, '').slice(0, 15);
-  const content = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'BEGIN:VEVENT', `UID:${flightState.tripId}@travel.local`, `DTSTART:${start}`, `DTEND:${end}`, `SUMMARY:${flight.number} ${from} — ${to} (учебный рейс)`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const departure = new Date(flight.departure);
+  const arrival = new Date(flight.arrival);
+  if (!Number.isFinite(departure.getTime()) || !Number.isFinite(arrival.getTime())) return;
+  const utc = value => value.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+  const escapeIcs = value => String(value).replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;');
+  const content = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//SpasiboTravel//Demo//RU', 'BEGIN:VEVENT', `UID:${flightState.tripId}@travel.local`, `DTSTAMP:${utc(new Date())}`, `DTSTART:${utc(departure)}`, `DTEND:${utc(arrival)}`, `SUMMARY:${escapeIcs(`${flight.number} ${selectedOrigin()} — ${selectedDestination()} (учебный рейс)`)}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
   const link = document.createElement('a');
   link.href = URL.createObjectURL(new Blob([content], {type: 'text/calendar'}));
   link.download = 'flight-demo.ics';
@@ -456,24 +948,90 @@ calendarTicket = function () {
 };
 
 async function restoreFlightAccount() {
+  if (flightState.loggingOut) return;
+  const version = ++accountRequestVersion;
   try {
-    flightState.user = await flightApi('/auth/me');
-    const trips = (await flightApi('/trips')).trips;
-    const latest = trips.find(item => item.checkout_completed);
-    if (latest) {
-      flightState.tripId = latest.id;
-      flightState.selected = {number: latest.flight_number, carrier: '', departure: latest.departure_date + 'T', arrival: '', origin_airport: latest.origin, destination_airport: latest.destination};
-      from = latest.origin;
-      to = latest.destination;
-      paid = true;
-      policy = Boolean(latest.policy_id);
-      if (latest.plan_id) plan = latest.plan_id;
-      if (latest.policy_id) mvpPolicy = {policy_id: latest.policy_id, plan_id: latest.plan_id};
+    const user = await flightApi('/auth/me');
+    if (version !== accountRequestVersion) return;
+    flightState.user = user;
+  } catch (error) {
+    if (version !== accountRequestVersion) return;
+    if (error.status === 401) {
+      flightState.user = null;
+      flightState.savedTrips = [];
     }
-  } catch {
-    flightState.user = null;
+    flightState.tripsError = error.status === 401 ? '' : error.message;
+    render();
+    return;
+  }
+  try {
+    const trips = (await flightApi('/trips')).trips;
+    if (version !== accountRequestVersion) return;
+    flightState.savedTrips = trips.filter(item => item.checkout_completed);
+    flightState.tripsError = '';
+  } catch (error) {
+    if (version !== accountRequestVersion) return;
+    flightState.tripsError = error.message || 'Не удалось загрузить поездки.';
   }
   render();
+}
+
+async function showSavedTrips() {
+  if (flightState.loggingOut) return;
+  flightState.tripView = 'list';
+  flightState.tripId = null;
+  flightState.selected = null;
+  paid = false;
+  policy = false;
+  insured = false;
+  mvpPolicy = null;
+  await restoreFlightAccount();
+  if (!flightState.user && !flightState.tripsError) {
+    openFlightAuth(showSavedTrips);
+    return;
+  }
+  originalGo(5);
+}
+
+function savedTripFlight(trip) {
+  const carrierCode = String(trip.flight_number || '').match(/^[A-Z0-9]{1,2}/)?.[0] || '';
+  const carrierByCode = {FV: 'Россия', SU: 'Аэрофлот', DP: 'Победа', S7: 'S7 Airlines', U6: 'Уральские авиалинии', N4: 'Nordwind'};
+  return {number: trip.flight_number, carrier: trip.carrier || carrierByCode[carrierCode] || '', departure: trip.departure_at || trip.departure_date + 'T', arrival: trip.arrival_at || '', origin: trip.origin, destination: trip.destination, origin_airport: trip.origin_airport || '', destination_airport: trip.destination_airport || '', price_estimate_rub: trip.ticket_price_estimate_rub, passenger_count: trip.passenger_count || 1, flight_class: trip.flight_class || 'Эконом', flight_source: trip.flight_source};
+}
+
+function renderSavedTripsPage() {
+  const trips = flightState.savedTrips;
+  const cards = trips.map((trip, index) => {
+    const flight = savedTripFlight(trip);
+    const departure = flight.departure.replace('T', ' ').slice(0, 16);
+    const arrival = flight.arrival.replace('T', ' ').slice(0, 16);
+    const products = {'ALFA-SR': 'АльфаТревел Классик C', 'EVRO-SR': 'Евроинс', basic: 'Базовый учебный тариф', extended: 'Расширенный учебный тариф'};
+    const productName = products[trip.product_id || trip.plan_id] || 'Страховка не выбрана';
+    const insurancePrice = trip.price_rub ? ` · ${rubText(trip.price_rub)}` : '';
+    return card(`<div class="savedTripHead"><div><h2>${esc(trip.origin)} — ${esc(trip.destination)}</h2><p>${esc(flight.carrier || 'Перевозчик не указан')} · рейс ${esc(flight.number)}</p></div><span class="tag">Сохранена</span></div><div class="savedTripDetails"><span>Вылет</span><strong>${esc(departure || trip.departure_date)}</strong><span>Прилёт</span><strong>${esc(arrival || 'Время не указано')}</strong><span>Билет · ориентир</span><strong>${ticketPriceText(flight.price_estimate_rub)}</strong><span>Страховка</span><strong>${esc(productName + insurancePrice)}</strong></div>${btn('Открыть поездку', `openSavedTrip(${index})`, 'black')}`, 'savedTripCard');
+  }).join('');
+  app.innerHTML = btn('‹ Назад', 'goBackOneStep()', 'alt') + '<h1>Мои поездки</h1>' + (flightState.tripsError ? card(`<p role="alert">${esc(flightState.tripsError)}</p>${btn('Повторить', 'showSavedTrips()', 'black')}`) : cards ? `<div class="savedTripsGrid">${cards}</div>` : card('Пока нет сохранённых поездок.' + btn('Выбрать билет', 'go(0)', 'black')));
+}
+
+function openSavedTrip(index) {
+  const trip = flightState.savedTrips[index];
+  if (!trip) return;
+  if (flightState.tripId !== trip.id) window.resetPayoutCalculator?.();
+  flightState.tripView = 'detail';
+  flightState.tripId = trip.id;
+  flightState.selected = savedTripFlight(trip);
+  from = trip.origin;
+  to = trip.destination;
+  counts[0] = Math.max(1, Number(trip.passenger_count) || 1);
+  counts[1] = 0;
+  counts[2] = 0;
+  cls = flightState.selected.flight_class;
+  plan = trip.product_id || trip.plan_id || 'ALFA-SR';
+  paid = Boolean(trip.checkout_completed);
+  policy = Boolean(trip.policy_id);
+  insured = policy;
+  mvpPolicy = policy ? {policy_id: trip.policy_id, plan_id: trip.plan_id, product_id: trip.product_id, model_id: trip.model_id, rules_version: trip.rules_version, price_rub: trip.price_rub} : null;
+  originalGo(5);
 }
 
 restoreFlightAccount();
@@ -497,7 +1055,7 @@ function loadAssistantChats() {
   assistantChats = Array.isArray(stored?.chats) ? stored.chats.filter(item => item && typeof item.id === 'string' && Array.isArray(item.messages)).map(item => ({
     id: item.id,
     title: typeof item.title === 'string' ? item.title.slice(0, 60) : 'Новый чат',
-    messages: item.messages.filter(message => message && typeof message.text === 'string' && typeof message.ai === 'boolean').map(message => ({ai: message.ai, text: message.text.slice(0, 2000)}))
+    messages: item.messages.filter(message => message && typeof message.text === 'string' && typeof message.ai === 'boolean').map(message => ({ai: message.ai, text: message.text.slice(0, 2000), ...(message.mode ? {mode: message.mode} : {})}))
   })) : [];
   if (!assistantChats.length) assistantChats.push({id: crypto.randomUUID(), title: 'Новый чат', messages: []});
   assistantActiveChat = assistantChats.find(item => item.id === stored?.active)?.id || assistantChats[0].id;
@@ -507,7 +1065,7 @@ function loadAssistantChats() {
 function saveAssistantChat() {
   const active = assistantChats.find(item => item.id === assistantActiveChat);
   if (!active) return;
-  active.messages = history.filter(message => message && typeof message.text === 'string' && typeof message.ai === 'boolean').map(message => ({ai: message.ai, text: message.text.slice(0, 2000)}));
+  active.messages = history.filter(message => message && typeof message.text === 'string' && typeof message.ai === 'boolean').map(message => ({ai: message.ai, text: message.text.slice(0, 2000), ...(message.mode ? {mode: message.mode} : {})}));
   const firstQuestion = active.messages.find(message => !message.ai);
   active.title = firstQuestion ? firstQuestion.text.slice(0, 38) : 'Новый чат';
   try {
@@ -552,11 +1110,12 @@ widget = function () {
   saveAssistantChat();
   const chatOptions = assistantChats.map((item, index) => `<option value="${index}" ${item.id === assistantActiveChat ? 'selected' : ''}>${esc(item.messages.length ? item.title : 'Текущий чат')}</option>`).join('');
   const gigaIcon = '<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M14 0C21.72 0 28 6.26 28 14C28 21.72 21.72 28 14 28C6.26 28 0 21.72 0 14C0 6.26 6.26 0 14 0ZM15.71 1.27C11.59 1.27 7.83 2.97 5.68 5.82C4.75 6.95 4.12 8.21 3.88 9.43C3.82 9.75 3.79 10.05 3.79 10.34C3.79 10.73 3.84 11.11 3.96 11.45C4.4 12.78 5.47 13.85 6.7 14.16C7.2 14.29 7.69 14.34 8.15 14.32L8.27 14.31C11.36 14.06 14.11 12.12 16.4 10.24C17.83 9.04 19.2 7.46 19.29 6.43C17.3 7.4 15.23 8.66 12.86 10.36C12.6 10.55 12.23 10.5 12.04 10.24C10.86 8.72 9.83 7.48 8.8 6.34C8.7 6.23 8.65 6.09 8.65 5.94C8.67 5.78 8.76 5.57 8.89 5.47C12.04 3.1 15.17 1.77 18.21 1.48C17.4 1.34 16.56 1.27 15.71 1.27ZM25.52 10.6C25.17 13.05 23.92 15.08 22.88 16.39C21.27 18.38 19.12 20.09 16.65 21.35C14.21 22.61 11.57 23.36 9.01 23.55C8.58 23.58 8.18 23.59 7.8 23.59C7.35 23.59 6.94 23.57 6.55 23.54C8.6 25.14 11.18 26.1 13.98 26.1C20.65 26.1 26.05 20.69 26.05 14.02C26.05 12.87 25.89 11.75 25.59 10.69C25.56 10.66 25.54 10.63 25.52 10.6Z"/></svg>';
-  const messages = history.map(message => {
+  const messages = history.map((message, index) => {
     if (!message.ai) return `<div class="bubble user">${esc(message.text)}</div>`;
     const answer = message.text.replace(/^Ответ\s*\n?/, '').replace(/^(?:GigaChat|По учебным условиям|Ответ по проверенным условиям):\s*/, '').replace(/\nОснование: «[^»]*»/g, '');
     const sources = (message.sources || []).map(source => `<a href="${esc(source.source_document)}" target="_blank" rel="noopener noreferrer">${esc(source.title || new URL(source.source_document).hostname)} · проверено ${esc(source.checked || '')}</a>`).join('<br>');
-    return `<div class="bubble ai"><b>Ответ</b><div>${esc(answer)}</div>${sources ? `<small class="chatSources">Источники:<br>${sources}</small>` : ''}</div>`;
+    const modeLabel = message.mode === 'GIGACHAT' ? 'Ответ GigaChat' : message.mode === 'FALLBACK' ? 'Резервный ответ по проверенным правилам' : message.mode === 'LOCAL' ? 'Ответ по данным проекта' : '';
+    return `<div class="bubble ai"><b>Ответ</b><div>${esc(answer)}</div>${modeLabel ? `<small class="answerMode">${modeLabel}</small>` : ''}${sources ? `<small class="chatSources">Источники:<br>${sources}</small>` : ''}${message.failedQuestion && index === history.length - 1 ? `<button type="button" class="retryBtn" onclick="retryMvpAssistant(${index})">Отправить ещё раз</button>` : ''}</div>`;
   }).join('');
   const claimButton = paid && policy && (eventType === 'delay' || eventType === 'cancel' && plan === 'extended') ? btn('Рассчитать компенсацию', 'calc()') : '';
   const quickQuestions = history.length ? '' : `<div class="supportQuickQuestions"><button onclick="quick('Что покрывает полис?')">Что покрывает полис?</button><button onclick="quick('Как получить выплату?')">Как получить выплату?</button><button onclick="quick('Что делать при задержке рейса?')">Что делать при задержке рейса?</button></div>`;
@@ -569,6 +1128,14 @@ openChat = function () {
   chat = true;
   render();
   document.getElementById('msg')?.focus();
+};
+
+window.openChatWithQuestion = async function (question) {
+  openChat();
+  const field = document.getElementById('msg');
+  if (!field) return;
+  field.value = question;
+  await askMvpAssistant();
 };
 
 openSupport = function () {
@@ -593,7 +1160,7 @@ askMvpAssistant = async function () {
   await assistantRequest();
   const target = assistantChats.find(item => item.id === targetId);
   if (!target) return;
-  target.messages = targetHistory.filter(message => message && typeof message.text === 'string' && typeof message.ai === 'boolean').map(message => ({ai: message.ai, text: message.text.slice(0, 2000)}));
+  target.messages = targetHistory.filter(message => message && typeof message.text === 'string' && typeof message.ai === 'boolean').map(message => ({ai: message.ai, text: message.text.slice(0, 2000), ...(message.mode ? {mode: message.mode} : {})}));
   target.title = target.messages.find(message => !message.ai)?.text.slice(0, 38) || 'Новый чат';
   try {
     localStorage.setItem(assistantChatOwner, JSON.stringify({active: assistantActiveChat, chats: assistantChats}));
@@ -602,4 +1169,15 @@ askMvpAssistant = async function () {
     history = [...target.messages];
     render();
   }
+};
+
+window.retryMvpAssistant = async function (index) {
+  const failed = history[index];
+  const question = failed?.failedQuestion;
+  const field = document.getElementById('msg');
+  if (!question || !field || !failed.ai || index !== history.length - 1) return;
+  const start = history[index - 1] && !history[index - 1].ai ? index - 1 : index;
+  history.splice(start, index - start + 1);
+  field.value = question;
+  await askMvpAssistant();
 };

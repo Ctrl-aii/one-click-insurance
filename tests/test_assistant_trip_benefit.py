@@ -1,0 +1,48 @@
+import unittest
+from unittest.mock import patch
+
+from backend.gigachat_client import _agent_answer_error, _trim_unrequested_baggage_discussion, grounded_guard_fallback
+from backend.server import MvpAssistantRequest, answer_mvp_question
+
+
+class AssistantTripBenefitTest(unittest.TestCase):
+    def setUp(self):
+        self.trip = {"origin": "Новосибирск", "destination": "Екатеринбург", "departure_date": "2026-12-25", "flight_number": "S7-1234"}
+
+    def test_preview_context_only_used_for_personal_question(self):
+        for question, personal in (("Почему полезна страховка?", False), ("Почему страховка полезна для моей поездки?", True)):
+            request = MvpAssistantRequest(question=question, trip_context=self.trip)
+            result = answer_mvp_question(request)
+            self.assertEqual("Екатеринбург" in result["answer"], personal)
+
+    def test_agent_receives_preview_and_trip_tool(self):
+        request = MvpAssistantRequest(question="Почему страховка полезна для моей поездки?", trip_context=self.trip, external_ai_consent=True)
+        with patch("backend.server.gigachat_configured", return_value=True), patch("backend.server.gigachat_explain_with_tools", return_value={"answer": "Пояснение", "mode": "GIGACHAT"}) as agent:
+            answer_mvp_question(request)
+        facts = agent.call_args.kwargs["facts"]
+        self.assertTrue(any(item.get("trip_destination") == "Екатеринбург" for item in facts))
+        self.assertEqual(agent.call_args.args[1]["get_trip_context"]({})["trip"]["flight_number"], "S7-1234")
+
+    def test_agent_cannot_ignore_personal_context(self):
+        question = "Почему страховка полезна для моей поездки?"
+        facts = [{"rule_id": "SELECTED-TRIP-CONTEXT", "trip_origin": self.trip["origin"], "trip_destination": self.trip["destination"]}]
+        error = _agent_answer_error(question, "Страховка помогает компенсировать расходы при задержке.", [], facts)
+        self.assertTrue(error.startswith("Используй данные выбранной поездки"))
+        self.assertIn("Екатеринбург", grounded_guard_fallback(question, error, facts=facts))
+        self.assertIsNone(_agent_answer_error(question, "Для рейса в Екатеринбург выплата может помочь покрыть часть расходов при задержке.", [], facts))
+
+    def test_agent_cannot_promise_reimbursement_of_specific_expenses(self):
+        facts = [{"rule_id": "EVRO-SR-DELAY"}]
+        question = "Почему полезна страховка?"
+        error = _agent_answer_error(question, "Страховка компенсирует расходы на питание и ночёвку.", [], facts)
+        self.assertTrue(error.startswith("Карточки описывают расчёт выплаты"))
+        self.assertIn("финансовые потери", grounded_guard_fallback(question, error, facts=facts))
+
+    def test_unrequested_baggage_does_not_displace_benefit_answer(self):
+        answer = "Выплата может снизить финансовые потери при задержке. Покрытие багажа не подтверждено."
+        self.assertEqual(_trim_unrequested_baggage_discussion("Почему полезна страховка?", answer), "Выплата может снизить финансовые потери при задержке.")
+        self.assertEqual(_trim_unrequested_baggage_discussion("Почему полезна страховка багажа?", answer), answer)
+
+
+if __name__ == "__main__":
+    unittest.main()

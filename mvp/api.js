@@ -43,6 +43,15 @@ function showMvpForecast() {
 }
 
 function markMvpFlightSimulation() {
+  const results = document.querySelector('#app[data-page="10"] .scheduleResultsGrid');
+  if (results) {
+    if (results.nextElementSibling?.classList.contains('scheduleDataNotice')) return;
+    const notice = document.createElement('small');
+    notice.className = 'flightDataNotice scheduleDataNotice';
+    notice.textContent = 'Учебные примеры рейсов. Статус не подтверждается в реальном времени.';
+    results.after(notice);
+    return;
+  }
   const card = document.querySelector('.flightCard');
   if (!card || card.querySelector('.flightDataNotice')) return;
   const note = document.createElement('small');
@@ -87,7 +96,7 @@ function showMvpPolicyNumber() {
 }
 
 function showMvpPurchaseError(message) {
-  const button = [...document.querySelectorAll('#app button')].find(item => item.textContent.trim() === 'Продолжить');
+  const button = document.getElementById('demoCheckoutSubmit') || [...document.querySelectorAll('#app button')].find(item => item.textContent.trim() === 'Продолжить');
   if (!button) return;
   let status = document.getElementById('mvp-purchase-error');
   if (!status) {
@@ -147,7 +156,7 @@ function showMvpClaimResult(amount, explanation, canContinue) {
   const formulaElement = document.getElementById('formula');
   const claimButton = document.getElementById('claimBtn');
   if (!amountElement || !formulaElement || !claimButton) return;
-  amountElement.textContent = amount === null ? '—' : `${amount.toLocaleString('ru-RU')} ₽`;
+  amountElement.textContent = amount === null ? '—' : typeof amount === 'string' ? amount : `${amount.toLocaleString('ru-RU')} ₽`;
   formulaElement.textContent = explanation;
   claimButton.disabled = !canContinue;
 }
@@ -327,16 +336,20 @@ async function askMvpAssistant() {
         question,
         history: history.slice(0, -2).slice(-8).map(item => ({role: item.ai ? 'assistant' : 'user', content: item.text.replace(/^Ответ\n/, '')})),
         policy_id: mvpPolicy?.policy_id || null,
+        product_id: mvpPolicy?.product_id || (insured && ['ALFA-SR', 'EVRO-SR'].includes(plan) ? plan : null),
+        trip_context: window.currentAssistantTripContext?.() || null,
         external_ai_consent: true
       })
     });
     const result = await response.json();
     if (!response.ok) throw new Error(result.detail || 'Не удалось получить ответ помощника.');
     placeholder.text = `Ответ\n${result.answer}`;
+    placeholder.mode = result.mode || 'LOCAL';
     placeholder.sources = result.citations.filter(item => item.rule_id === 'WEB-OFFICIAL').map(item => ({source_document: item.source_document, title: item.text.split(':').slice(1).join(':').split('. ')[0], checked: new Date().toISOString().slice(0, 10)}));
   } catch (error) {
     const message = error instanceof TypeError ? 'Сервер помощника недоступен.' : error.message;
     placeholder.text = `${message} Попробуйте позже.`;
+    placeholder.failedQuestion = question;
   }
   if (chat) render();
 }

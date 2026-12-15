@@ -1,0 +1,18 @@
+{
+  "run_id": "v13-main-20261214T072638Z",
+  "split": "main",
+  "status": "INTERRUPTED_AFTER_VALIDATOR_GAP",
+  "dataset_count": 2000,
+  "completed_cases": 120,
+  "api_requests": 161,
+  "api_tokens_used": 190710,
+  "mode_counts": {
+    "GIGACHAT": 116,
+    "LOCAL": 0,
+    "FALLBACK": 4,
+    "ERROR": 0
+  },
+  "mean_response_seconds": 2.265,
+  "reason": "Stopped after a factual threshold-guard gap was found; results are preserved and excluded from complete-run comparisons.",
+  "result_file": "v13-main-20261214T072638Z.jsonl"
+}

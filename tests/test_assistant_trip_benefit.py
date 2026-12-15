@@ -43,6 +43,19 @@ class AssistantTripBenefitTest(unittest.TestCase):
         self.assertEqual(_trim_unrequested_baggage_discussion("Почему полезна страховка?", answer), "Выплата может снизить финансовые потери при задержке.")
         self.assertEqual(_trim_unrequested_baggage_discussion("Почему полезна страховка багажа?", answer), answer)
 
+    def test_personal_benefit_after_baggage_discussion_stays_on_current_question(self):
+        history = [{"role": "user", "content": "А багаж покрывается?"}, {"role": "assistant", "content": "В карточках покрытие багажа не подтверждено."}]
+        question = "Почему страховка полезна для моей поездки?"
+        facts = [
+            {"rule_id": "ALFA-SR-DELAY"},
+            {"rule_id": "EVRO-SR-DELAY"},
+            {"rule_id": "SELECTED-TRIP-CONTEXT", "trip_origin": self.trip["origin"], "trip_destination": self.trip["destination"], "trip_flight_number": self.trip["flight_number"]},
+        ]
+        answer = grounded_guard_fallback(question, "В текущих карточках условия страхования багажа не подтверждены.", history, facts=facts)
+        self.assertIn("Новосибирск — Екатеринбург", answer)
+        self.assertNotIn("багажа", answer)
+        self.assertEqual(_trim_unrequested_baggage_discussion(question, "Выплата может помочь при задержке. Покрытие багажа не подтверждено.", history), "Выплата может помочь при задержке.")
+
 
 if __name__ == "__main__":
     unittest.main()

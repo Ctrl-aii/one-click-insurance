@@ -1603,6 +1603,11 @@ def grounded_guard_fallback(question: str, error: str, history: list[dict[str, s
     intent = primary_user_intent(question, history)
     rule_ids = {item.get("rule_id") for item in facts or []}
     current_products = {product_id for product_id in ("ALFA-SR", "EVRO-SR") if any(str(rule_id).startswith(f"{product_id}-") for rule_id in rule_ids)}
+    if current_products and not claim_result and asks_for_insurance_benefit(question) and not re.search(BAGGAGE_TERM_PATTERN, query):
+        trip_fact = next((item for item in facts or [] if item.get("trip_destination")), None)
+        if trip_fact and asks_for_trip_specific_context(question, history):
+            return local_trip_benefit_answer({"origin": trip_fact.get("trip_origin"), "destination": trip_fact["trip_destination"], "flight_number": trip_fact.get("trip_flight_number")})
+        return local_product_answer(sorted(current_products), question)
     if current_products and problem.startswith("карточки описывают расчет выплаты за задержку"):
         trip_fact = next((item for item in facts or [] if item.get("trip_destination")), None)
         if trip_fact and asks_for_trip_specific_context(question, history):
@@ -2350,7 +2355,8 @@ def explain_general(question: str, sources: list[dict[str, str]] | None = None, 
 
 def _trim_unrequested_baggage_discussion(question: str, content: str, history=None) -> str:
     user_context = " ".join([question] + [turn["content"] for turn in history or [] if turn.get("role") == "user" and isinstance(turn.get("content"), str)]).lower().replace("ё", "е")
-    if not asks_for_insurance_benefit(question) or re.search(BAGGAGE_TERM_PATTERN, user_context):
+    current_question = question.lower().replace("ё", "е")
+    if not asks_for_insurance_benefit(question) or re.search(BAGGAGE_TERM_PATTERN, current_question) or not re.search(r"(?:мо(?:ей|ю)|выбранн\w*)\s+поездк\w*", current_question) and re.search(BAGGAGE_TERM_PATTERN, user_context):
         return content
     sentences = re.split(r"(?<=[.!?;])\s+|\n+", content.strip())
     return " ".join(sentence for sentence in sentences if not re.search(BAGGAGE_TERM_PATTERN, sentence.lower().replace("ё", "е")))

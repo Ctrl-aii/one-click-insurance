@@ -490,6 +490,7 @@ render = function () {
   }
   if (flightState.authOpen) renderAuth();
   showMvpForecast();
+  if (!app.querySelector('.floatingAI')) app.insertAdjacentHTML('beforeend', widget());
 };
 
 function openFlightAuth(next) {
@@ -1229,3 +1230,14 @@ window.retryMvpAssistant = async function (index) {
   field.value = question;
   await askMvpAssistant();
 };
+function updateMobileViewport() {
+  const viewport = window.visualViewport;
+  const height = viewport?.height || window.innerHeight;
+  document.documentElement.style.setProperty('--mobile-viewport-height', height + 'px');
+  document.documentElement.style.setProperty('--mobile-viewport-top', (viewport?.offsetTop || 0) + 'px');
+  document.body.classList.toggle('mobileKeyboardOpen', height < window.innerHeight * .75);
+}
+window.visualViewport?.addEventListener('resize', updateMobileViewport);
+window.visualViewport?.addEventListener('scroll', updateMobileViewport);
+window.addEventListener('resize', updateMobileViewport);
+updateMobileViewport();

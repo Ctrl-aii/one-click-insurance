@@ -18,16 +18,13 @@ class WeatherAdviceTest(unittest.TestCase):
         self.assertTrue(all(item["demo"] for item in results))
         self.assertEqual(before, repr(PRODUCTS))
 
-    def test_trip_forecast_uses_departure_coordinates(self):
+    def test_trip_without_schedule_does_not_use_whole_day_as_flight_forecast(self):
         trip = {"origin": "Москва", "departure_date": date.today().isoformat(), "origin_lat": 55.75, "origin_lon": 37.61, "destination_lat": 62.03, "destination_lon": 129.73}
-        daily = {"time": [trip["departure_date"]], "temperature_2m_min": [-12], "wind_gusts_10m_max": [75], "snowfall_sum": [5]}
-        with patch.object(product_api, "database") as database, patch.object(product_api, "fetch_json", return_value={"daily": daily}) as fetch:
+        with patch.object(product_api, "database") as database, patch.object(product_api, "fetch_json") as fetch:
             database.return_value.__enter__.return_value.execute.return_value.fetchone.return_value = trip
             result = product_api.trip_weather("trip", "owner")
-            query = parse_qs(urlparse(fetch.call_args.args[0]).query)
-            self.assertEqual(query["latitude"], ["55.75"])
-            self.assertEqual(result["risk"], "high")
-            self.assertFalse(result["demo"])
+            fetch.assert_not_called()
+            self.assertEqual(result["risk"], "unavailable")
             self.assertEqual(database.return_value.__enter__.return_value.execute.call_args.args[1], ("trip", "owner"))
 
     def test_unavailable_source_does_not_imply_low_risk(self):

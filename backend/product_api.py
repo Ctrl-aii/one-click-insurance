@@ -26,7 +26,7 @@ from backend.product_rules import PRODUCTS, asks_for_insurance_benefit, asks_for
 from backend.ticket_prices import estimate_ticket_price_rub, known_city_coordinates
 from backend.official_web import search_official
 from backend.local_storage import migrate_legacy_database, product_database_path
-from backend.weather_advice import weather_advice
+from backend.flight_weather import flight_weather_advice
 
 
 DATABASE = product_database_path()
@@ -426,35 +426,12 @@ def complete_trip(trip_id: str, account_id: str = Depends(user_id)):
 
 
 @router.get("/trips/{trip_id}/weather")
-def trip_weather(trip_id: str, account_id: str = Depends(user_id), scenario: Literal["low", "high", "unavailable"] | None = None):
+def trip_weather(trip_id: str, account_id: str = Depends(user_id), scenario: Literal["low", "medium", "high", "unavailable"] | None = None):
     with database() as connection:
         trip = connection.execute("SELECT * FROM trips WHERE id=? AND user_id=?", (trip_id, account_id)).fetchone()
     if not trip:
         raise HTTPException(404, "Поездка не найдена.")
-    target = date.fromisoformat(trip["departure_date"])
-    if scenario:
-        return weather_advice(trip["origin"], target.isoformat(), scenario=scenario)
-    origin = known_city_coordinates(trip["origin"])
-    latitude = trip["origin_lat"] if trip["origin_lat"] is not None else (origin or {}).get("latitude")
-    longitude = trip["origin_lon"] if trip["origin_lon"] is not None else (origin or {}).get("longitude")
-    if target < date.today() or (target - date.today()).days > 15 or latitude is None or longitude is None:
-        return weather_advice(trip["origin"], target.isoformat())
-    url = "https://api.open-meteo.com/v1/forecast?" + urlencode({
-        "latitude": latitude, "longitude": longitude,
-        "daily": "temperature_2m_min,wind_gusts_10m_max,snowfall_sum",
-        "forecast_days": 16, "timezone": "auto",
-    })
-    try:
-        daily = fetch_json(url)["daily"]
-        index = daily["time"].index(target.isoformat())
-        temperature = daily["temperature_2m_min"][index]
-        wind = daily["wind_gusts_10m_max"][index]
-        snow = daily["snowfall_sum"][index]
-        if any(value is None for value in (temperature, wind, snow)):
-            raise ValueError("missing weather")
-    except (OSError, KeyError, ValueError, IndexError, TypeError):
-        return weather_advice(trip["origin"], target.isoformat())
-    return weather_advice(trip["origin"], target.isoformat(), temperature, wind, snow)
+    return flight_weather_advice(dict(trip), fetch_json, rasp.airport_coordinates, scenario)
 
 
 class PolicyInput(BaseModel):
@@ -801,6 +778,13 @@ def build_assistant_tools(account_id: str, trip: dict | None, policy: dict | Non
     def get_weather(arguments):
         city = str(arguments.get("city", "")).strip()[:80]
         raw_date = str(arguments.get("date", "")).strip()
+        if trip_data and trip_data.get("departure_at") and (not city or city in {trip_data.get("origin"), trip_data.get("destination")}) and (not raw_date or raw_date in {str(trip_data.get("departure_at", ""))[:10], str(trip_data.get("arrival_at", ""))[:10]}):
+            forecast = flight_weather_advice(dict(trip_data), fetch_json, rasp.airport_coordinates)
+            text = forecast["title"] + ". " + forecast["message"] + " " + forecast["recommendation"] + " " + forecast["notice"]
+            for endpoint in forecast["airports"]:
+                if endpoint.get("window_start"):
+                    text += f" {endpoint['role']}: интервал {endpoint['window_start']} — {endpoint['window_end']}."
+            return {**forecast, "source_status": forecast["status"], "citations": [{"rule_id": "WEATHER-FORECAST", "text": text, "source_document": "Open-Meteo", "source_version": "flight-window-v2"}]}
         target = None
         if raw_date:
             try:

@@ -670,27 +670,34 @@ loadMvpForecast = async function () {
 };
 
 function setWeatherScenario(scenario) {
-  weatherScenario = ['low', 'high', 'unavailable'].includes(scenario) ? scenario : null;
+  weatherScenario = ['low', 'medium', 'high', 'unavailable'].includes(scenario) ? scenario : null;
   loadMvpForecast();
 }
 
+function weatherTimeLabel(value) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}:\d{2})(?::\d{2})?(Z|[+-]\d{2}:\d{2})$/.exec(value || '');
+  return match ? match[3] + '.' + match[2] + ' ' + match[4] + ' (UTC' + (match[5] === 'Z' ? '+00:00' : match[5]) + ')' : 'Время рейса неизвестно';
+}
+
 showMvpForecast = function () {
-  if (![1, 3].includes(page)) return;
+  if (![1, 3].includes(page) && !(page === 5 && flightState.tripView === 'detail')) return;
   const insurance = app.querySelector('.compactInsurance');
-  if (!insurance) return;
-  let hint = insurance.querySelector('.weatherAdvice');
+  const forecastHost = app.querySelector('.tripGrid') || (page === 5 ? app.querySelector('.ticketsGrid') : null) || insurance;
+  if (!forecastHost) return;
+  let hint = app.querySelector('.weatherAdvice');
   if (!hint) {
     hint = document.createElement('aside');
     hint.className = 'weatherAdvice';
     hint.setAttribute('aria-live', 'polite');
-    insurance.querySelector('.tripPolicyOptions')?.before(hint);
+    forecastHost.prepend(hint);
   }
+  if (hint.parentElement !== forecastHost) forecastHost.prepend(hint);
   const weather = flightState.weather;
   const demoControls = new URLSearchParams(location.search).get('weatherDemo') === '1'
-    ? '<div class="weatherDemoControls">' + [['low', 'Обычный прогноз'], ['high', 'Повышенный риск'], ['unavailable', 'Нет данных']].map(([value, label]) => `<button type="button" class="alt" aria-pressed="${weatherScenario === value}" onclick="setWeatherScenario('${value}')">${label}</button>`).join('') + '</div>' : '';
+    ? '<div class="weatherDemoControls">' + [['low', 'LOW'], ['medium', 'MEDIUM'], ['high', 'HIGH'], ['unavailable', 'Нет данных']].map(([value, label]) => `<button type="button" class="alt" aria-pressed="${weatherScenario === value}" onclick="setWeatherScenario('${value}')">${label}</button>`).join('') + '</div>' : '';
   const html = weather
-    ? `<small>${esc(weather.demo ? 'Демо-сценарий' : 'Прогноз погоды · Open-Meteo')}${weather.city ? ' · ' + esc(weather.city) : ''}${weather.date ? ' · ' + esc(weather.date) : ''}</small><p>${esc(weather.message)}</p><p>${esc(weather.recommendation || '')}</p><small>${esc(weather.notice || 'Прогноз не подтверждает задержку рейса.')}</small>${demoControls}`
-    : '<p>Проверяем прогноз для города вылета…</p>' + demoControls;
+    ? `<small>${esc(weather.demo ? 'Демо-сценарий' : 'Прогноз погоды · Open-Meteo')}</small><h3>${esc(weather.title || 'Погодная рекомендация')}</h3>${Array.isArray(weather.airports) && weather.airports.some(item => item.risk_factors?.length) ? '<div class="weatherRiskReasons"><strong>Факторы, повлиявшие на оценку</strong>' + weather.airports.filter(item => item.risk_factors?.length).map(item => '<p>' + esc(item.role) + ' · ' + esc(item.airport) + ' — <strong>' + item.risk_factors.map(factor => esc(factor.text)).join('; ') + '</strong></p>').join('') + '</div>' : ''}${Array.isArray(weather.airports) ? '<div class="weatherAirports">' + weather.airports.map(item => `<div class="weatherAirport"><strong>${esc(item.role)} · ${esc(item.airport)} (${esc(item.city)})</strong><small>${item.event_at ? esc(weatherTimeLabel(item.event_at)) : 'Время рейса неизвестно'}${item.window_start ? '<br>Прогноз ±2 часа · ' + esc(weatherTimeLabel(item.window_start)) + ' — ' + esc(weatherTimeLabel(item.window_end)) : ''}</small>${item.summary ? '<p>' + esc(item.summary) + '</p>' : ''}</div>`).join('') + '</div>' : ''}${Array.isArray(weather.airports) ? '' : '<p>' + esc(weather.message) + '</p>'}<p>${esc(weather.recommendation || '')}</p><small>${esc(weather.notice || 'Прогноз не подтверждает задержку рейса.')}</small>${demoControls}`
+    : '<p>Проверяем прогноз для аэропортов вылета и прилёта…</p>' + demoControls;
   if (hint.innerHTML !== html) hint.innerHTML = html;
   hint.dataset.risk = weather?.risk || 'unavailable';
 };
@@ -1056,6 +1063,8 @@ function openSavedTrip(index) {
   if (!trip) return;
   if (flightState.tripId !== trip.id) window.resetPayoutCalculator?.();
   flightState.tripView = 'detail';
+  flightState.weather = null;
+  weatherScenario = null;
   flightState.tripId = trip.id;
   flightState.selected = savedTripFlight(trip);
   from = trip.origin;
@@ -1070,6 +1079,7 @@ function openSavedTrip(index) {
   insured = policy;
   mvpPolicy = policy ? {policy_id: trip.policy_id, plan_id: trip.plan_id, product_id: trip.product_id, model_id: trip.model_id, rules_version: trip.rules_version, price_rub: trip.price_rub} : null;
   originalGo(5);
+  loadMvpForecast();
 }
 
 restoreFlightAccount();

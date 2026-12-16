@@ -7,20 +7,20 @@
     {
       "file": "final-report-v13.md",
       "source": "tests/gigachat_eval/v13/final-report-v13.md",
-      "sha256": "476fce6f94ea807adad60712b72eb11ece8db58ce5417907273edece78916b1f",
-      "bytes": 34671
+      "sha256": "0234bd1dd53d866ba515bf32d580c96a3698298d715c90cabce65bca2743cf45",
+      "bytes": 34446
     },
     {
       "file": "final-summary-v13.json",
       "source": "tests/gigachat_eval/v13/final-summary-v13.json",
-      "sha256": "6bb74eb073f94a1b1983852761a92ebd31e7676a483bfa2e651b293c9db6a1d6",
-      "bytes": 103356
+      "sha256": "66f2ed05225ea0696a5e6b20e2e17c46bd9e13ef000759c51231467de70ec2cd",
+      "bytes": 100612
     },
     {
       "file": "manual-naturalness-review-v13.csv",
       "source": "tests/gigachat_eval/v13/manual-naturalness-review-v13.csv",
-      "sha256": "3a1c78ff06daf0ab7b8b749ebd165c13bbcf9e20938136b61c02be8756e9c15d",
-      "bytes": 15699
+      "sha256": "78c5c90ed9b33f05bc8eb703d0e685bd3e2baaab5adb12693bcd41b6450879e5",
+      "bytes": 15640
     }
   ],
   "raw_results": [
@@ -28,22 +28,23 @@
       "split": "main",
       "source": "tests/gigachat_eval/v13/v13-main-20261214T103703Z.jsonl",
       "cases": 2000,
-      "sha256": "5d46062b8d98d3c5b0808d73399f4f9179a7bcfff33fda30dd14f7b604e8a0f1",
-      "bytes": 13323703
+      "sha256": "3217e4e33611a2c43408ede3bccb1d3ac09f00396d06a776b58a9ba74c5cc637",
+      "bytes": 13321703
     },
     {
       "split": "control",
       "source": "tests/gigachat_eval/v13/v13-control-20261214T123610Z.jsonl",
       "cases": 300,
-      "sha256": "f3fc2bfa3e414e660bf670fdfa95ad688c3e4f953e322e188d5bfa5114124ff2",
-      "bytes": 2002731
+      "sha256": "c3b31335e91d2b4793975baadd088f2c7a19f7b130c8648d7f268ad48884939d",
+      "bytes": 2002431
     },
     {
       "split": "naturalness",
       "source": "tests/gigachat_eval/v13/v13-naturalness-20261214T125435Z.jsonl",
       "cases": 30,
-      "sha256": "f83f39c63ac1295391f46a97d10428ecab52cd6c88510536171b9eb3d4229dfa",
-      "bytes": 184849
+      "sha256": "2b3dc656fe8d51256776a67e13ad1435acb557b2596f7de8c16673a8a70fadac",
+      "bytes": 184819
     }
-  ]
+  ],
+  "hash_source": "Git blob bytes (UTF-8 with LF); local Windows checkout line endings may differ"
 }

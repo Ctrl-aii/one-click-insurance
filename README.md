@@ -127,6 +127,10 @@ flowchart TD
 | [`TECHNICAL.md`](TECHNICAL.md) | Подробная техническая документация и история |
 | [`frontend/`](frontend/) | Дополнительный интерфейс; не основной путь запуска |
 
+## Материалы финальной защиты
+
+[Сценарий демонстрации](FINAL-DEMO.md) · [Структура презентации](FINAL-PRESENTATION.md) · [Чек-лист приёмки](FINAL-ACCEPTANCE.md)
+
 ## Управление проектом
 
 [Бэклог](BACKLOG.md) · [Issues](https://github.com/Ctrl-aii/one-click-insurance/issues) · [Pull requests](https://github.com/Ctrl-aii/one-click-insurance/pulls) · [Приёмка #28](https://github.com/Ctrl-aii/one-click-insurance/issues/28)

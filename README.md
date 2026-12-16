@@ -86,11 +86,11 @@ flowchart TD
 |---:|---:|---:|---:|
 | 2 330 | 3 354 | 3 937 617 | 3,57–4,32 с |
 
-В среднем 1 690 токенов на тестовый сценарий и 1 174 токена на API-запрос (расчёт по сохранённым итогам). Расход на реальный пользовательский вопрос и денежная стоимость не подтверждены. [Метрики и токеномика](docs/metrics.md).
+В среднем 1 690 токенов на тестовый сценарий и 1 174 токена на API-запрос (расчёт по сохранённым итогам). Модель по умолчанию — GigaChat 2 Lite (`GigaChat-2`). Модель исторического прогона, расход на реальный пользовательский вопрос и денежная стоимость не подтверждены. [Метрики и токеномика](docs/metrics.md).
 
 По сохранённому отчёту v13: 804/1849 основных оценённых сценариев прошли строгую автоматическую проверку (43,48%); 132/279 контрольных (47,31%). Цель 95% не достигнута. Оценщик частично использует прежние правила. Итоговый пользовательский тест и приёмка общей сборки ещё не подтверждены.
 
-[Отчёт эксперимента](tests/gigachat_eval/v13/final-report-v13.md) · [Карточки продуктов](docs/policy-products.md) · [Повторная проверка](docs/retetest-products.md)
+[Отчёт эксперимента](tests/gigachat_eval/v13/final-report-v13.md) · [Карточки продуктов](docs/policy-products.md) · [Повторная проверка](docs/retetest-products.md) · [Карточки XLSX](docs/insurance/README.md) · [Эталоны обращений](docs/passenger-qa-reference.md)
 
 ## Команда
 
@@ -112,8 +112,8 @@ flowchart TD
 | Backend | [#25](https://github.com/Ctrl-aii/one-click-insurance/issues/25), [PR #45](https://github.com/Ctrl-aii/one-click-insurance/pull/45) | Погодные уровни LOW/MEDIUM/HIGH, оба аэропорта и интервал ±2 часа |
 | Расчёт и ИИ | [#5](https://github.com/Ctrl-aii/one-click-insurance/issues/5) | Финальная проверка |
 | UI | [PR #46](https://github.com/Ctrl-aii/one-click-insurance/pull/46) | Слито; независимый QA ожидается |
-| Аналитика | [PR #41](https://github.com/Ctrl-aii/one-click-insurance/pull/41), [PR #43](https://github.com/Ctrl-aii/one-click-insurance/pull/43) | На приёмке |
-| Страховые правила | [PR #44](https://github.com/Ctrl-aii/one-click-insurance/pull/44) | На приёмке |
+| Аналитика | [PR #41](https://github.com/Ctrl-aii/one-click-insurance/pull/41), [PR #43](https://github.com/Ctrl-aii/one-click-insurance/pull/43) | Документы слиты; сквозная приёмка ожидается |
+| Страховые правила | [PR #44](https://github.com/Ctrl-aii/one-click-insurance/pull/44) | Карточки слиты; независимая сверка ожидается |
 | QA | [#9](https://github.com/Ctrl-aii/one-click-insurance/issues/9), [#27](https://github.com/Ctrl-aii/one-click-insurance/issues/27) | Итоговый отчёт ожидается |
 
 ## Документация и структура
@@ -129,7 +129,7 @@ flowchart TD
 
 ## Материалы финальной защиты
 
-[Сценарий демонстрации](FINAL-DEMO.md) · [Структура презентации](FINAL-PRESENTATION.md) · [Чек-лист приёмки](FINAL-ACCEPTANCE.md)
+[Сценарий демонстрации](FINAL-DEMO.md) · [Подробный путь пассажира](docs/final-passenger-scenario.md) · [Структура презентации](FINAL-PRESENTATION.md) · [Чек-лист приёмки](FINAL-ACCEPTANCE.md)
 
 ## Управление проектом
 

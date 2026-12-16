@@ -20,9 +20,9 @@ from pydantic import BaseModel, Field, model_validator
 
 from backend.mvp_rules import delay_minutes_from_hours, evaluate_claim
 from backend.mvp_knowledge import airspace_refund_answer, asks_for_trip_specific_context, contextualize_question, conversational_answer, local_trip_answer, mentioned_plan, retrieve_clauses, retrieve_current_help_clauses
-from backend.gigachat_client import GigaChatError, configured as gigachat_configured, explain as gigachat_explain, explain_general as gigachat_explain_general, explain_calculation as gigachat_explain_calculation, explain_weather as gigachat_explain_weather, explain_with_tools as gigachat_explain_with_tools
+from backend.gigachat_client import GigaChatError, asks_for_exact_payout, known_delay_minutes, configured as gigachat_configured, explain as gigachat_explain, explain_general as gigachat_explain_general, explain_calculation as gigachat_explain_calculation, explain_weather as gigachat_explain_weather, explain_with_tools as gigachat_explain_with_tools
 from backend import rasp
-from backend.product_rules import PRODUCTS, asks_for_insurance_benefit, asks_for_product_catalog, current_product_context_facts, evaluate_policy_product, evaluate_product_claim, get_product, local_product_answer, local_trip_benefit_answer, product_facts, public_product
+from backend.product_rules import PRODUCTS, asks_for_insurance_benefit, asks_for_product_catalog, current_product_context_facts, evaluate_policy_product, evaluate_product_claim, get_product, local_product_answer, local_trip_benefit_answer, mentioned_product_ids, product_facts, public_product
 from backend.ticket_prices import estimate_ticket_price_rub, known_city_coordinates
 from backend.official_web import search_official
 from backend.local_storage import migrate_legacy_database, product_database_path
@@ -699,6 +699,29 @@ def build_assistant_tools(account_id: str, trip: dict | None, policy: dict | Non
     trip_data = dict(trip) if trip and asks_for_trip_specific_context(question, history) else None
     policy_data = dict(policy) if policy else None
     selected_product_id = (policy_data or {}).get("product_id") if policy_data else product_context_id
+    named_products = mentioned_product_ids(question)
+    condition_text = question.lower().replace("ё", "е")
+    condition_match = re.search(r"(?:все\s+)?(?:остальн\w*|друг\w*)\s+услов\w*\s+(?:выполнен\w*|соблюден\w*)|все\s+услов\w*\s+(?:выполнен\w*|соблюден\w*)", condition_text)
+    assume_conditions = bool(condition_match and not re.search(r"\bне\s*$", condition_text[:condition_match.start()]))
+
+    def claim_payload(arguments):
+        payload = dict(arguments)
+        payload["mode"] = "DEMO"
+        model_assumption = payload.pop("all_other_conditions_met", False)
+        hypothetical = assume_conditions or model_assumption is True
+        if hypothetical:
+            for field, value in (("carrier_proof", True), ("territory_ok", True), ("previous_payout_paid", False), ("risk_included", True), ("period_ok", True), ("purchase_location_ok", True)):
+                payload.setdefault(field, value)
+        return payload, hypothetical
+
+    def describe_assumptions(result, hypothetical):
+        if result.get("amount") == 0 and result.get("assessment", {}).get("threshold_not_met"):
+            result["explanation"] += f" По учебной формуле — 0 {'€' if result['currency'] == 'EUR' else '₽'}."
+        if hypothetical:
+            result["hypothetical"] = True
+            result["assumptions"] = ["Остальные условия считаются выполненными по условию вопроса; документы и остаток лимита не проверены."]
+            result["explanation"] = "При допущении, что остальные условия выполнены: " + result["explanation"]
+        return result
 
     def search_knowledge(arguments):
         query = str(arguments.get("query", "")).strip()[:180]
@@ -862,15 +885,26 @@ def build_assistant_tools(account_id: str, trip: dict | None, policy: dict | Non
         return {"status": "LIVE" if sources else "UNAVAILABLE", "source_status": "LIVE" if sources else "UNAVAILABLE", "sources": sources, "citations": sources, "message": "" if sources else "Подходящие официальные страницы не найдены."}
 
     def calculate_claim(arguments):
-        if existing_calculation:
+        requested_product = named_products[0] if len(named_products) == 1 else arguments.get("product_id") or selected_product_id
+        if len(named_products) > 1:
+            return {"status": "NEED_COMPARISON", "source_status": "NEED_INFO", "message": "В вопросе названы несколько карточек. Используй compare_demo_claims."}
+        if arguments.get("product_id") and arguments["product_id"] not in PRODUCTS:
+            return {"status": "INVALID_ARGUMENTS", "source_status": "INVALID", "message": "Неизвестная учебная карточка."}
+        payload, hypothetical = claim_payload(arguments)
+        reuse_calculation = (
+            existing_calculation and claim_request and not hypothetical
+            and requested_product == existing_calculation.get("product_id")
+            and all(payload[key] == claim_request.get(key) for key in payload if key != "mode")
+        )
+        if reuse_calculation:
             return {"status": existing_calculation.get("status", "CALCULATED"), "source_status": "SIMULATED", "calculation": existing_calculation, "citations": [{"rule_id": "PROGRAM-CALCULATION", "text": json.dumps(existing_calculation, ensure_ascii=False, default=str), "source_document": existing_calculation.get("source_document", "server_calculator"), "source_version": existing_calculation.get("rules_version", "")}]}
-        if not policy_data:
+        if not policy_data and requested_product not in PRODUCTS:
             return {"status": "NEED_INFO", "source_status": "NEED_INFO", "message": "Для расчёта сначала нужно выбрать учебный продукт для поездки."}
         event_type = str(arguments.get("event_type", "delay"))
-        payload = dict(arguments)
-        payload.setdefault("mode", "DEMO")
         try:
-            if policy_data.get("product_id"):
+            if requested_product in PRODUCTS and (not policy_data or requested_product != policy_data.get("product_id") or named_products or hypothetical):
+                result = evaluate_product_claim(requested_product, payload)
+            elif policy_data.get("product_id"):
                 result = evaluate_policy_product(policy_data, payload)
             else:
                 minutes = payload.get("delay_minutes")
@@ -882,20 +916,20 @@ def build_assistant_tools(account_id: str, trip: dict | None, policy: dict | Non
                 )
         except (ValueError, KeyError, TypeError) as error:
             return {"status": "INVALID_ARGUMENTS", "source_status": "INVALID", "message": str(error)}
+        result = describe_assumptions(result, hypothetical)
         citation = {"rule_id": "PROGRAM-CALCULATION", "text": json.dumps(result, ensure_ascii=False, default=str), "source_document": result.get("source_document", "server_calculator"), "source_version": result.get("rules_version", "")}
         return {"status": result.get("status", "CALCULATED"), "source_status": "SIMULATED", "calculation": result, "citations": [citation]}
 
     def compare_claims(arguments):
-        if policy_data:
+        if policy_data and len(named_products) < 2 and not re.search(r"сравн|обе|обоим|по каждой", condition_text):
             return {"status": "SELECTED_POLICY_ONLY", "source_status": "SIMULATED", "message": "Для выбранного полиса используй расчёт только по его карточке."}
-        payload = dict(arguments)
-        payload["mode"] = "DEMO"
+        payload, hypothetical = claim_payload(arguments)
         payload["policy_active"] = True
         payload["version_confirmed"] = True
         calculations = []
         citations = []
         for product_id in PRODUCTS:
-            result = evaluate_product_claim(product_id, payload)
+            result = describe_assumptions(evaluate_product_claim(product_id, payload), hypothetical)
             calculations.append(result)
             citations.append({
                 "rule_id": f"{product_id}-PROGRAM-CALCULATION",
@@ -1013,15 +1047,34 @@ def assistant(body: AssistantInput, account_id: str = Depends(user_id)):
             ])
         else:
             calculation = evaluate_claim(policy["plan_id"], body.claim_request.event_type, body.claim_request.delay_hours, body.claim_request.expenses_rub, body.claim_request.carrier_confirmed, body.claim_request.expense_documents, delay_minutes=body.claim_request.delay_minutes)
+    named_products = mentioned_product_ids(question)
+    delay_minutes = known_delay_minutes(question, body.history)
+    if calculation and (
+        len(named_products) == 1 and named_products[0] != calculation.get("product_id")
+        or delay_minutes is not None and delay_minutes != calculation.get("delay_minutes")
+    ):
+        calculation = None
+        context_facts = [fact for fact in context_facts if fact.get("rule_id") != "PROGRAM-CALCULATION"]
     handlers = build_assistant_tools(account_id, trip_data, policy_data, question, body.claim_request.model_dump(exclude_none=True) if body.claim_request else None, calculation, selected_product_id, body.history)
+    question_calculation = None
+    if asks_for_exact_payout(question) and delay_minutes is not None:
+        tool_name = "compare_demo_claims" if len(named_products) > 1 or not named_products and selected_product_id not in PRODUCTS else "calculate_demo_claim"
+        tool_result = handlers[tool_name]({"event_type": "delay", "delay_minutes": delay_minutes})
+        if tool_result.get("calculation"):
+            question_calculation = tool_result["calculation"]
+            if question_calculation.get("hypothetical") or question_calculation.get("status") == "COMPARISON" and all(item.get("hypothetical") for item in question_calculation.get("calculations", [])):
+                calculation = question_calculation
+                context_facts = [fact for fact in context_facts if fact.get("rule_id") != "PROGRAM-CALCULATION"]
+                context_facts.extend(tool_result.get("citations", []))
     if gigachat_configured():
         try:
             result = gigachat_explain_with_tools(question, handlers, history=body.history, facts=context_facts, claim_result=calculation)
             return {"mode": result.get("mode", "GIGACHAT"), "answer": result["answer"], "citations": result.get("citations", []), "calculation": result.get("calculation") or calculation, "tool_calls": result.get("tool_calls", []), "tool_statuses": result.get("tool_statuses", [])}
         except GigaChatError:
             pass
+    calculation = question_calculation or calculation
     if calculation:
-        answer = calculation.get("explanation") or "Программный расчёт завершён, но пояснение недоступно."
+        answer = calculation.get("explanation") or "\n".join(f"{PRODUCTS[item['product_id']]['name']}: {item['explanation']}" for item in calculation.get("calculations", [])) or "Программный расчёт завершён, но пояснение недоступно."
         mode = "FALLBACK" if gigachat_configured() else "LOCAL"
         return {"mode": mode, "answer": answer, "citations": context_facts, "calculation": calculation, "tool_calls": []}
     if policy_data and policy_data.get("product_id"):

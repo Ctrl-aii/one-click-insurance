@@ -74,6 +74,31 @@ class ProductRulesTest(unittest.TestCase):
         self.assertEqual(false_confirmation["status"], "NEED_INFO")
         self.assertIsNone(false_confirmation["amount_rub"])
 
+    def test_evroins_missing_condition_steps_match_unconfirmed_inputs(self):
+        cases = (
+            (True, True, None, ["информация о предыдущей выплате по общему лимиту"]),
+            (True, None, False, ["соответствие территории полиса"]),
+            (True, None, None, ["соответствие территории полиса", "информация о предыдущей выплате по общему лимиту"]),
+            (False, True, False, ["подтверждение перевозчика"]),
+            (False, True, None, ["подтверждение перевозчика", "информация о предыдущей выплате по общему лимиту"]),
+            (False, None, False, ["подтверждение перевозчика", "соответствие территории полиса"]),
+            (False, None, None, ["подтверждение перевозчика", "соответствие территории полиса", "информация о предыдущей выплате по общему лимиту"]),
+        )
+        all_labels = {"подтверждение перевозчика", "соответствие территории полиса", "информация о предыдущей выплате по общему лимиту"}
+        for proof, territory, previous, expected_labels in cases:
+            with self.subTest(proof=proof, territory=territory, previous=previous):
+                result = claim("EVRO-SR", 240, carrier_proof=proof, territory_ok=territory, previous_payout_paid=previous)
+                self.assertEqual(result["status"], "NEED_INFO")
+                self.assertIsNone(result["amount"])
+                self.assertCountEqual(result["missing_labels"], expected_labels)
+                steps = " ".join(result["steps"])
+                for label in expected_labels:
+                    self.assertIn(label, steps)
+                for label in all_labels.difference(expected_labels):
+                    self.assertNotIn(label, steps)
+                if proof:
+                    self.assertNotIn("перевозчика", steps)
+
     def test_preliminary_amount_uses_the_payout_calculator_input_contract(self):
         result = evaluate_product_claim("ALFA-SR", {
             "delay_minutes": 360,
@@ -92,7 +117,7 @@ class ProductRulesTest(unittest.TestCase):
             "version_confirmed": True,
         })
         self.assertEqual(missing_confirmation["status"], "NEED_INFO")
-        self.assertIn("подтверждения задержки от перевозчика", " ".join(missing_confirmation["steps"]))
+        self.assertIn("подтверждение перевозчика", " ".join(missing_confirmation["steps"]))
 
     def test_arrival_only_delay_is_denied(self):
         result = claim("ALFA-SR", 359, arrival_only=True)
@@ -125,6 +150,26 @@ class ProductRulesTest(unittest.TestCase):
 
 
 class ProductApiTest(unittest.TestCase):
+    def test_assistant_answers_for_current_named_product_even_with_other_saved_policy(self):
+        response = self.client.post(f"/api/v2/trips/{self.trip_id}/policy", headers=self.headers, json={"product_id": "EVRO-SR"})
+        self.assertEqual(200, response.status_code)
+        history = []
+        with patch.object(product_api, "gigachat_configured", return_value=True), patch.object(product_api, "gigachat_explain_with_tools", side_effect=product_api.GigaChatError("Test outage")):
+            for name, product, amount, currency in (("Альфа", "ALFA-SR", 0, "RUB"), ("Евроинс", "EVRO-SR", 50, "EUR"), ("Альфа", "ALFA-SR", 0, "RUB")):
+                question = f"Сколько составит выплата по страховке {name} при задержке рейса ровно на 4 часа, если все остальные условия выполнены?"
+                result = self.client.post("/api/v2/assistant", headers=self.headers, json={"trip_id": self.trip_id, "question": question, "history": history})
+                self.assertEqual(200, result.status_code)
+                data = result.json()
+                calculation = data["calculation"]
+                self.assertEqual((product, amount, currency), (calculation["product_id"], calculation["amount"], calculation["currency"]))
+                self.assertIn(f"{amount} {'€' if currency == 'EUR' else '₽'}", data["answer"])
+                self.assertNotIn("не хватает данных", data["answer"])
+                self.assertEqual("FALLBACK", data["mode"])
+                history.extend([{"role": "user", "content": question}, {"role": "assistant", "content": data["answer"]}])
+        with product_api.database() as connection:
+            policy = connection.execute("SELECT product_id FROM product_policies WHERE trip_id=?", (self.trip_id,)).fetchone()
+        self.assertEqual("EVRO-SR", policy["product_id"])
+
     def setUp(self):
         self.old_database = product_api.DATABASE
         self.database = Path(__file__).parent.parent / "data" / f"test-products-{uuid.uuid4()}.sqlite3"

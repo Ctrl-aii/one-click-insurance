@@ -3,6 +3,7 @@ import ssl
 from datetime import date, datetime, timedelta, timezone
 from urllib.parse import urlencode
 from urllib.request import HTTPSHandler, ProxyHandler, Request, build_opener
+from backend.flight_weather import weather_level
 
 
 SOURCE_NAME = "Open-Meteo"
@@ -90,9 +91,7 @@ def airport_weather(arrival_date: date, today: date | None = None) -> dict:
     except (OSError, ValueError, KeyError, TypeError, IndexError, json.JSONDecodeError):
         return unavailable("UNAVAILABLE", arrival_date, checked_at)
 
-    high = lowest_temperature <= -35 or highest_gust >= 70 or lowest_visibility <= 1000 or total_snowfall >= 3
-    medium = lowest_temperature <= -25 or highest_gust >= 45 or lowest_visibility <= 3000 or total_snowfall >= 1
-    risk_level = "HIGH" if high else "MEDIUM" if medium else "LOW"
+    risk_level = weather_level(lowest_temperature, highest_gust, total_snowfall, lowest_visibility)
     risk_label = {
         "HIGH": "Погода может осложнить рейс",
         "MEDIUM": "Есть погодные факторы для проверки",

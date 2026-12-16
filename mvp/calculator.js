@@ -19,7 +19,10 @@
   render = function () {
     previousRender();
     if (page !== 14) return;
+    const overlays = [...app.querySelectorAll(':scope > .overlay')];
     renderCalculatorPage();
+    app.insertAdjacentHTML('beforeend', widget());
+    overlays.forEach(overlay => app.append(overlay));
     setupMvpClaimPreview();
   };
 

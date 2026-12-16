@@ -1,0 +1,1383 @@
+{
+  "results": [
+    {
+      "name": "home",
+      "width": 320,
+      "page": 0,
+      "viewport": {
+        "width": 320,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [
+        {
+          "tag": "SECTION",
+          "text": "Пример цены · декабрь7200 ₽Москва — Санкт-Пет",
+          "class": "hot soft-glow",
+          "width": 215
+        },
+        {
+          "tag": "SECTION",
+          "text": "Пример цены · декабрь8900 ₽Москва — Псков07:0",
+          "class": "hot soft-glow",
+          "width": 215
+        }
+      ],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "calendar",
+      "width": 320,
+      "page": 0,
+      "viewport": {
+        "width": 320,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [
+        {
+          "tag": "SECTION",
+          "text": "Пример цены · декабрь7200 ₽Москва — Санкт-Пет",
+          "class": "hot soft-glow",
+          "width": 215
+        },
+        {
+          "tag": "SECTION",
+          "text": "Пример цены · декабрь8900 ₽Москва — Псков07:0",
+          "class": "hot soft-glow",
+          "width": 215
+        }
+      ],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "login",
+      "width": 320,
+      "page": 0,
+      "viewport": {
+        "width": 320,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [
+        {
+          "tag": "SECTION",
+          "text": "Пример цены · декабрь7200 ₽Москва — Санкт-Пет",
+          "class": "hot soft-glow",
+          "width": 215
+        },
+        {
+          "tag": "SECTION",
+          "text": "Пример цены · декабрь8900 ₽Москва — Псков07:0",
+          "class": "hot soft-glow",
+          "width": 215
+        }
+      ],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "register",
+      "width": 320,
+      "page": 0,
+      "viewport": {
+        "width": 320,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [
+        {
+          "tag": "SECTION",
+          "text": "Пример цены · декабрь7200 ₽Москва — Санкт-Пет",
+          "class": "hot soft-glow",
+          "width": 215
+        },
+        {
+          "tag": "SECTION",
+          "text": "Пример цены · декабрь8900 ₽Москва — Псков07:0",
+          "class": "hot soft-glow",
+          "width": 215
+        }
+      ],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "city-suggestions",
+      "width": 320,
+      "page": 0,
+      "viewport": {
+        "width": 320,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [
+        {
+          "tag": "SECTION",
+          "text": "Пример цены · декабрь7200 ₽Москва — Санкт-Пет",
+          "class": "hot soft-glow",
+          "width": 215
+        },
+        {
+          "tag": "SECTION",
+          "text": "Пример цены · декабрь8900 ₽Москва — Псков07:0",
+          "class": "hot soft-glow",
+          "width": 215
+        }
+      ],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "passengers",
+      "width": 320,
+      "page": 0,
+      "viewport": {
+        "width": 320,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [
+        {
+          "tag": "SECTION",
+          "text": "Пример цены · декабрь7200 ₽Москва — Санкт-Пет",
+          "class": "hot soft-glow",
+          "width": 215
+        },
+        {
+          "tag": "SECTION",
+          "text": "Пример цены · декабрь8900 ₽Москва — Псков07:0",
+          "class": "hot soft-glow",
+          "width": 215
+        }
+      ],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "results",
+      "width": 320,
+      "page": 10,
+      "viewport": {
+        "width": 320,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "trip",
+      "width": 320,
+      "page": 1,
+      "viewport": {
+        "width": 320,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "trip-risk",
+      "width": 320,
+      "page": 1,
+      "viewport": {
+        "width": 320,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "terms",
+      "width": 320,
+      "page": 2,
+      "viewport": {
+        "width": 320,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "compare",
+      "width": 320,
+      "page": 15,
+      "viewport": {
+        "width": 320,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "selected",
+      "width": 320,
+      "page": 11,
+      "viewport": {
+        "width": 320,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "checkout",
+      "width": 320,
+      "page": 11,
+      "viewport": {
+        "width": 320,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "confirmation",
+      "width": 320,
+      "page": 4,
+      "viewport": {
+        "width": 320,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "trips",
+      "width": 320,
+      "page": 5,
+      "viewport": {
+        "width": 320,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "ticket",
+      "width": 320,
+      "page": 5,
+      "viewport": {
+        "width": 320,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "calculator",
+      "width": 320,
+      "page": 14,
+      "viewport": {
+        "width": 320,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "calculator-result",
+      "width": 320,
+      "page": 14,
+      "viewport": {
+        "width": 320,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "chat",
+      "width": 320,
+      "page": 14,
+      "viewport": {
+        "width": 320,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "chat-keyboard",
+      "width": 320,
+      "page": 14,
+      "viewport": {
+        "width": 320,
+        "height": 440
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "login-restored-trips",
+      "width": 320,
+      "page": 5,
+      "viewport": {
+        "width": 320,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "chat-landscape",
+      "width": 320,
+      "page": 0,
+      "viewport": {
+        "width": 812,
+        "height": 375
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "home",
+      "width": 375,
+      "page": 0,
+      "viewport": {
+        "width": 375,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [
+        {
+          "tag": "SECTION",
+          "text": "Пример цены · декабрь7200 ₽Москва — Санкт-Пет",
+          "class": "hot soft-glow",
+          "width": 260
+        },
+        {
+          "tag": "SECTION",
+          "text": "Пример цены · декабрь8900 ₽Москва — Псков07:0",
+          "class": "hot soft-glow",
+          "width": 260
+        }
+      ],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "calendar",
+      "width": 375,
+      "page": 0,
+      "viewport": {
+        "width": 375,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [
+        {
+          "tag": "SECTION",
+          "text": "Пример цены · декабрь7200 ₽Москва — Санкт-Пет",
+          "class": "hot soft-glow",
+          "width": 260
+        },
+        {
+          "tag": "SECTION",
+          "text": "Пример цены · декабрь8900 ₽Москва — Псков07:0",
+          "class": "hot soft-glow",
+          "width": 260
+        }
+      ],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "login",
+      "width": 375,
+      "page": 0,
+      "viewport": {
+        "width": 375,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [
+        {
+          "tag": "SECTION",
+          "text": "Пример цены · декабрь7200 ₽Москва — Санкт-Пет",
+          "class": "hot soft-glow",
+          "width": 260
+        },
+        {
+          "tag": "SECTION",
+          "text": "Пример цены · декабрь8900 ₽Москва — Псков07:0",
+          "class": "hot soft-glow",
+          "width": 260
+        }
+      ],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "register",
+      "width": 375,
+      "page": 0,
+      "viewport": {
+        "width": 375,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [
+        {
+          "tag": "SECTION",
+          "text": "Пример цены · декабрь7200 ₽Москва — Санкт-Пет",
+          "class": "hot soft-glow",
+          "width": 260
+        },
+        {
+          "tag": "SECTION",
+          "text": "Пример цены · декабрь8900 ₽Москва — Псков07:0",
+          "class": "hot soft-glow",
+          "width": 260
+        }
+      ],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "city-suggestions",
+      "width": 375,
+      "page": 0,
+      "viewport": {
+        "width": 375,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [
+        {
+          "tag": "SECTION",
+          "text": "Пример цены · декабрь7200 ₽Москва — Санкт-Пет",
+          "class": "hot soft-glow",
+          "width": 260
+        },
+        {
+          "tag": "SECTION",
+          "text": "Пример цены · декабрь8900 ₽Москва — Псков07:0",
+          "class": "hot soft-glow",
+          "width": 260
+        }
+      ],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "passengers",
+      "width": 375,
+      "page": 0,
+      "viewport": {
+        "width": 375,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [
+        {
+          "tag": "SECTION",
+          "text": "Пример цены · декабрь7200 ₽Москва — Санкт-Пет",
+          "class": "hot soft-glow",
+          "width": 260
+        },
+        {
+          "tag": "SECTION",
+          "text": "Пример цены · декабрь8900 ₽Москва — Псков07:0",
+          "class": "hot soft-glow",
+          "width": 260
+        }
+      ],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "results",
+      "width": 375,
+      "page": 10,
+      "viewport": {
+        "width": 375,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "trip",
+      "width": 375,
+      "page": 1,
+      "viewport": {
+        "width": 375,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "trip-risk",
+      "width": 375,
+      "page": 1,
+      "viewport": {
+        "width": 375,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "terms",
+      "width": 375,
+      "page": 2,
+      "viewport": {
+        "width": 375,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "compare",
+      "width": 375,
+      "page": 15,
+      "viewport": {
+        "width": 375,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "selected",
+      "width": 375,
+      "page": 11,
+      "viewport": {
+        "width": 375,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "checkout",
+      "width": 375,
+      "page": 11,
+      "viewport": {
+        "width": 375,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "confirmation",
+      "width": 375,
+      "page": 4,
+      "viewport": {
+        "width": 375,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "trips",
+      "width": 375,
+      "page": 5,
+      "viewport": {
+        "width": 375,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "ticket",
+      "width": 375,
+      "page": 5,
+      "viewport": {
+        "width": 375,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "calculator",
+      "width": 375,
+      "page": 14,
+      "viewport": {
+        "width": 375,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "calculator-result",
+      "width": 375,
+      "page": 14,
+      "viewport": {
+        "width": 375,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "chat",
+      "width": 375,
+      "page": 14,
+      "viewport": {
+        "width": 375,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "chat-keyboard",
+      "width": 375,
+      "page": 14,
+      "viewport": {
+        "width": 375,
+        "height": 440
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "login-restored-trips",
+      "width": 375,
+      "page": 5,
+      "viewport": {
+        "width": 375,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "chat-landscape",
+      "width": 375,
+      "page": 0,
+      "viewport": {
+        "width": 812,
+        "height": 375
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "home",
+      "width": 390,
+      "page": 0,
+      "viewport": {
+        "width": 390,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [
+        {
+          "tag": "SECTION",
+          "text": "Пример цены · декабрь7200 ₽Москва — Санкт-Пет",
+          "class": "hot soft-glow",
+          "width": 272
+        },
+        {
+          "tag": "SECTION",
+          "text": "Пример цены · декабрь8900 ₽Москва — Псков07:0",
+          "class": "hot soft-glow",
+          "width": 272
+        }
+      ],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "calendar",
+      "width": 390,
+      "page": 0,
+      "viewport": {
+        "width": 390,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [
+        {
+          "tag": "SECTION",
+          "text": "Пример цены · декабрь7200 ₽Москва — Санкт-Пет",
+          "class": "hot soft-glow",
+          "width": 272
+        },
+        {
+          "tag": "SECTION",
+          "text": "Пример цены · декабрь8900 ₽Москва — Псков07:0",
+          "class": "hot soft-glow",
+          "width": 272
+        }
+      ],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "login",
+      "width": 390,
+      "page": 0,
+      "viewport": {
+        "width": 390,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [
+        {
+          "tag": "SECTION",
+          "text": "Пример цены · декабрь7200 ₽Москва — Санкт-Пет",
+          "class": "hot soft-glow",
+          "width": 272
+        },
+        {
+          "tag": "SECTION",
+          "text": "Пример цены · декабрь8900 ₽Москва — Псков07:0",
+          "class": "hot soft-glow",
+          "width": 272
+        }
+      ],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "register",
+      "width": 390,
+      "page": 0,
+      "viewport": {
+        "width": 390,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [
+        {
+          "tag": "SECTION",
+          "text": "Пример цены · декабрь7200 ₽Москва — Санкт-Пет",
+          "class": "hot soft-glow",
+          "width": 272
+        },
+        {
+          "tag": "SECTION",
+          "text": "Пример цены · декабрь8900 ₽Москва — Псков07:0",
+          "class": "hot soft-glow",
+          "width": 272
+        }
+      ],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "city-suggestions",
+      "width": 390,
+      "page": 0,
+      "viewport": {
+        "width": 390,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [
+        {
+          "tag": "SECTION",
+          "text": "Пример цены · декабрь7200 ₽Москва — Санкт-Пет",
+          "class": "hot soft-glow",
+          "width": 272
+        },
+        {
+          "tag": "SECTION",
+          "text": "Пример цены · декабрь8900 ₽Москва — Псков07:0",
+          "class": "hot soft-glow",
+          "width": 272
+        }
+      ],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "passengers",
+      "width": 390,
+      "page": 0,
+      "viewport": {
+        "width": 390,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [
+        {
+          "tag": "SECTION",
+          "text": "Пример цены · декабрь7200 ₽Москва — Санкт-Пет",
+          "class": "hot soft-glow",
+          "width": 272
+        },
+        {
+          "tag": "SECTION",
+          "text": "Пример цены · декабрь8900 ₽Москва — Псков07:0",
+          "class": "hot soft-glow",
+          "width": 272
+        }
+      ],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "results",
+      "width": 390,
+      "page": 10,
+      "viewport": {
+        "width": 390,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "trip",
+      "width": 390,
+      "page": 1,
+      "viewport": {
+        "width": 390,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "trip-risk",
+      "width": 390,
+      "page": 1,
+      "viewport": {
+        "width": 390,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "terms",
+      "width": 390,
+      "page": 2,
+      "viewport": {
+        "width": 390,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "compare",
+      "width": 390,
+      "page": 15,
+      "viewport": {
+        "width": 390,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "selected",
+      "width": 390,
+      "page": 11,
+      "viewport": {
+        "width": 390,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "checkout",
+      "width": 390,
+      "page": 11,
+      "viewport": {
+        "width": 390,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "confirmation",
+      "width": 390,
+      "page": 4,
+      "viewport": {
+        "width": 390,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "trips",
+      "width": 390,
+      "page": 5,
+      "viewport": {
+        "width": 390,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "ticket",
+      "width": 390,
+      "page": 5,
+      "viewport": {
+        "width": 390,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "calculator",
+      "width": 390,
+      "page": 14,
+      "viewport": {
+        "width": 390,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "calculator-result",
+      "width": 390,
+      "page": 14,
+      "viewport": {
+        "width": 390,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "chat",
+      "width": 390,
+      "page": 14,
+      "viewport": {
+        "width": 390,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "chat-keyboard",
+      "width": 390,
+      "page": 14,
+      "viewport": {
+        "width": 390,
+        "height": 440
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "login-restored-trips",
+      "width": 390,
+      "page": 5,
+      "viewport": {
+        "width": 390,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "chat-landscape",
+      "width": 390,
+      "page": 0,
+      "viewport": {
+        "width": 812,
+        "height": 375
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "home",
+      "width": 768,
+      "page": 0,
+      "viewport": {
+        "width": 768,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "calendar",
+      "width": 768,
+      "page": 0,
+      "viewport": {
+        "width": 768,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "login",
+      "width": 768,
+      "page": 0,
+      "viewport": {
+        "width": 768,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "register",
+      "width": 768,
+      "page": 0,
+      "viewport": {
+        "width": 768,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "city-suggestions",
+      "width": 768,
+      "page": 0,
+      "viewport": {
+        "width": 768,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "passengers",
+      "width": 768,
+      "page": 0,
+      "viewport": {
+        "width": 768,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "results",
+      "width": 768,
+      "page": 10,
+      "viewport": {
+        "width": 768,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "trip",
+      "width": 768,
+      "page": 1,
+      "viewport": {
+        "width": 768,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "trip-risk",
+      "width": 768,
+      "page": 1,
+      "viewport": {
+        "width": 768,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "terms",
+      "width": 768,
+      "page": 2,
+      "viewport": {
+        "width": 768,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "compare",
+      "width": 768,
+      "page": 15,
+      "viewport": {
+        "width": 768,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "selected",
+      "width": 768,
+      "page": 11,
+      "viewport": {
+        "width": 768,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "checkout",
+      "width": 768,
+      "page": 11,
+      "viewport": {
+        "width": 768,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "confirmation",
+      "width": 768,
+      "page": 4,
+      "viewport": {
+        "width": 768,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "trips",
+      "width": 768,
+      "page": 5,
+      "viewport": {
+        "width": 768,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "ticket",
+      "width": 768,
+      "page": 5,
+      "viewport": {
+        "width": 768,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "calculator",
+      "width": 768,
+      "page": 14,
+      "viewport": {
+        "width": 768,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "calculator-result",
+      "width": 768,
+      "page": 14,
+      "viewport": {
+        "width": 768,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "chat",
+      "width": 768,
+      "page": 14,
+      "viewport": {
+        "width": 768,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "chat-keyboard",
+      "width": 768,
+      "page": 14,
+      "viewport": {
+        "width": 768,
+        "height": 440
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "login-restored-trips",
+      "width": 768,
+      "page": 5,
+      "viewport": {
+        "width": 768,
+        "height": 812
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    },
+    {
+      "name": "chat-landscape",
+      "width": 768,
+      "page": 0,
+      "viewport": {
+        "width": 812,
+        "height": 375
+      },
+      "overflow": false,
+      "offscreen": [],
+      "smallInputs": [],
+      "tinyButtons": []
+    }
+  ],
+  "exceptions": []
+}

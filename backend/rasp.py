@@ -35,6 +35,17 @@ def has_airport(latitude, longitude):
     return bool(result.get("stations"))
 
 
+@lru_cache(maxsize=256)
+def airport_coordinates(title, latitude, longitude):
+    result = request_json("nearest_stations", {"lat": latitude, "lng": longitude, "distance": 50, "station_types": "airport", "transport_types": "plane", "limit": 100, "lang": "ru_RU", "format": "json"})
+    for station in result.get("stations", []):
+        if station.get("title", "").casefold().strip() == title.casefold().strip():
+            lat, lon = station.get("lat"), station.get("lng")
+            if isinstance(lat, (int, float)) and isinstance(lon, (int, float)):
+                return {"latitude": lat, "longitude": lon}
+    return None
+
+
 def search(origin, destination, departure_date):
     origin_code = city_code(origin)
     destination_code = city_code(destination)

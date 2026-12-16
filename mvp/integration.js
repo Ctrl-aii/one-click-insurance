@@ -27,10 +27,48 @@ home = function () {
   const template = document.createElement('template');
   template.innerHTML = originalHome();
   template.content.querySelectorAll('.originalBanner, .benefits, details').forEach(element => element.remove());
+
   const heading = template.content.querySelector('.homeheading');
   if (heading) heading.textContent = 'Найдите свой рейс';
-  const faq = [...template.content.querySelectorAll('section')].find(element => element.querySelector('h2')?.textContent === 'С вас вопросы, с нас ответы');
+
+  // === Баннер про ИИ-помощника справа от поиска ===
+  (function () {
+    if (template.content.querySelector('.assistantBanner')) return;
+
+    const searchFields = template.content.querySelector('.searchfields');
+    if (!searchFields) return;
+
+    const searchCard = searchFields.closest('section') || searchFields.parentElement;
+    if (!searchCard) return;
+
+    const banner = document.createElement('section');
+    banner.className = 'assistantBanner';
+    banner.innerHTML = `
+      <div class="assistantBannerContent">
+        <div class="assistantBannerIcon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M12 2L14.6 9.4L22 12L14.6 14.6L12 22L9.4 14.6L2 12L9.4 9.4L12 2Z" fill="currentColor"/>
+          </svg>
+        </div>
+        <div class="assistantBannerText">
+          <h2>Ваш ИИ-помощник</h2>
+          <p>Помогу подобрать рейс, оценить погодные риски и разобраться в условиях страхования.</p>
+        </div>
+        <button type="button" class="assistantBannerBtn" onclick="typeof openSupport === 'function' ? openSupport() : openChat()">Открыть чат</button>
+      </div>
+    `;
+
+    const row = document.createElement('div');
+    row.className = 'homeSearchRow';
+    searchCard.parentNode.insertBefore(row, searchCard);
+    row.appendChild(searchCard);
+    row.appendChild(banner);
+  })();
+
+  const faq = [...template.content.querySelectorAll('section')]
+    .find(element => element.querySelector('h2')?.textContent === 'С вас вопросы, с нас ответы');
   faq?.remove();
+
   return template.innerHTML;
 };
 

@@ -1,4 +1,124 @@
-# Страховка 360 / СпасибоТревел
+# Страховка 360
+
+![Страховка 360 — Ctrl+aii](docs/cover.webp.jpg)
+
+**Страховой ИИ-помощник для путешествий · Ctrl+aii · Хакатон УрФУ 2026 · Кейс Сбера №3**
+
+Учебный MVP, встроенный в сценарий покупки авиабилета: от выбора рейса и сравнения страховок до предварительного расчёта компенсации.
+
+> Статус: подготовка к финальной защите. Реальные продажи, полисы и выплаты не осуществляются.
+
+[Продукт и запуск](#быстрый-запуск-windows--powershell) · [Архитектура](#архитектура) · [Результаты](#результаты-и-ограничения) · [Команда](#команда) · [Бэклог](BACKLOG.md)
+
+## Возможности
+
+Мобильный интерфейс повторно проверен вместе с погодной доработкой PR #45 и новым баннером помощника из `main`: 88 состояний в Chrome и 423 теста проекта прошли. [Проверка и ограничения устройств](docs/qa-mobile/README.md).
+
+- Поиск рейсов через Яндекс.Расписания.
+- Погодная рекомендация на основе Open-Meteo.
+- Сравнение учебных карточек АльфаТревел и Евроинс.
+- Сохранение демопоездок и выбранных полисов.
+- Программный калькулятор выплат и объяснение результата через GigaChat.
+
+## Быстрый запуск (Windows / PowerShell)
+
+```powershell
+git clone --branch main https://github.com/Ctrl-aii/one-click-insurance.git
+cd one-click-insurance
+py -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+Copy-Item .env.local.example .env.local
+notepad .env.local
+.\.venv\Scripts\python.exe -m uvicorn backend.server:app --host 127.0.0.1 --port 8767
+```
+
+Заполните собственные GIGACHAT_CREDENTIALS и YANDEX_RASP_API_KEY в локальном файле настроек. Откройте http://127.0.0.1:8767/. Не публикуйте ключи и пользовательскую базу.
+
+## Демонстрация MVP
+
+Одинаковая задержка рейса — 4 часа. Разные условия учебных страховых карточек.
+
+| АльфаТревел — 0 ₽ | Евроинс — 50 € при выполнении условий |
+|---|---|
+| ![Калькулятор Альфа](docs/alfa-calculator.webp) | ![Калькулятор Евроинс](docs/euroins-calculator.webp) |
+| ![Резервный ответ Альфа](docs/alfa-chat.webp) | ![Резервный ответ Евроинс](docs/euroins-chat.webp) |
+
+Скриншоты от 16 декабря показывают учебный расчёт и резервные ответы по проверенным правилам, не живой GigaChat. SHA повторного прогона не указан; независимая приёмка ожидается.
+
+## Архитектура
+
+**От погодного контекста до объяснимого страхового расчёта.**
+
+```mermaid
+flowchart TD
+ U[Пассажир] --> F[Интерфейс MVP]
+ F --> B[FastAPI]
+ B --> W[Open-Meteo]
+ B --> R[Яндекс.Расписания]
+ B --> G[GigaChat и инструменты]
+ B --> C[Калькулятор правил]
+ G --> C
+ B --> D[(SQLite)]
+```
+
+ИИ объясняет условия; суммы определяются программными правилами. Погодный сигнал не является вероятностью задержки.
+
+## Результаты и ограничения
+
+### Проверка граничного сценария: задержка ровно 4 часа
+
+| Учебная карточка | Результат калькулятора | Ответ помощника |
+|---|---|---|
+| АльфаТревел | 0 ₽ | Порог указан верно, итоговую сумму нужно назвать явно |
+| Евроинс | 50 € при выполнении остальных условий | Соответствует калькулятору |
+
+По отчёту разработчика от 16 декабря на сборке `59ef7d3`: 20/20 тестов страховых правил. Проверен резервный ответ по данным проекта, не живой GigaChat. Независимая приёмка ожидается. [Задача #5](https://github.com/Ctrl-aii/one-click-insurance/issues/5).
+
+### Эксперименты с GigaChat
+
+| Сценарии | API-запросы | Токены | Среднее время по наборам |
+|---:|---:|---:|---:|
+| 2 330 | 3 354 | 3 937 617 | 3,57–4,32 с |
+
+В среднем 1 690 токенов на сценарий; денежная стоимость не подтверждена. [Метрики и токеномика](docs/metrics.md).
+
+По сохранённому отчёту v13: 804/1849 основных оценённых сценариев прошли строгую автоматическую проверку (43,48%); 132/279 контрольных (47,31%). Цель 95% не достигнута. Оценщик частично использует прежние правила. Итоговый пользовательский тест и приёмка общей сборки ещё не подтверждены.
+
+[Отчёт эксперимента](tests/gigachat_eval/v13/final-report-v13.md) · [Карточки продуктов](docs/policy-products.md) · [Повторная проверка](docs/retetest-products.md)
+
+## Команда
+
+| Участник | Направление |
+|---|---|
+| [Ульяна](https://github.com/ylik-mal) | Тимлид, бэклог, приёмка |
+| [Стёпа](https://github.com/volqiii) | Backend, интеграция |
+| [Тимур](https://github.com/mrsolo743-dot) | Расчёты и ИИ |
+| [Лера](https://github.com/strlklv) | Интерфейс и адаптация |
+| [Диана](https://github.com/ildikaa) | Сценарий и аналитика |
+| [Ксюша](https://github.com/ksusha134) | Страховые правила и разметка |
+| [Артём](https://github.com/Temka0609) | Тестирование |
+
+### Вклад и артефакты
+
+| Направление | Материалы | Статус |
+|---|---|---|
+| Управление | [#28](https://github.com/Ctrl-aii/one-click-insurance/issues/28), [BACKLOG.md](BACKLOG.md) | Приёмка |
+| Backend | [#25](https://github.com/Ctrl-aii/one-click-insurance/issues/25), [PR #45](https://github.com/Ctrl-aii/one-click-insurance/pull/45) | Погодные уровни LOW/MEDIUM/HIGH, оба аэропорта и интервал ±2 часа |
+| Расчёт и ИИ | [#5](https://github.com/Ctrl-aii/one-click-insurance/issues/5) | Финальная проверка |
+| UI | [PR #46](https://github.com/Ctrl-aii/one-click-insurance/pull/46) | Слито; независимый QA ожидается |
+| Аналитика | [PR #41](https://github.com/Ctrl-aii/one-click-insurance/pull/41), [PR #43](https://github.com/Ctrl-aii/one-click-insurance/pull/43) | На приёмке |
+| Страховые правила | [PR #44](https://github.com/Ctrl-aii/one-click-insurance/pull/44) | На приёмке |
+| QA | [#9](https://github.com/Ctrl-aii/one-click-insurance/issues/9), [#27](https://github.com/Ctrl-aii/one-click-insurance/issues/27) | Итоговый отчёт ожидается |
+
+## Управление проектом
+
+[Бэклог](BACKLOG.md) · [Issues](https://github.com/Ctrl-aii/one-click-insurance/issues) · [Pull requests](https://github.com/Ctrl-aii/one-click-insurance/pulls) · [Приёмка #28](https://github.com/Ctrl-aii/one-click-insurance/issues/28)
+
+---
+
+<details>
+<summary>Подробная техническая документация и история изменений</summary>
+
 
 Мобильная версия проверена в Chrome на ширинах 320, 375, 390 и 768 px. Чат доступен из поиска и калькулятора, занимает видимую область экрана и учитывает появление клавиатуры через Visual Viewport. Поля имеют шрифт от 16 px, основные кнопки — высоту от 44 px. Плавающий помощник скрыт поверх форм и календаря. Для повторной проверки используются отдельная тестовая база и [мобильный сценарий](docs/qa-mobile/README.md). Физические устройства iOS и Android пока не проверены.
 
@@ -71,7 +191,7 @@ GigaChat получает историю диалога и при необход
 
 Бонусный баланс, баннеры и вопросы о бонусах убраны. Над выбором страховки показана короткая подсказка по прогнозу для города вылета. Прогноз не подтверждает задержку и не меняет цены или условия полисов. Без погодных данных показывается отдельное объяснение. Ссылка «Почему мне это полезно?» открывает помощника с вопросом о пользе страховки и условиях выплаты.
 
-Для показа тестовых прогнозов откройте `/mvp/?weatherDemo=1`, выберите рейс и переключайте «Обычный прогноз», «Повышенный риск», «Нет данных» над страховками. Такие данные подписаны «Демо-сценарий». Проверка одного рейса и скриншоты находятся в [отчёте №26](docs/qa-26/README.md).
+Для показа тестовых прогнозов откройте `/mvp/?weatherDemo=1`, выберите рейс и переключайте LOW, MEDIUM, HIGH и отсутствие данных в погодной плашке. Такие данные подписаны «Демо-сценарий». Актуальные пороги и проверка обоих аэропортов находятся в [погодном отчёте](docs/qa-weather-window/README.md); [отчёт №26](docs/qa-26/README.md) сохраняет результаты предыдущей версии.
 
 На странице сохранённой поездки калькулятор расположен сразу под страховкой. На узком экране карточки идут в одну колонку.
 
@@ -86,9 +206,9 @@ GigaChat получает историю диалога и при необход
 Нужны Git и Python 3.12 или совместимая версия. Откройте PowerShell и вставьте команды ниже:
 
 ```powershell
-git clone --branch feature-menu --single-branch https://github.com/Ctrl-aii/one-click-insurance.git one-click-insurance-feature-menu
-if ($LASTEXITCODE -ne 0) { throw 'Не удалось скачать ветку feature-menu. Проверьте, что папка one-click-insurance-feature-menu ещё не существует.' }
-Set-Location one-click-insurance-feature-menu
+git clone --branch main --single-branch https://github.com/Ctrl-aii/one-click-insurance.git one-click-insurance-main
+if ($LASTEXITCODE -ne 0) { throw 'Не удалось скачать ветку main. Проверьте, что папка one-click-insurance-main ещё не существует.' }
+Set-Location one-click-insurance-main
 py -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 if (-not (Test-Path .env.local)) { Copy-Item .env.local.example .env.local }
@@ -100,11 +220,11 @@ Start-Process -FilePath notepad.exe -ArgumentList '.env.local' -WorkingDirectory
 
 ### Обновить файлы проекта
 
-Если проект уже скачан, нажмите `Ctrl+C` в окне сервера. В том же PowerShell, из папки проекта, вставьте команды ниже. Они подтянут изменения из `feature-menu` и снова запустят сервер. База аккаунтов и поездок сохранится.
+Если проект уже скачан, нажмите `Ctrl+C` в окне сервера. В том же PowerShell, из папки проекта, вставьте команды ниже. Они подтянут изменения из `main` и снова запустят сервер. База аккаунтов и поездок сохранится.
 
 ```powershell
-if ((git branch --show-current) -ne 'feature-menu') { throw 'Нужна ветка feature-menu' }
-git pull --ff-only origin feature-menu
+if ((git branch --show-current) -ne 'main') { throw 'Нужна ветка main' }
+git pull --ff-only origin main
 if ($LASTEXITCODE -ne 0) { throw 'Обновление не удалось' }
 .\.venv\Scripts\python.exe -m uvicorn backend.server:app --host 127.0.0.1 --port 8767
 ```
@@ -139,3 +259,5 @@ python -m unittest tests.test_policy_products
 
 Не добавляйте в GitHub `.env.local`, локальную базу SQLite и пользовательские данные.
 
+
+</details>

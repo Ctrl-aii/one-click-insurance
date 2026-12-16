@@ -573,6 +573,78 @@ class GigaChatToolsTest(unittest.TestCase):
         self.assertEqual({"territory_ok", "previous_payout_paid"}, set(calculations["EVRO-SR"]["missing_fields"]))
         self.assertIsNone(calculations["EVRO-SR"]["assessment"].get("territory_ok"))
 
+    def test_explicit_product_and_hypothesis_override_saved_policy_and_old_result(self):
+        cases = (("Альфа", "ALFA-SR", "EVRO-SR", 0, "RUB"), ("Евроинс", "EVRO-SR", "ALFA-SR", 50, "EUR"))
+        for name, requested, stored, amount, currency in cases:
+            with self.subTest(product=requested):
+                question = f"Сколько составит выплата по страховке {name} при задержке рейса ровно на 4 часа, если все остальные условия выполнены?"
+                handlers = build_assistant_tools(
+                    "test-account", None, {"product_id": stored}, question,
+                    claim_request={"event_type": "delay", "delay_minutes": 360},
+                    existing_calculation={"product_id": stored, "status": "NEED_INFO", "delay_minutes": 360},
+                )
+                result = handlers["calculate_demo_claim"]({"event_type": "delay", "delay_minutes": 240, "product_id": stored})["calculation"]
+                self.assertEqual((requested, amount, currency, 240), (result["product_id"], result["amount"], result["currency"], result["delay_minutes"]))
+                self.assertTrue(result["hypothetical"])
+                self.assertIn("допущении", result["explanation"])
+                self.assertEqual([], result["missing_fields"])
+
+    def test_hypothetical_tool_supports_named_product_without_purchased_policy(self):
+        handlers = build_assistant_tools("test-account", None, None, "Посчитай пример по Евроинсу")
+        result = handlers["calculate_demo_claim"]({"event_type": "delay", "delay_minutes": 240, "all_other_conditions_met": True})["calculation"]
+        self.assertEqual(("EVRO-SR", 50, "EUR"), (result["product_id"], result["amount"], result["currency"]))
+
+    def test_correct_single_product_model_answer_does_not_require_other_card(self):
+        for name, product, amount, symbol in (("Альфа", "ALFA-SR", 0, "₽"), ("Евроинс", "EVRO-SR", 50, "€")):
+            with self.subTest(product=product):
+                question = f"Сколько составит выплата по страховке {name} при задержке рейса ровно на 4 часа, если все остальные условия выполнены?"
+                facts = product_facts("ALFA-SR") + product_facts("EVRO-SR")
+                handlers = build_assistant_tools("test-account", None, {"product_id": "EVRO-SR"}, question)
+                calculation = handlers["calculate_demo_claim"]({"event_type": "delay", "delay_minutes": 240})["calculation"]
+                answer = f"По учебному расчёту {name} при задержке рейса ровно на 4 часа сумма составляет {amount} {symbol}. " + calculation["explanation"]
+                response = {"choices": [{"message": {"role": "assistant", "content": answer}}]}
+                with patch.object(gigachat_client, "access_token", return_value="test-token"), patch.object(gigachat_client, "request_json", return_value=response) as request:
+                    result = gigachat_client.explain_with_tools(question, handlers, facts=facts, claim_result=calculation)
+                self.assertEqual("GIGACHAT", result["mode"])
+                self.assertEqual(answer, result["answer"])
+                self.assertEqual(1, request.call_count)
+
+    def test_answer_duration_parser_accepts_natural_wording_without_rounding(self):
+        cases = (
+            ("При задержке рейса ровно на 4 часа", 240),
+            ("Задержка составила 4 часа 1 минуту", 241),
+            ("Рейс задержан ровно на 3 часа 59 минут", 239),
+            ("Задержка рейса 240 минут", 240),
+            ("Порог задержки от 240 минут включительно", None),
+        )
+        for answer, expected in cases:
+            with self.subTest(answer=answer):
+                self.assertEqual(expected, gigachat_client.stated_delay_minutes_in_answer(answer))
+
+    def test_strict_threshold_is_not_rounded_to_next_whole_hour(self):
+        question = "Сколько по Альфе при задержке 4 часа, если остальные условия выполнены?"
+        handlers = build_assistant_tools("test-account", None, None, question)
+        calculation = handlers["calculate_demo_claim"]({"event_type": "delay", "delay_minutes": 240})["calculation"]
+        answer = "При задержке 4 часа учебная сумма — 0 ₽. Минимальная задержка для выплаты составляет 5 часов."
+        error = gigachat_client._agent_answer_error(question, answer, [], product_facts("ALFA-SR"), calculation, calculation)
+        self.assertIn("Не округляй строгий порог", error)
+
+    def test_hypothesis_does_not_replace_explicit_failed_condition(self):
+        handlers = build_assistant_tools("test-account", None, None, "Евроинс, остальные условия выполнены")
+        result = handlers["calculate_demo_claim"]({"event_type": "delay", "delay_minutes": 240, "territory_ok": False})["calculation"]
+        self.assertEqual("DENY", result["status"])
+        self.assertEqual("territory_ok", result["assessment"]["failed_condition"])
+
+    def test_unknown_conditions_are_not_assumed_from_a_question_about_evroins(self):
+        for question in ("Сколько по Евроинсу при задержке на 4 часа?", "Евроинс, не все остальные условия выполнены"):
+            with self.subTest(question=question):
+                handlers = build_assistant_tools("test-account", None, None, question)
+                result = handlers["calculate_demo_claim"]({"event_type": "delay", "delay_minutes": 240})["calculation"]
+                self.assertEqual("NEED_INFO", result["status"])
+                self.assertIsNone(result["amount"])
+                self.assertEqual({"carrier_proof", "territory_ok", "previous_payout_paid"}, set(result["missing_fields"]))
+                self.assertFalse(result.get("hypothetical", False))
+
     def test_compare_claims_does_not_override_a_selected_policy(self):
         handlers = build_assistant_tools(
             "test-account", None, {"product_id": "ALFA-SR"}, "Посчитай выплату за 7 часов"

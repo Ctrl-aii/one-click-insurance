@@ -91,12 +91,14 @@ def stated_delay_minutes(text: str) -> int | None:
 
 def stated_delay_minutes_in_answer(text: str) -> int | None:
     normalized = str(text or "").lower().replace("ё", "е")
+    delay_prefix = r"(?:\bзадержк\w*\s+(?:рейс\w*\s+)?(?:(?:составил\w*|составля\w*|был\w*|длительностью)\s+)?(?:ровно\s+)?(?:на\s+)?|\b(?:рейс\w*\s+)?(?:задержали|задержан\w*|опоздал\w*)\s+(?:ровно\s+)?(?:на\s+)?)"
     pattern = re.compile(
-        r"(?:\bзадержк\w*\s+(?:(?:составил\w*|был|на)\s+)?|\b(?:рейс\w*\s+)?(?:задержали|задержан\w*|опоздал\w*)\s+(?:на\s+)?)(\d+(?:[.,]\d+)?)\s*(?:час(?:а|ов)?|ч\.?)(?:\s*(\d+)\s*(?:мин(?:ут(?:а|ы)?)?|м\.?))?"
+        delay_prefix + r"(\d+(?:[.,]\d+)?)\s*(?:час(?:а|ов)?|ч\.?)(?:\s*(\d+)\s*(?:мин(?:ут(?:а|ы)?)?|м\.?))?"
     )
     match = pattern.search(normalized)
     if not match:
-        return None
+        minutes = re.search(delay_prefix + r"(\d+)\s*мин(?:ут(?:а|ы)?)?\b", normalized)
+        return int(minutes.group(1)) if minutes else None
     try:
         hours = int(Decimal(match.group(1).replace(",", ".")) * 60)
         return hours + int(match.group(2) or 0)

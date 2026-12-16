@@ -149,6 +149,11 @@ def current_product_context_facts(question: str, selected_product: str | None = 
     return list(unique.values())
 
 
+def mentioned_product_ids(question: str) -> list[str]:
+    normalized = question.lower().replace("ё", "е")
+    return [product_id for product_id, pattern in (("ALFA-SR", r"альф|классик\s*c"), ("EVRO-SR", r"евро\s*инс")) if re.search(pattern, normalized)]
+
+
 def relevant_product_facts(question: str, selected_product: str | None = None) -> list[dict[str, str]]:
     normalized = question.lower().replace("ё", "е")
     asks_comparison = bool(re.search(r"сравн|сопостав|разниц|отлич|какой.{0,30}лучше|какую.{0,30}выбр|оба продукта|две карточ", normalized))
@@ -156,11 +161,7 @@ def relevant_product_facts(question: str, selected_product: str | None = None) -
     asks_general_insurance = bool(re.search(r"про\s+страхов|страховк\w*\s+(?:в\s+целом|вообще)|страховани\w*\s+(?:в\s+целом|вообще)|вариант\w*\s+страхов", normalized))
     asks_legacy_mapping = bool(re.search(r"базов|расширенн", normalized))
     asks_comparison = asks_comparison or asks_available_options or asks_general_insurance
-    named_products = []
-    if re.search(r"альф|классик\s*c", normalized):
-        named_products.append("ALFA-SR")
-    if re.search(r"евро\s*инс", normalized):
-        named_products.append("EVRO-SR")
+    named_products = mentioned_product_ids(question)
 
     if asks_comparison or asks_legacy_mapping:
         product_ids = list(PRODUCTS)
@@ -399,7 +400,7 @@ def evaluate_product_claim(product_id: str, data: dict) -> dict:
     missing = list(dict.fromkeys(missing))
     if missing:
         labels = ", ".join(FIELD_LABELS.get(field, field) for field in missing)
-        return _result(product, "NEED_INFO", f"Для учебного расчёта не хватает данных: {labels}.", delay_minutes=minutes, event_type="delay", missing_fields=missing, steps=[f"Учтённая задержка: {duration}.", "До суммы не хватает подтверждения задержки от перевозчика."])
+        return _result(product, "NEED_INFO", f"Для учебного расчёта не хватает данных: {labels}.", delay_minutes=minutes, event_type="delay", missing_fields=missing, steps=[f"Учтённая задержка: {duration}.", f"Для расчёта суммы нужно предоставить: {labels}."])
 
     if product_id == "EVRO-SR":
         amount = min(product["fixed_amount"], product["limit"])

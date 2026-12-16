@@ -12,7 +12,7 @@ from urllib.request import HTTPSHandler, ProxyHandler, Request, build_opener, ur
 from backend.assistant_tools import FUNCTIONS, FUNCTIONS_BY_NAME, call_tool
 from backend.mvp_rules import INSURANCE_RULES, claim_result_answer_complete, claim_result_conflicts, format_delay_duration, stated_delay_minutes_in_answer
 from backend.gigachat_config import CHAT_GENERATION, CORRECTION_PROMPT, GENERAL_SYSTEM_PROMPT, MAX_TOOL_CALLS, RETRY_INCLUDE_DRAFT, SYSTEM_PROMPT, WEATHER_GENERATION, WEATHER_SYSTEM_PROMPT, generation_parameters
-from backend.product_rules import asks_for_insurance_benefit, asks_for_product_catalog, get_product, local_product_answer, local_trip_benefit_answer
+from backend.product_rules import asks_for_insurance_benefit, asks_for_product_catalog, get_product, local_product_answer, local_trip_benefit_answer, mentioned_product_ids
 from backend.mvp_knowledge import asks_for_trip_specific_context, contextualize_question, project_scope_reply, retrieve_current_help_clauses
 
 
@@ -2475,7 +2475,7 @@ def _agent_answer_error(question: str, content: str, history, citations, calcula
             return "Актуальные карточки MVP подтверждают расчёт только задержки; не приписывай им выплату за отмену. Скажи, что покрытие отмены не подтверждено этими данными."
     if promises_payout_without_claim(question, content, calculation, history):
         return "Не обещай личную выплату и не подтверждай право на неё без результата программного расчёта. Раздели учебное правило и решение страховщика."
-    if current_products == {"ALFA-SR", "EVRO-SR"} and re.search(r"(?:ровно\s*)?(?:4\s*час|четыр\w*\s*(?:час|подход)|240\s*минут)|порог.{0,35}задерж|с какого часа|с какой длительност", user_context):
+    if current_products == {"ALFA-SR", "EVRO-SR"} and len(mentioned_product_ids(question)) != 1 and not (calculation or claim_result or {}).get("product_id") and re.search(r"(?:ровно\s*)?(?:4\s*час|четыр\w*\s*(?:час|подход)|240\s*минут)|порог.{0,35}задерж|с какого часа|с какой длительност", user_context):
         names_both = bool(re.search(r"альф", normalized) and re.search(r"евроинс", normalized))
         contradicts_exact_threshold = bool(
             re.search(r"(?:ровно\s*4\s*час\w*|240\s*минут\w*).{0,80}(?:не подход\w*|не достиг\w*).{0,45}(?:обоим|обеим|обеих|обоих|оба\s+полис\w*)|(?:обоим|обеим|обоих|обеих|оба\s+полис\w*).{0,45}не подход\w*", normalized)
@@ -2566,8 +2566,15 @@ def _agent_answer_error(question: str, content: str, history, citations, calcula
             return "Обозначь рассчитанные суммы как предварительные результаты учебной модели."
     elif calculation and calculation.get("product_id"):
         status = calculation.get("status")
+        product = get_product(calculation["product_id"])
+        if product and not product["threshold_inclusive"]:
+            minimum = re.search(r"минимальн\w*\s+задержк\w*.{0,55}?(\d+)\s*час", normalized)
+            if minimum and int(minimum.group(1)) * 60 != product["threshold_minutes"]:
+                return "Не округляй строгий порог до следующего целого часа. Сохрани условие карточки: строго больше " + str(product["threshold_minutes"]) + " минут."
+            if calculation.get("assessment", {}).get("threshold_not_met") and "порог" in normalized and not re.search(r"строго|больше|свыше|более|превыш", normalized):
+                return "Объясни строгую границу карточки: нужно больше " + str(product["threshold_minutes"]) + " минут, а не просто достижение этого времени."
         allowed_amounts = set()
-        if status == "APPROVE_CONDITIONAL" and calculation.get("amount") is not None:
+        if status in {"APPROVE_CONDITIONAL", "DENY"} and calculation.get("amount") is not None:
             allowed_amounts.add(_calculation_amount(calculation["amount"], calculation.get("currency")) )
         if calculation.get("limit") is not None and status == "APPROVE_CONDITIONAL":
             allowed_amounts.add(_calculation_amount(calculation["limit"], calculation.get("limit_currency") or calculation.get("currency")))
@@ -2579,9 +2586,9 @@ def _agent_answer_error(question: str, content: str, history, citations, calcula
             return "Не округляй длительность: назови точное время из результата программы."
         if not re.search(r"учебн\w*|демо-модел\w*|демо-расчет\w*|демо-расчёт\w*|предварительн\w*", normalized):
             return "Обозначь сумму как предварительный учебный расчёт."
-    if claim_result and claim_result_conflicts(content, claim_result):
+    if claim_result and not claim_result.get("product_id") and not claim_result.get("calculations") and claim_result_conflicts(content, claim_result):
         return "Не противоречь статусу и сумме, рассчитанным программой."
-    if claim_result and not claim_result_answer_complete(content, claim_result, question):
+    if claim_result and not claim_result.get("product_id") and not claim_result.get("calculations") and not claim_result_answer_complete(content, claim_result, question):
         return "Ответь с учётом статуса, суммы и точной длительности из результата программы."
     if source_statuses and any(status in {"UNAVAILABLE", "NOT_YET_AVAILABLE", "NEED_INFO"} for status in source_statuses) and re.search(r"точно|сейчас|сегодня|завтра|актуальн", question.lower().replace("ё", "е")) and not (discloses_unavailable_current_source(content) or re.search(r"не удалось|недоступ|не опублик|нет данных|не хватает|нужн\w+ уточнить|пока неизвестн", normalized)):
         return "Источник не предоставил данные. Скажи, что именно проверить не удалось, и не делай вывод по догадке."
@@ -2639,6 +2646,7 @@ def explain_with_tools(question: str, handlers: dict, history: list[dict[str, st
             context_items.append("Пользователь явно спрашивает о выбранной поездке. Свяжи объяснение с её маршрутом или номером рейса. Если нет проверенных данных о риске, объясни пользу условно и не выдумывай особенности маршрута. Ответь кратко, обычным текстом.")
     if claim_result:
         context_items.append("Результат расчёта программы (источник истины): " + json.dumps(claim_result, ensure_ascii=False, default=str))
+        context_items.append("Назови сумму явно, включая ноль. Сохраняй строгие и включающие границы условий. Строгий порог не означает следующий целый час; не округляй его. Не выдавай допущения примера за проверку документов.")
     context_text = "\n".join(context_items) if context_items else "Пока дополнительных данных нет; при необходимости получи их через доступные инструменты."
     messages.append({"role": "user", "content": f"Вопрос: {question}\nИзвестный контекст:\n{context_text}"})
     token = access_token()

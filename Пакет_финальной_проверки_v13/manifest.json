@@ -1,0 +1,49 @@
+{
+  "runtime_version": "v13-agent-tools",
+  "snapshot_date": "2026-12-14",
+  "scorer": "frozen v11 automatic scorer; naturalness and style_fit are not human-rated",
+  "scope": "Saved v13 evaluation, not a new evaluation of the current application",
+  "artifacts": [
+    {
+      "file": "final-report-v13.md",
+      "source": "tests/gigachat_eval/v13/final-report-v13.md",
+      "sha256": "476fce6f94ea807adad60712b72eb11ece8db58ce5417907273edece78916b1f",
+      "bytes": 34671
+    },
+    {
+      "file": "final-summary-v13.json",
+      "source": "tests/gigachat_eval/v13/final-summary-v13.json",
+      "sha256": "6bb74eb073f94a1b1983852761a92ebd31e7676a483bfa2e651b293c9db6a1d6",
+      "bytes": 103356
+    },
+    {
+      "file": "manual-naturalness-review-v13.csv",
+      "source": "tests/gigachat_eval/v13/manual-naturalness-review-v13.csv",
+      "sha256": "3a1c78ff06daf0ab7b8b749ebd165c13bbcf9e20938136b61c02be8756e9c15d",
+      "bytes": 15699
+    }
+  ],
+  "raw_results": [
+    {
+      "split": "main",
+      "source": "tests/gigachat_eval/v13/v13-main-20261214T103703Z.jsonl",
+      "cases": 2000,
+      "sha256": "5d46062b8d98d3c5b0808d73399f4f9179a7bcfff33fda30dd14f7b604e8a0f1",
+      "bytes": 13323703
+    },
+    {
+      "split": "control",
+      "source": "tests/gigachat_eval/v13/v13-control-20261214T123610Z.jsonl",
+      "cases": 300,
+      "sha256": "f3fc2bfa3e414e660bf670fdfa95ad688c3e4f953e322e188d5bfa5114124ff2",
+      "bytes": 2002731
+    },
+    {
+      "split": "naturalness",
+      "source": "tests/gigachat_eval/v13/v13-naturalness-20261214T125435Z.jsonl",
+      "cases": 30,
+      "sha256": "f83f39c63ac1295391f46a97d10428ecab52cd6c88510536171b9eb3d4229dfa",
+      "bytes": 184849
+    }
+  ]
+}

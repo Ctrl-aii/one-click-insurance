@@ -47,6 +47,23 @@ notepad.exe .env.local
 
 PDF формируется из сохранённой покупки, шрифт с кириллицей включён в сборку. Старые demo legacy-записи без установленного владельца сохраняются, но не публикуются и не приписываются текущему посетителю. Аккаунты и поездки v2 это не удаляет. [Что изменилось и что проверено](docs/AUDIT-FIXES-2026-12-17.md).
 
+### Как запустить ветку Design-Diana (Windows / PowerShell)
+
+Откройте PowerShell в папке, где хотите сохранить **отдельную копию** проекта. Команды ниже не меняют имеющийся клон. Если порт 8767 уже занят прежней версией, остановите её в том окне PowerShell сочетанием Ctrl+C.
+
+```powershell
+git clone --branch Design-Diana --single-branch https://github.com/Ctrl-aii/one-click-insurance.git one-click-insurance-Design-Diana
+cd one-click-insurance-Design-Diana
+py -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+if (-not (Test-Path .env.local)) { Copy-Item .env.local.example .env.local }
+notepad.exe .env.local
+[void](Read-Host 'Сохраните .env.local в Блокноте и нажмите Enter, чтобы запустить сайт')
+.\.venv\Scripts\python.exe -m uvicorn backend.server:app --host 127.0.0.1 --port 8767
+```
+
+Откройте [локальную версию Design-Diana](http://127.0.0.1:8767/mvp/). Для просмотра дизайна ключи не нужны. Если нужны внешние сервисы, укажите ключи в открывшемся Блокноте; не отправляйте `.env.local` в Git.
+
 ## Демонстрация MVP
 
 **Основной рейс финального демо:** SU 1346, Москва (SVO) — Апатиты (KVK), 21.12.2026, 11:50–14:20 (местное время). В контрольной фикстуре 380 м на прилёте дают HIGH; это не подтверждение текущей видимости. Перед защитой повторно проверить расписание и прогноз, сохранить резервную запись. HIGH — погодный фактор, не вероятность задержки; задержка 240 минут моделируется отдельно.

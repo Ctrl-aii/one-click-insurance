@@ -10,6 +10,7 @@ const flightState = {
   user: null,
   authOpen: false,
   authMode: 'login',
+  authPending: false,
   afterAuth: null,
   status: '',
   weather: null
@@ -438,13 +439,26 @@ function arrangeSavedTripGrid() {
 function renderAuth() {
   const registering = flightState.authMode === 'register';
   const mode = registering ? 'register' : 'login';
-  const agreement = registering ? `<details class="authAgreement"><summary>Пользовательское соглашение</summary><div class="authAgreementText"><p>СпасибоТревел — учебный демо-сервис. Билеты здесь не покупаются и не бронируются, страховые договоры не оформляются, выплаты не назначаются. Цены, карточки продуктов и расчёты приведены для демонстрации.</p><p>Сообщения и часть контекста диалога, отправленные ИИ-помощнику, могут передаваться GigaChat для подготовки ответа. Не указывайте в чате персональные и конфиденциальные сведения: ФИО, адрес, телефон, электронную почту, паспортные и банковские данные, пароли, сведения о здоровье. Не отправляйте билеты, документы и изображения с такими данными.</p><p>Поля контактов в учебном оформлении остаются в браузере и не отправляются на сервер. Не используйте для аккаунта пароль, который вы применяете в других сервисах.</p><p class="authAgreementDemo">Демо-версия: сайт не оформляет реальные билеты и полисы и не производит выплаты.</p></div></details><label class="authAgreementCheck"><input name="agreement_accepted" type="checkbox" value="true" required><span>Я ознакомился(-ась) с соглашением и принимаю его</span></label>` : '';
-  app.insertAdjacentHTML('beforeend', `<div class="overlay"><div class="sheet travelSheet authSheet"><button class="close" type="button" onclick="closeFlightAuth()">×</button>${flightState.user ? `<h2>Аккаунт СпасибоТревел</h2><p>Вы вошли как ${esc(flightState.user.login)}.</p>${btn('Мои билеты', 'closeFlightAuth();go(5)', 'black')}${btn('Выйти', 'logoutFlight()', 'alt')}` : `<div class="authTabs"><button type="button" class="${registering ? '' : 'isActive'}" onclick="switchFlightAuthMode('login')">Войти</button><button type="button" class="${registering ? 'isActive' : ''}" onclick="switchFlightAuthMode('register')">Регистрация</button></div><h2>${registering ? 'Создать аккаунт' : 'Вход в СпасибоТревел'}</h2><p>${registering ? 'Создайте аккаунт, чтобы сохранять поездки и продолжать оформление.' : 'Войдите в аккаунт или создайте новый, чтобы сохранять поездки.'}</p><form id="flight-auth-form" data-mode="${mode}"><label>Логин<input name="login" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="30" pattern="[A-Za-z0-9._-]{3,30}" title="3-30 символов: латинские буквы, цифры, точка, дефис или подчёркивание" required></label><small class="authFieldHint">3-30 символов: латинские буквы, цифры, точка, дефис или подчёркивание.</small><label>Пароль<input name="password" type="password" autocomplete="${registering ? 'new-password' : 'current-password'}" minlength="12" maxlength="128" required></label><small class="authFieldHint">От 12 до 128 символов.</small>${agreement}<button name="mode" value="${mode}" type="submit" class="black">${registering ? 'Создать аккаунт' : 'Войти'}</button></form>${!registering ? '<p class="authRegisterPrompt">Впервые здесь?</p><button type="button" class="authModeSwitch" onclick="switchFlightAuthMode(\'register\')">Создать аккаунт</button>' : '<p class="authRegisterPrompt">Уже есть аккаунт?</p><button type="button" class="authModeSwitch" onclick="switchFlightAuthMode(\'login\')">Войти</button>'}`}<small class="authDemoFooter">Демо-прототип: реальные билеты и страховые полисы не оформляются, выплаты не производятся.</small><p id="flight-auth-status" role="status"></p></div></div>`);
-  document.getElementById('flight-auth-form')?.addEventListener('submit', submitFlightAuth);
+  // This form is a modal, not a child of the redrawn route. Keep its input, focus
+  // and status node intact while session/trips/weather requests finish.
+  if (document.querySelector('.authSheet')) return;
+  const agreement = registering ? `<details class="authAgreement"><summary>Пользовательское соглашение</summary><div class="authAgreementText"><p>СпасибоТревел — учебный демо-сервис. Билеты здесь не покупаются и не бронируются, страховые договоры не оформляются, выплаты не назначаются. Цены, карточки продуктов и расчёты приведены для демонстрации.</p><p>С отдельного согласия тема вопроса и необходимые сведения о выбранном рейсе могут передаваться GigaChat. Полная история чата не передаётся. Не указывайте в чате персональные и конфиденциальные сведения: ФИО, адрес, телефон, электронную почту, паспортные и банковские данные, пароли, сведения о здоровье. Не отправляйте билеты, документы и изображения с такими данными.</p><p>Поля контактов в учебном оформлении остаются в браузере и не отправляются на сервер. Не используйте для аккаунта пароль, который вы применяете в других сервисах.</p><p class="authAgreementDemo">Демо-версия: сайт не оформляет реальные билеты и полисы и не производит выплаты.</p></div></details><label class="authAgreementCheck"><input name="agreement_accepted" type="checkbox" value="true" required><span>Я ознакомился(-ась) с соглашением и принимаю его</span></label>` : '';
+  document.getElementById('authLayer').insertAdjacentHTML('beforeend', `<div class="overlay"><div class="sheet travelSheet authSheet"><button class="close" type="button" onclick="closeFlightAuth()">×</button>${flightState.user ? `<h2>Аккаунт СпасибоТревел</h2><p>Вы вошли как ${esc(flightState.user.login)}.</p>${btn('Мои билеты', 'closeFlightAuth();go(5)', 'black')}${btn('Выйти', 'logoutFlight()', 'alt')}` : `<div class="authTabs"><button type="button" class="${registering ? '' : 'isActive'}" onclick="switchFlightAuthMode('login')">Войти</button><button type="button" class="${registering ? 'isActive' : ''}" onclick="switchFlightAuthMode('register')">Регистрация</button></div><h2>${registering ? 'Создать аккаунт' : 'Вход в СпасибоТревел'}</h2><p>${registering ? 'Создайте аккаунт, чтобы сохранять поездки и продолжать оформление.' : 'Войдите в аккаунт или создайте новый, чтобы сохранять поездки.'}</p><form id="flight-auth-form" data-mode="${mode}"><label>Логин<input name="login" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="30" pattern="(?:[A-Za-z0-9._]|-){3,30}" title="3-30 символов: латинские буквы, цифры, точка, дефис или подчёркивание" required></label><small class="authFieldHint">3-30 символов: латинские буквы, цифры, точка, дефис или подчёркивание.</small><label>Пароль<input name="password" type="password" autocomplete="${registering ? 'new-password' : 'current-password'}" minlength="12" maxlength="128" required></label><small class="authFieldHint">От 12 до 128 символов.</small>${agreement}<button name="mode" value="${mode}" type="submit" class="black">${registering ? 'Создать аккаунт' : 'Войти'}</button></form>${!registering ? '<p class="authRegisterPrompt">Впервые здесь?</p><button type="button" class="authModeSwitch" onclick="switchFlightAuthMode(\'register\')">Создать аккаунт</button>' : '<p class="authRegisterPrompt">Уже есть аккаунт?</p><button type="button" class="authModeSwitch" onclick="switchFlightAuthMode(\'login\')">Войти</button>'}`}<small class="authDemoFooter">Демо-прототип: реальные билеты и страховые полисы не оформляются, выплаты не производятся.</small><p id="flight-auth-status" role="alert" aria-live="polite"></p></div></div>`);
+  const form = document.getElementById('flight-auth-form');
+  form?.addEventListener('submit', submitFlightAuth);
+  form?.addEventListener('invalid', event => {
+    const status = document.getElementById('flight-auth-status');
+    const field = event.target.name;
+    status.textContent = field === 'login' ? 'Логин: от 3 до 30 латинских букв, цифр или знаков . _ -.'
+      : field === 'password' ? 'Пароль: от 12 до 128 символов.'
+      : 'Для регистрации нужно принять пользовательское соглашение.';
+  }, true);
 }
 
 function switchFlightAuthMode(mode) {
   const login = document.querySelector('#flight-auth-form [name="login"]')?.value || '';
+  if (flightState.authPending) return;
+  document.getElementById('authLayer').replaceChildren();
   flightState.authMode = mode === 'register' ? 'register' : 'login';
   render();
   const loginInput = document.querySelector('#flight-auth-form [name="login"]');
@@ -587,6 +601,7 @@ render = function () {
     }
   }
   if (flightState.authOpen) renderAuth();
+  else document.getElementById('authLayer').replaceChildren();
   setupDialogs();
   showMvpForecast();
   if (!app.querySelector('.floatingAI')) app.insertAdjacentHTML('beforeend', widget());
@@ -594,6 +609,7 @@ render = function () {
 
 function openFlightAuth(next) {
   rememberOpener('auth');
+  if (flightState.authPending) return;
   flightState.afterAuth = next || null;
   flightState.authOpen = true;
   flightState.authMode = 'login';
@@ -601,6 +617,7 @@ function openFlightAuth(next) {
 }
 
 function closeFlightAuth() {
+  if (flightState.authPending) return;
   flightState.authOpen = false;
   flightState.authMode = 'login';
   flightState.afterAuth = null;
@@ -609,25 +626,44 @@ function closeFlightAuth() {
 
 async function submitFlightAuth(event) {
   event.preventDefault();
+  if (flightState.authPending) return;
   const submitter = event.submitter;
   const form = event.currentTarget;
   const status = document.getElementById('flight-auth-status');
   const values = Object.fromEntries(new FormData(form));
+  const mode = submitter?.value || form.dataset.mode || 'login';
+  values.login = String(values.login).trim();
+  if (mode === 'register') values.agreement_accepted = form.elements.agreement_accepted.checked;
+  flightState.authPending = true;
+  const submit = form.querySelector('[type=submit]');
+  submit.disabled = true;
+  status.textContent = mode === 'register' ? 'Создаём аккаунт…' : 'Входим…';
+  let next;
   try {
-    const mode = submitter?.value || form.dataset.mode || 'login';
     const user = await flightApi('/auth/' + mode, {method: 'POST', body: JSON.stringify(values)});
+    // A successful POST alone does not mean the browser accepted the session.
+    const session = await flightApi('/auth/me').catch(error => {
+      if (error.status === 401) throw new Error('Браузер не сохранил вход. Разрешите файлы cookie для этого сайта и войдите снова.');
+      throw error;
+    });
+    if (session.login !== user.login) throw new Error('Не удалось подтвердить сессию. Войдите снова.');
     accountRequestVersion++;
     if (flightState.user && flightState.user.login !== user.login) clearAccountDraft();
     flightState.user = user;
     aiConsent=false; chatDraft='';
     flightState.authOpen = false;
-    const next = flightState.afterAuth;
+    next = flightState.afterAuth;
     flightState.afterAuth = null;
     render();
-    if (next) await next();
   } catch (error) {
     status.textContent = error.message;
+    return;
+  } finally {
+    flightState.authPending = false;
+    submit.disabled = false;
   }
+  if (next) await next();
+  else focusOpener('auth');
 }
 
 function clearAccountDraft() {
@@ -1304,7 +1340,7 @@ widget = function () {
   }).join('');
   const claimButton = paid && policy && (eventType === 'delay' || eventType === 'cancel' && plan === 'extended') ? btn('Рассчитать компенсацию', 'calc()') : '';
   const quickQuestions = history.length ? '' : `<div class="supportQuickQuestions"><button onclick="quick('Что покрывает полис?')">Что покрывает полис?</button><button onclick="quick('Как получить выплату?')">Как получить выплату?</button><button onclick="quick('Что делать при задержке рейса?')">Что делать при задержке рейса?</button></div>`;
-  return `<button class="floatingAI" aria-label="Закрыть помощника" onclick="closeChat()">×</button><aside class="floatingChat" aria-label="Чат поддержки"><div class="chathead"><span class="gigachatBrand" aria-hidden="true">${gigaIcon}</span><div><b>GigaChat</b><small>Отвечу простыми словами за пару секунд</small></div><button class="close" aria-label="Закрыть чат" onclick="closeChat()">×</button><button class="newChatIcon" type="button" aria-label="Новый чат" title="Новый чат" onclick="newAssistantChat()">＋</button></div><div class="chatSwitcher"><select id="chatSelect" aria-label="Переключить чат" onchange="selectAssistantChat(Number(this.value))">${chatOptions}</select></div><div id="chatLog">${messages}${claimButton}</div><div class="supportComposer"><div class="chatinput"><input id="msg" aria-label="Сообщение" value="${esc(chatDraft)}" oninput="chatDraft=this.value" name="assistant-question" type="text" autocomplete="off" autocorrect="off" autocapitalize="sentences" spellcheck="false" placeholder="Задайте свой вопрос" onkeydown="if(event.key==='Enter')ask()"><button aria-label="Отправить вопрос" onclick="ask()">➤</button></div>${quickQuestions}</div><label class="externalAiChoice"><input type="checkbox" id="externalAiConsent" ${aiConsent?'checked':''} onchange="aiConsent=this.checked"> Разрешаю передать запрос и историю беседы GigaChat</label><small>Чаты сохраняются в этом браузере. Не пишите паспорт и контакты.</small></aside>`;
+  return `<button class="floatingAI" aria-label="Закрыть помощника" onclick="closeChat()">×</button><aside class="floatingChat" aria-label="Чат поддержки"><div class="chathead"><span class="gigachatBrand" aria-hidden="true">${gigaIcon}</span><div><b>GigaChat</b><small>Отвечу простыми словами за пару секунд</small></div><button class="close" aria-label="Закрыть чат" onclick="closeChat()">×</button><button class="newChatIcon" type="button" aria-label="Новый чат" title="Новый чат" onclick="newAssistantChat()">＋</button></div><div class="chatSwitcher"><select id="chatSelect" aria-label="Переключить чат" onchange="selectAssistantChat(Number(this.value))">${chatOptions}</select></div><div id="chatLog">${messages}${claimButton}</div><div class="supportComposer"><div class="chatinput"><input id="msg" aria-label="Сообщение" value="${esc(chatDraft)}" oninput="chatDraft=this.value" name="assistant-question" type="text" autocomplete="off" autocorrect="off" autocapitalize="sentences" spellcheck="false" placeholder="Задайте свой вопрос" onkeydown="if(event.key==='Enter')ask()"><button aria-label="Отправить вопрос" onclick="ask()">➤</button></div>${quickQuestions}</div><label class="externalAiChoice"><input type="checkbox" id="externalAiConsent" ${aiConsent?'checked':''} onchange="aiConsent=this.checked;setupMvpAssistantUi()"> Разрешаю передать GigaChat тему вопроса и нужные сведения о выбранном рейсе</label><small>Чаты сохраняются в этом браузере. Не пишите паспорт и контакты.</small></aside>`;
 };
 
 openChat = function () {

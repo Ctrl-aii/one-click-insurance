@@ -114,7 +114,7 @@ class GigaChatRuntimeTests(unittest.TestCase):
         self.assertEqual("Как вернуть деньги за билет? А если ровно 4 часа?", contextualize_question("А если ровно 4 часа?", history))
         self.assertIsNone(contextual_plan("А если ровно 4 часа?", history))
 
-    def test_long_dialogue_history_is_sent_to_the_model(self):
+    def test_long_dialogue_history_is_not_sent_to_the_model(self):
         history = [{"role": "user" if index % 2 == 0 else "assistant", "content": f"Реплика {index}"} for index in range(20)]
         facts = [{"rule_id": "HELP-SCOPE", "text": "Учебный помощник по поездкам."}]
         response = {"choices": [{"message": {"content": "Понял."}}]}
@@ -122,9 +122,8 @@ class GigaChatRuntimeTests(unittest.TestCase):
             gigachat_client.explain("Спасибо", facts, history=history)
         payload = json.loads(request.call_args.args[1])
         sent = payload["messages"]
-        self.assertEqual(22, len(sent))
-        self.assertEqual("Реплика 0", sent[1]["content"])
-        self.assertEqual("Реплика 19", sent[-2]["content"])
+        self.assertEqual(2, len(sent))
+        self.assertNotIn("Реплика", str(sent))
 
     def test_ticket_refund_retrieves_separate_refund_rule(self):
         facts = retrieve_clauses("Если рейс отменили, вернут деньги за билет?")

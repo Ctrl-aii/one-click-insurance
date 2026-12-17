@@ -10,6 +10,7 @@ from threading import Lock
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import HTTPSHandler, ProxyHandler, Request, build_opener, urlopen
+from backend.assistant_scope import local_packet, local_reply, public_brief
 from backend.assistant_tools import FUNCTIONS, FUNCTIONS_BY_NAME, call_tool
 from backend.mvp_rules import INSURANCE_RULES, claim_result_answer_complete, claim_result_conflicts, format_delay_duration, stated_delay_minutes_in_answer
 from backend.gigachat_config import CHAT_GENERATION, CORRECTION_PROMPT, GENERAL_SYSTEM_PROMPT, MAX_TOOL_CALLS, RETRY_INCLUDE_DRAFT, SYSTEM_PROMPT, WEATHER_GENERATION, WEATHER_SYSTEM_PROMPT, generation_parameters
@@ -2011,18 +2012,12 @@ def explain(question: str, facts: list[dict[str, str]], claim_result: dict | Non
         if result_task:
             result_task = "\n" + result_task
     simplify_request = bool(re.search(r"не понял[а]?\s*,?\s*попроще|объясни\s+(?:это\s+)?попроще|можно\s+проще|скажи\s+проще", question.lower().replace("ё", "е")))
-    dialogue = (history or [])[-2:] if simplify_request else (history or [])[-20:]
     messages = [
         {
             "role": "system",
             "content": SYSTEM_PROMPT,
         },
     ]
-    for turn in dialogue:
-        role = turn.get("role")
-        content = turn.get("content", "")
-        if role in ("user", "assistant") and isinstance(content, str) and content.strip():
-            messages.append({"role": role, "content": content[:500]})
     task = "Перефразируй только ближайший предыдущий ответ простыми словами, не более 18 слов. Не добавляй новых действий, процедур и фактов." if simplify_request else ""
     intent = primary_user_intent(question, history)
     if intent == "ambiguous_duration_followup":
@@ -2032,7 +2027,7 @@ def explain(question: str, facts: list[dict[str, str]], claim_result: dict | Non
     known_context = "\nУже известный факт: пользователь сообщил, что перевозчик подтвердил задержку." if carrier_confirmation_reported(question, history) else ""
     messages.append({
             "role": "user",
-        "content": f"{task}{result_task}\nВопрос: {question}{known_context}\nПроверенные пункты:\n{source_text}{result_text}",
+        "content": f"{task}{result_task}\nВопрос: {public_brief(contextualize_question(question, history))}{known_context}\nПроверенные пункты:\n{source_text}{result_text}",
         })
     base_messages = messages[:]
     allowed_amounts = money_amounts(source_text)
@@ -2269,7 +2264,7 @@ def explain(question: str, facts: list[dict[str, str]], claim_result: dict | Non
         corrections.append("Не обещай выплату и не добавляй сумму без результата программы.")
         messages = base_messages[:-1] + [{
             "role": "user",
-            "content": f"Вопрос: {question}\nПроверенные пункты:\n{source_text}{result_text}\n\n{CORRECTION_PROMPT} {' '.join(corrections)}",
+            "content": f"Вопрос: {public_brief(contextualize_question(question, history))}\nПроверенные пункты:\n{source_text}{result_text}\n\n{CORRECTION_PROMPT} {' '.join(corrections)}",
         }]
     raise GigaChatError("GigaChat не ответил.")
 
@@ -2293,15 +2288,9 @@ def explain_general(question: str, sources: list[dict[str, str]] | None = None, 
     simplify_request = bool(re.search(r"не понял[а]?\s*,?\s*попроще|объясни\s+(?:это\s+)?попроще|можно\s+проще|скажи\s+проще", normalized_question))
     correction_request = bool(re.search(r"я спрашивал\w*.{0,30}билет|я про билет|я спрашивал не про страхов|ты меня не слушаешь", normalized_question))
     unspecified_wait = not history and bool(re.search(r"жду|ждать|ожида|устал\w*.{0,20}ждать|заебал\w*.{0,20}ждать", normalized_question)) and bool(re.search(r"что делать|че делать|чё делать", normalized_question))
-    dialogue = (history or [])[-2:] if simplify_request else (history or [])[-20:]
     supplied_facts = [*(facts or []), *(sources or [])]
     source_text = "\n".join(item.get("text", "") for item in supplied_facts) or ("Актуальные официальные сведения для этого запроса не найдены." if current_request else "Дополнительные источники не требуются для ответа.")
     messages = [{"role": "system", "content": GENERAL_SYSTEM_PROMPT}]
-    for turn in dialogue:
-        role = turn.get("role")
-        content = turn.get("content", "")
-        if role in ("user", "assistant") and isinstance(content, str) and content.strip():
-            messages.append({"role": role, "content": content[:500]})
     task = "Перефразируй только ближайший предыдущий ответ простыми словами, не более 18 слов и без новых сведений. " if simplify_request else ""
     if identity_question:
         task += "Коротко представься от первого лица как помощник СпасибоТревел. Назови свою область: авиапоездки, рейсы и учебная страховка. Не заявляй, что помогаешь по любым вопросам. "
@@ -2311,7 +2300,7 @@ def explain_general(question: str, sources: list[dict[str, str]] | None = None, 
         task += "Это просьба о написании универсальной программы вне функций сервиса. Кратко обозначь специализацию на СпасибоТревел и предложи помощь с калькулятором выплат в проекте как возможную тему. Не пиши код и не подменяй просьбу страховой формулой. "
     if correction_request:
         task += "Пользователь исправил тему: коротко признай путаницу и прямо ответь о возврате денег за билет по переданным сведениям. "
-    messages.append({"role": "user", "content": f"{task}Вопрос: {question}\nПереданные сведения:\n{source_text}"})
+    messages.append({"role": "user", "content": f"{task}Вопрос: {public_brief(contextualize_question(question, history))}\nПереданные сведения:\n{source_text}"})
     has_official_source = bool(sources)
     token = access_token()
     for attempt in range(2):
@@ -2703,32 +2692,24 @@ def explain_with_tools(question: str, handlers: dict, history: list[dict[str, st
         isinstance(item, dict) and str(item.get("rule_id", "")).startswith(("ALFA-SR-", "EVRO-SR-"))
         for item in facts or []
     )
-    scope_answer = None if claim_result else project_scope_reply(question, history, has_product_context)
+    scope_answer = local_reply(question, history, bool(claim_result or has_product_context))
     if scope_answer:
-        return {
-            "answer": scope_answer,
-            "mode": "LOCAL",
-            "tool_calls": [],
-            "tool_statuses": [],
-            "citations": retrieve_current_help_clauses(""),
-            "calculation": claim_result,
-        }
-    names = set(function_names or handlers.keys())
+        return local_packet(scope_answer)
+    names = set(handlers if function_names is None else function_names)
     use_selected_trip = asks_for_trip_specific_context(question, history)
     if not use_selected_trip:
         names.discard("get_trip_context")
-    if not re.search(r"(?:мои|моих|моих\s+сохраненных|сохраненные|все\s+мои)\s+(?:поездк\w*|билет\w*|рейс\w*)|(?:какие|сколько)\s+у\s+меня\s+(?:поездк\w*|билет\w*|рейс\w*)", question.lower().replace("ё", "е")):
-        names.discard("find_my_trips")
-    functions = [item for item in FUNCTIONS if item["name"] in names and item["name"] in handlers]
+    # One immutable per-turn capability set drives BOTH advertising and execution.
+    # No account list, database query, filesystem access or arbitrary network tool.
+    handlers = {name: handler for name, handler in handlers.items()
+                if name in names and name in FUNCTIONS_BY_NAME}
+    functions = [item for item in FUNCTIONS if item["name"] in handlers]
     if not functions:
         raise GigaChatError("Для ассистента не настроены инструменты.")
     dialogue = (history or [])[-20:] if contextualize_question(question, history) != question.strip() else []
     messages = [{"role": "system", "content": SYSTEM_PROMPT}]
-    for turn in dialogue:
-        role = turn.get("role")
-        content = turn.get("content", "")
-        if role in ("user", "assistant") and isinstance(content, str) and content.strip():
-            messages.append({"role": role, "content": content[:1000]})
+    # Resolve conversational references locally. Raw transcript never leaves the server.
+    task = public_brief(contextualize_question(question, history))
     context_items = []
     for item in facts or []:
         if not isinstance(item, dict):
@@ -2749,7 +2730,7 @@ def explain_with_tools(question: str, handlers: dict, history: list[dict[str, st
     if any(item.get("rule_id") == "SELECTED-FLIGHT-WEATHER" for item in facts or []):
         context_items.append("Вопрос относится к выбранному рейсу. Используй SELECTED-FLIGHT-WEATHER — ту же оценку, что показал виджет. Назови конкретный фактор, его число и аэропорт, свяжи его с возможной финансовой пользой страховки при подтверждённой задержке. Погода влияет на рекомендацию сравнить условия, но не подтверждает задержку и не определяет выплату. Не выдумывай факторы при отсутствии данных; демо-прогноз обозначай как демо.")
     context_text = "\n".join(context_items) if context_items else "Пока дополнительных данных нет; при необходимости получи их через доступные инструменты."
-    messages.append({"role": "user", "content": f"Вопрос: {question}\nИзвестный контекст:\n{context_text}"})
+    messages.append({"role": "user", "content": f"Задача по продукту: {task}\nИзвестный контекст:\n{context_text}"})
     token = access_token()
     used_calls = []
     used_results = []
@@ -2869,8 +2850,8 @@ def explain_with_tools(question: str, handlers: dict, history: list[dict[str, st
                     source_statuses.append(str(result["status"]))
                 correction_tool_call_used = True
             elif error.startswith("Сначала вызови search_official_information") and not correction_tool_call_used and len(used_calls) < max_tool_calls and "search_official_information" in handlers:
-                result = call_tool("search_official_information", {"query": question}, handlers)
-                used_calls.append({"name": "search_official_information", "arguments": {"query": question}})
+                result = call_tool("search_official_information", {"query": public_brief(question)}, handlers)
+                used_calls.append({"name": "search_official_information", "arguments": {"query": public_brief(question)}})
                 used_results.append(result)
                 tool_statuses.append({"name": "search_official_information", "status": result.get("status", "UNKNOWN"), "source_status": result.get("source_status", "UNKNOWN")})
                 if isinstance(result.get("citations"), list):
@@ -2882,7 +2863,7 @@ def explain_with_tools(question: str, handlers: dict, history: list[dict[str, st
                 correction_tool_call_used = True
             verified_data = "\n".join(str(item.get("text", "")) for item in citations if isinstance(item, dict) and item.get("text"))
             verified_data += "\n" + "\n".join(json.dumps(item, ensure_ascii=False, default=str) for item in used_results)
-            correction_text = f"{CORRECTION_PROMPT}\nПроблема: {error}\nИсходный вопрос: {question}\nПодтверждённые данные:\n{verified_data or context_text}"
+            correction_text = f"{CORRECTION_PROMPT}\nПроблема: {error}\nЗадача по продукту: {task}\nПодтверждённые данные:\n{verified_data or context_text}"
             if "Не называй персональную сумму без результата программного калькулятора" in error and "calculate_demo_claim" in handlers:
                 correction_text += "\nЕсли пользователь указал длительность задержки, сначала вызови calculate_demo_claim и используй только его результат. Если карточка не выбрана или данных недостаточно, не называй сумму и уточни только недостающий факт."
             if isinstance(calculation, dict) and isinstance(calculation.get("calculations"), list):
@@ -3061,7 +3042,7 @@ def explain_weather(question: str, weather: dict) -> str:
         task += " Значимый погодный фактор относится к городу прилёта, а в городе вылета сильных факторов не видно. Не путай города."
     messages = [
         {"role": "system", "content": f"{WEATHER_SYSTEM_PROMPT} {task}"},
-        {"role": "user", "content": f"Вопрос: {question}\nПроверенные данные: {facts}"},
+        {"role": "user", "content": f"Вопрос: {public_brief(question)}\nПроверенные данные: {facts}"},
     ]
     token = access_token()
     for attempt in range(2):

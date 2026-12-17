@@ -293,7 +293,17 @@ function setupMvpAssistantUi() {
   const panel = document.querySelector('.floatingChat');
   if (!panel) return;
   const title = panel.querySelector('.chathead b');
-  if (title) title.textContent = 'GigaChat';
+  if (title) title.textContent = 'Помощник СпасибоТревел';
+  const hint = panel.querySelector('.chathead div small');
+  const consent = panel.querySelector('#externalAiConsent');
+  const unavailable = mvpAssistantStatus === 'ready' && !mvpAssistantConfigured || mvpAssistantStatus === 'unavailable';
+  if (consent) {
+    consent.disabled = unavailable;
+    if (unavailable) { consent.checked = false; aiConsent = false; }
+  }
+  if (hint) hint.textContent = unavailable ? 'GigaChat недоступен. Отвечаю по правилам проекта.'
+    : consent?.checked ? 'GigaChat разрешён. Простые вопросы обрабатываются локально.'
+    : 'Локальные ответы. GigaChat можно включить ниже.';
   const footer = [...panel.querySelectorAll('small')].at(-1);
   if (footer) {
     footer.textContent = 'Чаты хранятся в этом браузере. Не пишите паспорт и контакты.';

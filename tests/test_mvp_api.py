@@ -146,7 +146,7 @@ class MvpApiTest(unittest.TestCase):
         self.assertIn("синий свет", answer)
         self.assertEqual(model.call_count, 2)
 
-    def test_noninsurance_question_uses_general_model_despite_irrelevant_retrieval(self):
+    def test_noninsurance_question_is_scoped_before_general_model_or_retrieval(self):
         agent_result = {"answer": "Небо кажется голубым из-за рассеяния света.", "citations": [], "calculation": None, "tool_calls": []}
         with patch.object(server, "search_official") as web, patch.object(server, "gigachat_configured", return_value=True), patch.object(server, "gigachat_explain_with_tools", return_value=agent_result) as agent_model, patch.object(server, "gigachat_explain") as insurance_model:
             response = self.client.post("/api/mvp/assistant", json={
@@ -154,10 +154,11 @@ class MvpApiTest(unittest.TestCase):
                 "external_ai_consent": True,
             })
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json()["mode"], "GIGACHAT")
-        self.assertIn("рассеяния", response.json()["answer"])
+        self.assertEqual(response.json()["mode"], "LOCAL")
+        self.assertIn("помощник", response.json()["answer"])
+        self.assertNotIn("рассеяния", response.json()["answer"])
         web.assert_not_called()
-        agent_model.assert_called_once()
+        agent_model.assert_not_called()
         insurance_model.assert_not_called()
 
     def test_general_model_failure_does_not_return_irrelevant_insurance_fallback(self):
@@ -167,8 +168,8 @@ class MvpApiTest(unittest.TestCase):
                 "external_ai_consent": True,
             })
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json()["mode"], "FALLBACK")
-        self.assertIn("переформулировать", response.json()["answer"])
+        self.assertEqual(response.json()["mode"], "LOCAL")
+        self.assertIn("помощник", response.json()["answer"])
         self.assertNotIn("тариф", response.json()["answer"].lower())
 
     def test_gigachat_does_not_calculate_payout_without_rule_engine(self):
@@ -563,7 +564,8 @@ class MvpApiTest(unittest.TestCase):
         with patch.object(server, "gigachat_configured", return_value=False):
             unknown = self.client.post("/api/mvp/assistant", json={"question": "Зелёный квадрат на странице", "external_ai_consent": True})
         self.assertEqual(unknown.status_code, 200)
-        self.assertEqual(unknown.json()["citations"][0]["rule_id"], "HELP-SCOPE")
+        self.assertEqual(unknown.json()["citations"], [])
+        self.assertIn("помощник",unknown.json()["answer"])
 
     def test_failed_current_assistant_uses_current_product_help_not_legacy_tariffs(self):
         with patch.object(server, "gigachat_configured", return_value=True), patch.object(server, "gigachat_explain_with_tools", side_effect=GigaChatError("unavailable")):

@@ -194,7 +194,8 @@ class ProductApiTest(unittest.TestCase):
                         result = self.client.post("/api/v2/assistant", headers=self.headers, json={"external_ai_consent": True,
                             "trip_id": trip, "question": text, "history": history[-12:],
                         }).json()
-                    self.assertEqual(result["mode"], "FALLBACK" if configured else "LOCAL")
+                    is_local = text in {"Привет!", "Как дела?", "Напиши обычный калькулятор на Python", "Что такое фотосинтез?"}
+                    self.assertEqual(result["mode"], "FALLBACK" if configured and not is_local else "LOCAL")
                     history.append({"role": "user", "content": text})
                     return result
 

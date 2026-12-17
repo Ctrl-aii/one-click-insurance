@@ -178,3 +178,7 @@ body.glass {background:#eef5fa;color:var(--ink);font:var(--type-body)/1.44 var(-
 @media(prefers-reduced-motion:reduce){
   .glass *, .glass *::before,.glass *::after {animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 }
+
+/* Keep account controls out of the application render tree; keep the glass sheet styling. */
+#authLayer .authSheet { background:var(--surface-solid); border:1px solid var(--line); border-radius:var(--r-card); box-shadow:var(--shadow-float); }
+#flight-auth-status:not(:empty) { font-weight:600; }

@@ -15,6 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from backend.gigachat_client import GigaChatError, asks_for_live_flight_status, configured as gigachat_configured, explain as gigachat_explain, explain_general as gigachat_explain_general, explain_with_tools as gigachat_explain_with_tools, grounded_guard_fallback
+from backend.assistant_scope import local_reply, local_packet, public_brief
 from backend.ai_budget import model_budget
 from backend.gigachat_config import GIGACHAT_RUNTIME_VERSION
 from backend.official_web import search_official
@@ -579,6 +580,12 @@ def answer_mvp_question(request: MvpAssistantRequest, browser_request: Request =
         if not policy:
             raise HTTPException(status_code=404, detail="Учебный полис не найден.")
 
+    # Resolve basic navigation, unsupported products and privacy before retrieval, model or web.
+    early = local_reply(request.question, request.history, bool(request.product_id or policy))
+    if early:
+        return {**local_packet(early), "policy_version": MVP_POLICY_VERSION,
+                "flight_data_status": "SIMULATED", "claim_result": None}
+
     topic = product_question(request.question, request.history)
     names = mentioned_product_ids(topic)
     selected = names[0] if len(names) == 1 else request.product_id
@@ -692,7 +699,7 @@ def answer_mvp_question(request: MvpAssistantRequest, browser_request: Request =
     insurance_specific = bool(re.search(r"страхов\w*|полис\w*|тариф\w*|выплат\w*|перевозчик\w*|рейс\w*|погод\w*|аэропорт\w*|чек\w*|квитанц\w*|гостиниц\w*|отел\w*|расход\w*|подтвержден\w*|задерж\w*|отмен\w*|багаж\w*", normalized_question)) or contextual_followup and previous_insurance_topic
     general_question = small_talk or topic_correction or not capability_question and not insurance_specific and (not contextual_followup or explicit_topic_change)
     if not small_talk and (web_intent or only_scope and not capability_question and not insurance_specific):
-        web_sources = search_official(request.question)
+        web_sources = search_official(public_brief(request.question))
         clauses.extend(web_sources)
     asks_live_flight_status = asks_for_live_flight_status(request.question, request.history)
     if asks_live_flight_status:
@@ -858,7 +865,8 @@ def answer_mvp_question(request: MvpAssistantRequest, browser_request: Request =
         elif "HELP-DELAY-CAUSES" in rule_ids:
             local_answer = "Учебные условия не перечисляют причины задержки. Оба тарифа покрывают подтверждённую перевозчиком задержку от 4 часов. При отмене только расширенный тариф покрывает подтверждённые невозвратные расходы; возврат билета зависит от авиакомпании и тарифа."
         else:
-            local_answer = clauses[0]["text"]
+            useful = next((c["text"] for c in clauses if not c["rule_id"].endswith("-PRODUCT")), None)
+            local_answer = useful or "В демо есть условия по задержке авиарейса. Вас интересует покрытие, стоимость или расчёт выплаты?"
     else:
         local_answer = "Не нашёл подходящий пункт в материалах проекта и не смог подтвердить ответ официальными источниками."
 

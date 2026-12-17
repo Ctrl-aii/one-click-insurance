@@ -1,12 +1,10 @@
 (() => {
   const previousRender = render;
   let draft = null;
-  let hasCalculated = false;
   let contextKey = '';
 
   window.resetPayoutCalculator = function () {
     draft = null;
-    hasCalculated = false;
     contextKey = '';
     mvpClaimRequestId++;
     mvpClaimPreview = null;
@@ -50,7 +48,7 @@
     const premiumLabel = `Цена в демо · ${new Intl.NumberFormat('ru-RU', {minimumFractionDigits: 2, maximumFractionDigits: 2}).format(premium)} ₽`;
     const eventNames = {delay: 'задержка рейса', cancel: 'отмена рейса', baggage: 'багаж'};
     const eventName = eventNames[eventType] || eventNames.delay;
-    const currentResult = hasCalculated && requestMatchesDraft() ? mvpClaimPreview : null;
+    const currentResult = requestMatchesDraft() ? mvpClaimPreview : null;
     const productId = activePlan;
     const isAlfa = productId === 'ALFA-SR';
     const isEvro = productId === 'EVRO-SR';
@@ -125,22 +123,16 @@
     const form = document.getElementById('payoutCalcForm');
     if (!form || form.dataset.bound === 'true') return;
     form.dataset.bound = 'true';
-    form.addEventListener('input', () => {
+    const onEdit = () => {
       invalidateCalculation();
       updateDraftFromForm();
-      hasCalculated = false;
       showPayoutIdle('Изменения пока не рассчитаны. Нажмите «Рассчитать».');
-    });
-    form.addEventListener('change', () => {
-      invalidateCalculation();
-      updateDraftFromForm();
-      hasCalculated = false;
-      showPayoutIdle('Изменения пока не рассчитаны. Нажмите «Рассчитать».');
-    });
+    };
+    form.addEventListener('input', onEdit);
+    form.addEventListener('change', onEdit);
     form.addEventListener('submit', event => {
       event.preventDefault();
       updateDraftFromForm();
-      hasCalculated = true;
       requestMvpClaimPreview();
     });
     document.querySelectorAll('.payoutExamples button').forEach(button => {
@@ -195,7 +187,6 @@
     const minutesValue = Number(minutesInput?.value || 0);
     if (!hoursInput?.value.trim() && !minutesInput?.value.trim()) {
       showPayoutError('Укажите длительность задержки.');
-      hasCalculated = false;
       return;
     }
     if (!Number.isInteger(hoursValue) || hoursValue < 0 || hoursValue > 72 || !Number.isInteger(minutesValue) || minutesValue < 0 || minutesValue > 59 || hoursValue === 72 && minutesValue > 0) {
@@ -206,7 +197,7 @@
     updateDraftFromForm();
     const requestId = ++mvpClaimRequestId;
     const policyId = mvpPolicy.policy_id;
-    const form = document.getElementById('payoutCalcForm');
+    const requestContext = contextKey;
     const values = {
       event_type: eventType === 'cancel' || eventType === 'baggage' ? eventType : 'delay',
       delay_hours: draft.delayMinutes / 60,
@@ -234,18 +225,20 @@
         method: 'POST',
         body: JSON.stringify(values)
       });
-      if (requestId !== mvpClaimRequestId || page !== 14 || policyId !== mvpPolicy?.policy_id || form !== document.getElementById('payoutCalcForm')) return;
+      if (requestId !== mvpClaimRequestId || page !== 14 || policyId !== mvpPolicy?.policy_id || requestContext !== contextKey) return;
       mvpClaimPreview = result;
       mvpClaimPreviewRequest = values;
       window.mvpClaimPolicyId = policyId;
-    window.mvpClaimAmount = result.amount ?? result.amount_rub ?? 0;
+      window.mvpClaimAmount = result.amount ?? result.amount_rub ?? 0;
       showPayoutResult(result);
     } catch (error) {
       if (requestId === mvpClaimRequestId && page === 14) showPayoutError(error.message || 'Не удалось выполнить расчёт.');
     } finally {
-      if (requestId === mvpClaimRequestId && page === 14 && button) {
-        button.disabled = false;
-        button.textContent = 'Рассчитать';
+      // Opening the chat can replace the DOM without changing the calculation.
+      const currentButton = document.getElementById('payoutCalcSubmit');
+      if (requestId === mvpClaimRequestId && page === 14 && currentButton) {
+        currentButton.disabled = false;
+        currentButton.textContent = 'Рассчитать';
       }
     }
   };
@@ -290,9 +283,7 @@
     const amount = document.createElement('p');
     amount.className = 'payoutAmount';
     const award = ['APPROVE_CONDITIONAL', 'ELIGIBLE'].includes(result.status);
-    const thresholdZero = result.assessment?.threshold_not_met === true;
-    const exhaustedLimit = result.assessment?.limit_exhausted === true;
-    const value = award ? result.amount : thresholdZero || exhaustedLimit ? result.amount : null;
+    const value = award || result.status === 'DENY' ? result.amount : null;
     const currency = result.currency || result.limit_currency;
     const symbol = currency === 'EUR' ? '€' : currency === 'RUB' ? '₽' : '';
     amount.textContent = value == null || !symbol

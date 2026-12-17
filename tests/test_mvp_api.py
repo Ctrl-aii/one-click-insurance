@@ -264,6 +264,7 @@ class MvpApiTest(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
+        cls.enterClassContext(patch.object(server.model_budget, "admit", return_value=True))
         cls.original_database = server.DATABASE
         cls.database = Path(__file__).resolve().parent.parent / "data" / f"test-mvp-{uuid.uuid4()}.sqlite3"
         server.DATABASE = cls.database

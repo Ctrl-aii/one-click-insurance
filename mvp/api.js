@@ -338,7 +338,7 @@ async function askMvpAssistant() {
         policy_id: mvpPolicy?.policy_id || null,
         product_id: mvpPolicy?.product_id || (insured && ['ALFA-SR', 'EVRO-SR'].includes(plan) ? plan : null),
         trip_context: window.currentAssistantTripContext?.() || null,
-        external_ai_consent: true
+        external_ai_consent: typeof aiConsent !== 'undefined' && aiConsent
       })
     });
     const result = await response.json();

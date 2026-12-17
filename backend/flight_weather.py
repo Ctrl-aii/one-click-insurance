@@ -1,5 +1,5 @@
 from datetime import datetime, timedelta, timezone
-from math import isfinite
+from math import ceil, isfinite
 from urllib.parse import urlencode
 
 
@@ -43,38 +43,46 @@ def hourly_airport_forecast(airport, city, role, timestamp, coordinates, fetch, 
             result["reason"] = "Не удалось определить координаты выбранного аэропорта."
             return result
         now = datetime.now(timezone.utc)
-        if start.astimezone(timezone.utc).date() < now.date() or (end.astimezone(timezone.utc).date() - now.date()).days > 15:
+        # Snowfall is reported for the preceding hour, including a partial final hour.
+        last = ceil(end.timestamp() / 3600) * 3600
+        last_date = datetime.fromtimestamp(last, timezone.utc).date()
+        if start.astimezone(timezone.utc).date() < now.date() or (last_date - now.date()).days > 15:
             result["reason"] = "Интервал вне доступного горизонта прогноза."
             return result
         url = "https://api.open-meteo.com/v1/forecast?" + urlencode({
             "latitude": coordinates["latitude"], "longitude": coordinates["longitude"],
             "hourly": "temperature_2m,wind_gusts_10m,snowfall,visibility",
             "start_date": start.astimezone(timezone.utc).date().isoformat(),
-            "end_date": end.astimezone(timezone.utc).date().isoformat(),
+            "end_date": last_date.isoformat(),
             "timezone": "GMT", "timeformat": "unixtime",
             "wind_speed_unit": "kmh", "temperature_unit": "celsius", "precipitation_unit": "mm",
         })
         try:
             hourly = fetch(url)["hourly"]
             times = hourly["time"]
-            expected = set(range(int(start.timestamp()) // 3600 * 3600 + (3600 if start.timestamp() % 3600 else 0), int(end.timestamp()) // 3600 * 3600 + 1, 3600))
-            indices = [index for index, value in enumerate(times) if value in expected]
+            expected = range(ceil(start.timestamp() / 3600) * 3600, int(end.timestamp()) + 1, 3600)
+            snow_hours = range(int(start.timestamp()) // 3600 * 3600 + 3600, last + 1, 3600)
+            indices = {timestamp: index for index, timestamp in enumerate(times)}
             metrics = {}
             for name, field in (("temperature", "temperature_2m"), ("wind", "wind_gusts_10m"), ("snow", "snowfall"), ("visibility", "visibility")):
-                required = expected
-                selected = indices
-                if name == "snow":
-                    last = int(end.timestamp()) // 3600 * 3600 + (3600 if end.timestamp() % 3600 else 0)
-                    required = set(range(int(start.timestamp()) // 3600 * 3600 + 3600, last + 1, 3600))
-                    selected = [index for index, value in enumerate(times) if value in required]
-                samples = [hourly.get(field, [])[index] if index < len(hourly.get(field, [])) else None for index in selected]
-                valid = [value for value in samples if isinstance(value, (int, float)) and not isinstance(value, bool) and isfinite(value) and (name == "temperature" or value >= 0)]
+                required = snow_hours if name == "snow" else expected
+                series = hourly.get(field) or []
+                valid = []
+                for timestamp in required:
+                    index = indices.get(timestamp)
+                    value = series[index] if index is not None and index < len(series) else None
+                    if not isinstance(value, (int, float)) or isinstance(value, bool) or not isfinite(value) or (name != "temperature" and value < 0):
+                        continue
+                    if name == "snow":
+                        seconds = min(timestamp, end.timestamp()) - max(timestamp - 3600, start.timestamp())
+                        value *= seconds / 3600
+                    valid.append(value)
                 aggregate = min if name in {"temperature", "visibility"} else sum if name == "snow" else max
                 metrics[name] = aggregate(valid) if valid else None
-                if name == "snow" and len(valid) == len(samples) and valid:
-                    metrics[name] = sum(value * max(0, min(times[index], end.timestamp()) - max(times[index] - 3600, start.timestamp())) / 3600 for index, value in zip(selected, valid))
-                if name != "temperature" and (len(valid) != len(required) or {times[index] for index in selected} != required):
+                if name != "temperature" and len(valid) != len(required):
                     result["incomplete_samples"] = True
+                    if name == "snow":
+                        result["partial_snow"] = True
         except (OSError, ValueError, KeyError, TypeError, IndexError):
             result["reason"] = "Источник погоды недоступен или вернул некорректные данные."
             return result
@@ -83,6 +91,11 @@ def hourly_airport_forecast(airport, city, role, timestamp, coordinates, fetch, 
     if not available and level == "LOW":
         level = "UNKNOWN"
     result.update(metrics=metrics, risk_level=level, risk_factors=weather_factors(**metrics), available=available, reason=("Температура недоступна; она не влияет на уровень оценки." if metrics["temperature"] is None else "") if available else "Не все часы или оцениваемые погодные показатели доступны.")
+    if result.get("partial_snow"):
+        result["reason"] = "Неполные данные: известен только вклад доступных часов, полная сумма снега неизвестна."
+        for factor in result["risk_factors"]:
+            if factor["key"] == "snow":
+                factor["text"] += " (по доступным часам, оценка неполная)"
     return result
 
 

@@ -12,6 +12,7 @@ from contextlib import contextmanager
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal, ROUND_HALF_UP
 from urllib.parse import urlencode
+from threading import Lock
 from typing import Literal
 from urllib.request import HTTPSHandler, ProxyHandler, Request as UrlRequest, build_opener
 
@@ -19,10 +20,13 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
 from pydantic import BaseModel, Field, model_validator
 
 from backend.mvp_rules import delay_minutes_from_hours, evaluate_claim
-from backend.mvp_knowledge import airspace_refund_answer, asks_for_trip_specific_context, contextualize_question, conversational_answer, local_trip_answer, mentioned_plan, retrieve_clauses, retrieve_current_help_clauses
+from backend.mvp_knowledge import airspace_refund_answer, asks_about_recommendation, asks_for_trip_specific_context, contextualize_question, conversational_answer, project_scope_reply, local_trip_answer, mentioned_plan, retrieve_clauses, retrieve_current_help_clauses
 from backend.gigachat_client import GigaChatError, asks_for_exact_payout, known_delay_minutes, configured as gigachat_configured, explain as gigachat_explain, explain_general as gigachat_explain_general, explain_calculation as gigachat_explain_calculation, explain_weather as gigachat_explain_weather, explain_with_tools as gigachat_explain_with_tools
+from backend.ai_budget import model_budget
+from backend.ticket_pdf import ticket_pdf
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from backend import rasp
-from backend.product_rules import PRODUCTS, asks_for_insurance_benefit, asks_for_product_catalog, current_product_context_facts, evaluate_policy_product, evaluate_product_claim, get_product, local_product_answer, local_trip_benefit_answer, mentioned_product_ids, product_facts, public_product
+from backend.product_rules import PRODUCTS, asks_for_insurance_benefit, asks_for_product_catalog, current_product_context_facts, evaluate_policy_product, evaluate_product_claim, get_product, local_product_answer, local_trip_benefit_answer, mentioned_product_ids, product_facts, public_product, product_question, asks_product_price
 from backend.ticket_prices import estimate_ticket_price_rub, known_city_coordinates
 from backend.official_web import search_official
 from backend.local_storage import migrate_legacy_database, product_database_path
@@ -72,6 +76,12 @@ def initialize_database():
                 destination_lat REAL NOT NULL, destination_lon REAL NOT NULL,
                 departure_date TEXT NOT NULL, flight_number TEXT NOT NULL,
                 created_at TEXT NOT NULL, FOREIGN KEY (user_id) REFERENCES users(id)
+            );
+            CREATE TABLE IF NOT EXISTS trip_operations (
+                user_id TEXT NOT NULL, operation_id TEXT NOT NULL,
+                request_hash TEXT NOT NULL, trip_id TEXT NOT NULL UNIQUE,
+                PRIMARY KEY (user_id, operation_id),
+                FOREIGN KEY (trip_id) REFERENCES trips(id) ON DELETE CASCADE
             );
             CREATE TABLE IF NOT EXISTS product_policies (
                 id TEXT PRIMARY KEY, trip_id TEXT NOT NULL UNIQUE,
@@ -305,7 +315,24 @@ def resolve_place(place_id: int) -> dict:
         raise HTTPException(422, "Выберите город из найденных вариантов.") from error
 
 
+def calendar_today(zone):
+    if not zone:
+        return datetime.now(timezone.utc).date()
+    try:
+        return datetime.now(ZoneInfo(zone)).date()
+    except (ValueError, ZoneInfoNotFoundError):
+        raise HTTPException(422, "Неизвестный часовой пояс календаря.")
+
+
+def check_calendar_date(day, zone):
+    today = calendar_today(zone)
+    if not today <= day <= today + timedelta(days=365):
+        raise HTTPException(422, "Укажите дату в пределах ближайшего года.")
+
+
 class TripInput(BaseModel):
+    calendar_zone: str | None = Field(default=None, max_length=80)
+    operation_id: str | None = Field(default=None, pattern="^[a-zA-Z0-9_-]{8,80}$")
     origin_id: int
     destination_id: int
     departure_date: date
@@ -316,11 +343,10 @@ class TripInput(BaseModel):
 
 
 @router.get("/flights")
-def flights(origin_id: int, destination_id: int, departure_date: date):
+def flights(origin_id: int, destination_id: int, departure_date: date, calendar_zone: str | None = None):
     if origin_id == destination_id:
         raise HTTPException(422, "Город вылета и прилёта должны различаться.")
-    if departure_date < date.today() or departure_date > date.today() + timedelta(days=365):
-        raise HTTPException(422, "Укажите дату в пределах ближайшего года.")
+    check_calendar_date(departure_date, calendar_zone)
     if not rasp.configured():
         return {"status": "UNAVAILABLE", "flights": [], "connections": [], "message": "Поиск рейсов пока недоступен. Попробуйте позже."}
     origin = resolve_place(origin_id)
@@ -349,12 +375,35 @@ def flights(origin_id: int, destination_id: int, departure_date: date):
     }
 
 
+def previous_trip(connection, account_id, operation_id, request_hash):
+    row = connection.execute(
+        """SELECT o.request_hash,t.id,t.origin,t.destination,t.departure_date,t.flight_number,
+                  t.flight_source,t.checkout_completed,t.origin_lat,t.origin_lon,t.carrier,
+                  t.departure_at,t.arrival_at,t.origin_airport,t.destination_airport,
+                  t.ticket_price_estimate_rub,t.passenger_count,t.flight_class
+           FROM trip_operations o JOIN trips t ON t.id=o.trip_id AND t.user_id=o.user_id
+           WHERE o.user_id=? AND o.operation_id=?""", (account_id, operation_id),
+    ).fetchone()
+    if not row:
+        return None
+    trip = dict(row)
+    if trip.pop("request_hash") != request_hash:
+        raise HTTPException(409, "Для изменённого рейса начните новый выбор.")
+    trip["checkout_completed"] = bool(trip["checkout_completed"])
+    return trip
+
+
 @router.post("/trips", dependencies=[Depends(require_browser_request)])
 def create_trip(body: TripInput, account_id: str = Depends(user_id)):
+    if body.operation_id:
+        request_hash = hashlib.sha256(body.model_dump_json(exclude={"operation_id"}).encode()).hexdigest()
+        with database() as connection:
+            replay = previous_trip(connection, account_id, body.operation_id, request_hash)
+            if replay:
+                return replay
     if body.origin_id == body.destination_id:
         raise HTTPException(422, "Город вылета и прилёта должны различаться.")
-    if body.departure_date < date.today() or body.departure_date > date.today() + timedelta(days=365):
-        raise HTTPException(422, "Укажите дату в пределах ближайшего года.")
+    check_calendar_date(body.departure_date, body.calendar_zone)
     flight_number = re.sub(r"\s+", "", body.flight_number).upper()
     if not FLIGHT_PATTERN.fullmatch(flight_number):
         raise HTTPException(422, "Проверьте номер рейса.")
@@ -390,10 +439,18 @@ def create_trip(body: TripInput, account_id: str = Depends(user_id)):
         "flight_class": body.flight_class,
     }
     with database() as connection:
+        if body.operation_id:
+            # Recheck under the write lock; never hold it while the schedule service runs.
+            connection.execute("BEGIN IMMEDIATE")
+            replay = previous_trip(connection, account_id, body.operation_id, request_hash)
+            if replay:
+                return replay
         connection.execute(
             "INSERT INTO trips (id,user_id,origin,destination,destination_lat,destination_lon,departure_date,flight_number,created_at,flight_source,origin_lat,origin_lon,carrier,departure_at,arrival_at,origin_airport,destination_airport,ticket_price_estimate_rub,passenger_count,flight_class) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (trip_id, account_id, trip["origin"], trip["destination"], destination["latitude"], destination["longitude"], trip["departure_date"], flight_number, datetime.now(timezone.utc).isoformat(), flight_source, trip["origin_lat"], trip["origin_lon"], trip["carrier"], trip["departure_at"], trip["arrival_at"], trip["origin_airport"], trip["destination_airport"], ticket_price, body.passenger_count, body.flight_class),
         )
+        if body.operation_id:
+            connection.execute("INSERT INTO trip_operations VALUES (?,?,?,?)", (account_id, body.operation_id, request_hash, trip_id))
     return trip
 
 
@@ -415,6 +472,20 @@ def list_trips(account_id: str = Depends(user_id)):
     return {"trips": trips}
 
 
+@router.get("/trips/{trip_id}/ticket.pdf")
+def download_ticket(trip_id: str, account_id: str = Depends(user_id)):
+    with database() as connection:
+        row = connection.execute(
+            "SELECT t.*,p.product_id,p.plan_id,p.price_rub FROM trips t LEFT JOIN product_policies p "
+            "ON p.trip_id=t.id AND p.user_id=t.user_id WHERE t.id=? AND t.user_id=? AND t.checkout_completed=1",
+            (trip_id, account_id),
+        ).fetchone()
+    if not row:
+        raise HTTPException(404, "Оформленный билет не найден.")
+    return Response(content=ticket_pdf(dict(row)), media_type="application/pdf", headers={
+        "Content-Disposition": 'attachment; filename="demo-ticket.pdf"', "Cache-Control": "private, no-store"})
+
+
 @router.post("/trips/{trip_id}/complete", dependencies=[Depends(require_browser_request)])
 def complete_trip(trip_id: str, account_id: str = Depends(user_id)):
     with database() as connection:
@@ -426,20 +497,30 @@ def complete_trip(trip_id: str, account_id: str = Depends(user_id)):
 
 
 WEATHER_SNAPSHOTS = {}
+WEATHER_LOCK = Lock()
 
 
-def selected_flight_weather(account_id, trip, scenario=None, refresh=False):
+def selected_flight_weather(account_id, trip, scenario=None, refresh=False, snapshot_id=None):
     if not trip.get("id"):
         return flight_weather_advice(trip, fetch_json, rasp.airport_coordinates, scenario)
-    key = (account_id, trip["id"])
     signature = tuple(trip.get(field) for field in ("departure_at", "arrival_at", "origin_airport", "destination_airport", "origin_lat", "origin_lon", "destination_lat", "destination_lon"))
-    cached = WEATHER_SNAPSHOTS.get(key)
-    if not refresh and cached and cached[0] == signature and time.monotonic() - cached[1] < 300:
-        return cached[2]
-    forecast = flight_weather_advice(trip, fetch_json, rasp.airport_coordinates, scenario)
-    if len(WEATHER_SNAPSHOTS) >= 128:
-        WEATHER_SNAPSHOTS.pop(next(iter(WEATHER_SNAPSHOTS)))
-    WEATHER_SNAPSHOTS[key] = (signature, time.monotonic(), forecast)
+    # Each rendered panel owns a snapshot. Older clients without a token may
+    # reuse a recent result, but never silently substitute another demo scenario.
+    with WEATHER_LOCK:
+        for (owner, trip_id, token), (saved, created, mode, cached) in reversed(WEATHER_SNAPSHOTS.items()):
+            if (owner, trip_id, saved) != (account_id, trip["id"], signature) or time.monotonic() - created >= 300:
+                continue
+            if not refresh and (token == snapshot_id if snapshot_id else mode == scenario):
+                return cached
+    if snapshot_id:
+        # A stale or foreign token must not silently pick a new forecast.
+        return None
+    token = secrets.token_urlsafe(18)
+    forecast = {**flight_weather_advice(trip, fetch_json, rasp.airport_coordinates, scenario), "snapshot_id": token}
+    with WEATHER_LOCK:
+        if len(WEATHER_SNAPSHOTS) >= 128:
+            WEATHER_SNAPSHOTS.pop(next(iter(WEATHER_SNAPSHOTS)))
+        WEATHER_SNAPSHOTS[account_id, trip["id"], token] = (signature, time.monotonic(), scenario, forecast)
     return forecast
 
 
@@ -614,7 +695,10 @@ def create_claim(policy_id: str, body: ClaimSubmitInput, account_id: str = Depen
 
 
 class AssistantInput(BaseModel):
+    external_ai_consent: bool = False
     trip_id: str
+    weather_snapshot_id: str | None = Field(default=None, max_length=64)
+    weather_visible: bool | None = None
     question: str = Field(min_length=2, max_length=500)
     history: list[dict[str, str]] = Field(default_factory=list, max_length=20)
     product_id: str | None = Field(default=None, pattern="^(ALFA-SR|EVRO-SR)$")
@@ -622,6 +706,7 @@ class AssistantInput(BaseModel):
 
 
 class FlightAdviceInput(BaseModel):
+    external_ai_consent: bool = False
     question: str = Field(min_length=2, max_length=500)
     origin_id: int | None = None
     destination_id: int | None = None
@@ -723,14 +808,49 @@ def resolve_question_city(name: str) -> dict | None:
     return None
 
 
-def build_assistant_tools(account_id: str, trip: dict | None, policy: dict | None, question: str, claim_request: dict | None = None, existing_calculation: dict | None = None, product_context_id: str | None = None, history: list[dict[str, str]] | None = None):
+def chat_payout(question, history, handlers, selected=None, *, use_history=True):
+    topic = product_question(question, history)
+    # A new price/catalog request must not inherit the duration from an older claim.
+    if asks_product_price(topic) or asks_for_product_catalog(question):
+        return None
+    names = mentioned_product_ids(topic)
+    minutes = known_delay_minutes(question, history if use_history else None)
+    if minutes is None:
+        return None
+    short_amount = re.search(r"скольк[оа]|скок|сумм|денег|дадут|начисл|выпл[ао]т|компенсац", question.lower())
+    if not (asks_for_exact_payout(question) or names and (short_amount or len(question.split()) <= 8)):
+        return None
+    pid = names[0] if len(names) == 1 else selected
+    args = {"event_type": "delay", "delay_minutes": minutes}
+    if pid in PRODUCTS and len(names) < 2:
+        args["product_id"] = pid
+        return handlers["calculate_demo_claim"](args)
+    return handlers["compare_demo_claims"](args)
+
+
+def chat_calculation_text(result):
+    if result.get("calculations"):
+        return "\n".join(f"{PRODUCTS[c['product_id']]['name']}: {chat_calculation_text(c)}" for c in result["calculations"])
+    text = result.get("explanation", "")
+    pid = result.get("product_id")
+    if result.get("status") == "NEED_INFO" and pid in PRODUCTS and result.get("delay_minutes") is not None:
+        example = evaluate_product_claim(pid, {"event_type": "delay", "delay_minutes": result["delay_minutes"], "carrier_proof": True, "territory_ok": True, "previous_payout_paid": False})
+        if example.get("status") == "APPROVE_CONDITIONAL":
+            text += " Если все остальные условия выполнены и общий лимит не использован: " + example["explanation"]
+    return text
+
+
+def build_assistant_tools(account_id: str, trip: dict | None, policy: dict | None, question: str, claim_request: dict | None = None, existing_calculation: dict | None = None, product_context_id: str | None = None, history: list[dict[str, str]] | None = None, displayed_weather: dict | None = None):
     trip_data = dict(trip) if trip and asks_for_trip_specific_context(question, history) else None
     policy_data = dict(policy) if policy else None
     selected_product_id = (policy_data or {}).get("product_id") if policy_data else product_context_id
     named_products = mentioned_product_ids(question)
     condition_text = question.lower().replace("ё", "е")
-    condition_match = re.search(r"(?:все\s+)?(?:остальн\w*|друг\w*)\s+услов\w*\s+(?:выполнен\w*|соблюден\w*)|все\s+услов\w*\s+(?:выполнен\w*|соблюден\w*)", condition_text)
+    condition_match = re.search(
+        r"(?:все\s+)?(?:остальн\w*|друг\w*|проч\w*|все)\s+услов\w*\s+(?:выполнен\w*|соблюден\w*)"
+        r"|(?:выполнен\w*|соблюден\w*|выполнении|соблюдении)\s+(?:все\w*\s+)?(?:остальн\w*\s+|проч\w*\s+)?услов\w*", condition_text)
     assume_conditions = bool(condition_match and not re.search(r"\bне\s*$", condition_text[:condition_match.start()]))
+
 
     def claim_payload(arguments):
         payload = dict(arguments)
@@ -743,8 +863,6 @@ def build_assistant_tools(account_id: str, trip: dict | None, policy: dict | Non
         return payload, hypothetical
 
     def describe_assumptions(result, hypothetical):
-        if result.get("amount") == 0 and result.get("assessment", {}).get("threshold_not_met"):
-            result["explanation"] += f" По учебной формуле — 0 {'€' if result['currency'] == 'EUR' else '₽'}."
         if hypothetical:
             result["hypothetical"] = True
             result["assumptions"] = ["Остальные условия считаются выполненными по условию вопроса; документы и остаток лимита не проверены."]
@@ -753,6 +871,10 @@ def build_assistant_tools(account_id: str, trip: dict | None, policy: dict | Non
 
     def search_knowledge(arguments):
         query = str(arguments.get("query", "")).strip()[:180]
+        # A model-generated query may narrow details but cannot replace the user's card.
+        topic = product_question(question, history)
+        if mentioned_product_ids(topic) or asks_product_price(topic) or asks_for_product_catalog(topic):
+            query = topic
         selected = selected_product_id
         stored_legacy_plan = (policy_data or {}).get("plan_id") if not selected and not asks_for_product_catalog(query) else None
         legacy_plan = stored_legacy_plan if stored_legacy_plan in {"basic", "extended"} else None
@@ -830,7 +952,7 @@ def build_assistant_tools(account_id: str, trip: dict | None, policy: dict | Non
         city = str(arguments.get("city", "")).strip()[:80]
         raw_date = str(arguments.get("date", "")).strip()
         if trip_data and trip_data.get("departure_at") and (not city or city in {trip_data.get("origin"), trip_data.get("destination")}) and (not raw_date or raw_date in {str(trip_data.get("departure_at", ""))[:10], str(trip_data.get("arrival_at", ""))[:10]}):
-            forecast = selected_flight_weather(account_id, dict(trip_data)) if trip_data.get("id") else flight_weather_advice(dict(trip_data), fetch_json, rasp.airport_coordinates)
+            forecast = displayed_weather or selected_flight_weather(account_id, trip_data)
             text = forecast["title"] + ". " + forecast["message"] + " " + forecast["recommendation"] + " " + forecast["notice"]
             for endpoint in forecast["airports"]:
                 if endpoint.get("window_start"):
@@ -922,7 +1044,7 @@ def build_assistant_tools(account_id: str, trip: dict | None, policy: dict | Non
         reuse_calculation = (
             existing_calculation and claim_request and not hypothetical
             and requested_product == existing_calculation.get("product_id")
-            and all(payload[key] == claim_request.get(key) for key in payload if key != "mode")
+            and all(payload[key] == claim_request.get(key) for key in payload if key not in {"mode", "product_id"})
         )
         if reuse_calculation:
             return {"status": existing_calculation.get("status", "CALCULATED"), "source_status": "SIMULATED", "calculation": existing_calculation, "citations": [{"rule_id": "PROGRAM-CALCULATION", "text": json.dumps(existing_calculation, ensure_ascii=False, default=str), "source_document": existing_calculation.get("source_document", "server_calculator"), "source_version": existing_calculation.get("rules_version", "")}]}
@@ -981,7 +1103,7 @@ def build_assistant_tools(account_id: str, trip: dict | None, policy: dict | Non
 
 
 @router.post("/assistant/flight-advice", dependencies=[Depends(require_browser_request)])
-def flight_advice(body: FlightAdviceInput):
+def flight_advice(body: FlightAdviceInput, request: Request = None):
     city_name = question_destination(body.question)
     place = resolve_question_city(city_name) if city_name else resolve_place(body.destination_id) if body.destination_id else None
     origin_name = question_origin(body.question)
@@ -999,8 +1121,10 @@ def flight_advice(body: FlightAdviceInput):
     context = []
     if (trip.get("destination") or trip.get("departure_date")) and asks_for_trip_specific_context(body.question):
         context.append({"rule_id": "SELECTED-TRIP-CONTEXT", "text": f"Выбранные данные поиска: маршрут {trip.get('origin') or 'не задан'} — {trip.get('destination') or 'не задан'}, дата {trip.get('departure_date') or 'не задана'}. Фактический статус рейса не проверен.", "source_document": "user_flight_search", "source_version": "current_request"})
-    if gigachat_configured():
+    if body.external_ai_consent and gigachat_configured():
         try:
+            if not model_budget.admit("ip:" + (request.client.host if request and request.client else "local")):
+                raise GigaChatError("Достигнут лимит внешних ответов.")
             result = gigachat_explain_with_tools(
                 body.question, selected_handlers, facts=context,
                 function_names=list(selected_handlers),
@@ -1018,7 +1142,7 @@ def flight_advice(body: FlightAdviceInput):
         answer = f"{weather_result['message']} Ближе к вылету проверьте расписание и фактический статус у перевозчика."
     else:
         answer = weather_result.get("message", "Не удалось получить прогноз. Уточните город и дату рейса.")
-    return {"answer": answer, "mode": "FALLBACK" if gigachat_configured() else "LOCAL", "source_status": weather_result.get("source_status", "UNKNOWN"), "source": weather_result.get("source", ""), "city": weather_result.get("city", trip.get("destination")), "date": weather_result.get("date", trip.get("departure_date")), "citations": weather_result.get("citations", [])}
+    return {"answer": answer, "mode": "FALLBACK" if body.external_ai_consent and gigachat_configured() else "LOCAL", "source_status": weather_result.get("source_status", "UNKNOWN"), "source": weather_result.get("source", ""), "city": weather_result.get("city", trip.get("destination")), "date": weather_result.get("date", trip.get("departure_date")), "citations": weather_result.get("citations", [])}
 
 
 @router.post("/assistant", dependencies=[Depends(require_browser_request)])
@@ -1047,11 +1171,21 @@ def assistant(body: AssistantInput, account_id: str = Depends(user_id)):
             "trip_destination": trip_data["destination"],
             "trip_flight_number": trip_data["flight_number"] or "",
         })
-    weather_fact = None
-    if asks_for_trip_specific_context(question, body.history) and (asks_for_insurance_benefit(question) or re.search(r"погод|видимост|прогноз|рекомендац", question.lower())):
-        weather_fact = selected_weather_fact(selected_flight_weather(account_id, trip_data))
+    weather_fact = displayed_weather = None
+    if asks_for_trip_specific_context(question, body.history) and (
+        asks_for_insurance_benefit(question) or asks_about_recommendation(question)
+        or re.search(r"погод|видимост|прогноз|рекомендац", question.lower())
+    ):
+        if body.weather_visible is False and asks_about_recommendation(question) and not body.weather_snapshot_id:
+            return {"mode": "LOCAL", "answer": "Откройте погодную оценку нужного рейса, чтобы сверить рекомендацию.", "citations": [], "calculation": None, "tool_calls": []}
+        displayed_weather = selected_flight_weather(account_id, trip_data, snapshot_id=body.weather_snapshot_id)
+        if displayed_weather is None or body.weather_visible and not body.weather_snapshot_id:
+            return {"mode": "LOCAL", "answer": "Не могу сверить показанную оценку. Обновите прогноз выбранного рейса.", "citations": [], "calculation": None, "tool_calls": []}
+        weather_fact = selected_weather_fact(displayed_weather)
         context_facts.append(weather_fact)
-    contextual_question = contextualize_question(question, body.history)
+    contextual_question = product_question(question, body.history)
+    if not mentioned_product_ids(contextual_question) and not asks_product_price(contextual_question):
+        contextual_question = contextualize_question(question, body.history)
     if policy_data and not policy_data.get("product_id") and not asks_for_product_catalog(question):
         context_facts.extend(retrieve_clauses(contextual_question, policy_data.get("plan_id")))
     else:
@@ -1065,7 +1199,7 @@ def assistant(body: AssistantInput, account_id: str = Depends(user_id)):
             "source_document": "user_selection", "source_version": product["rules_version"],
         })
     calculation = None
-    if body.claim_request:
+    if body.claim_request and not (asks_product_price(contextual_question) or asks_for_product_catalog(question)):
         if not policy:
             raise HTTPException(409, "Сначала выберите учебный тариф для этой поездки.")
         request_data = body.claim_request.model_dump(exclude_none=True)
@@ -1080,56 +1214,41 @@ def assistant(body: AssistantInput, account_id: str = Depends(user_id)):
         else:
             calculation = evaluate_claim(policy["plan_id"], body.claim_request.event_type, body.claim_request.delay_hours, body.claim_request.expenses_rub, body.claim_request.carrier_confirmed, body.claim_request.expense_documents, delay_minutes=body.claim_request.delay_minutes)
     named_products = mentioned_product_ids(question)
-    delay_minutes = known_delay_minutes(question, body.history)
+    # A previous hypothetical duration must not replace the freshly submitted form.
+    delay_minutes = known_delay_minutes(question, None if body.claim_request else body.history)
     if calculation and (
         len(named_products) == 1 and named_products[0] != calculation.get("product_id")
         or delay_minutes is not None and delay_minutes != calculation.get("delay_minutes")
     ):
         calculation = None
         context_facts = [fact for fact in context_facts if fact.get("rule_id") != "PROGRAM-CALCULATION"]
-    handlers = build_assistant_tools(account_id, trip_data, policy_data, question, body.claim_request.model_dump(exclude_none=True) if body.claim_request else None, calculation, selected_product_id, body.history)
-    question_calculation = None
-    if asks_for_exact_payout(question) and delay_minutes is not None:
-        tool_name = "compare_demo_claims" if len(named_products) > 1 or not named_products and selected_product_id not in PRODUCTS else "calculate_demo_claim"
-        tool_result = handlers[tool_name]({"event_type": "delay", "delay_minutes": delay_minutes})
-        if tool_result.get("calculation"):
-            question_calculation = tool_result["calculation"]
-            if question_calculation.get("hypothetical") or question_calculation.get("status") == "COMPARISON" and all(item.get("hypothetical") for item in question_calculation.get("calculations", [])):
-                calculation = question_calculation
-                context_facts = [fact for fact in context_facts if fact.get("rule_id") != "PROGRAM-CALCULATION"]
-                context_facts.extend(tool_result.get("citations", []))
-    if gigachat_configured():
+    handlers = build_assistant_tools(account_id, trip_data, policy_data, question, body.claim_request.model_dump(exclude_none=True) if body.claim_request else None, calculation, selected_product_id, body.history, displayed_weather)
+    estimate = chat_payout(question, body.history, handlers, selected_product_id, use_history=not body.claim_request)
+    question_calculation = (estimate or {}).get("calculation")
+    if question_calculation and (question_calculation.get("hypothetical") or question_calculation.get("status") == "COMPARISON" and all(c.get("hypothetical") for c in question_calculation.get("calculations", []))):
+        calculation = question_calculation
+        context_facts = [f for f in context_facts if f.get("rule_id") != "PROGRAM-CALCULATION"] + estimate["citations"]
+    if body.external_ai_consent and gigachat_configured():
         try:
+            if not model_budget.admit("user:" + account_id):
+                raise GigaChatError("Достигнут лимит внешних ответов.")
             result = gigachat_explain_with_tools(question, handlers, history=body.history, facts=context_facts, claim_result=calculation)
             return {"mode": result.get("mode", "GIGACHAT"), "answer": result["answer"], "citations": result.get("citations", []), "calculation": result.get("calculation") or calculation, "tool_calls": result.get("tool_calls", []), "tool_statuses": result.get("tool_statuses", [])}
         except GigaChatError:
             pass
     calculation = question_calculation or calculation
     if calculation:
-        answer = calculation.get("explanation") or "\n".join(f"{PRODUCTS[item['product_id']]['name']}: {item['explanation']}" for item in calculation.get("calculations", [])) or "Программный расчёт завершён, но пояснение недоступно."
-        mode = "FALLBACK" if gigachat_configured() else "LOCAL"
+        answer = chat_calculation_text(calculation)
+        mode = "FALLBACK" if body.external_ai_consent and gigachat_configured() else "LOCAL"
         return {"mode": mode, "answer": answer, "citations": context_facts, "calculation": calculation, "tool_calls": []}
-    if policy_data and policy_data.get("product_id"):
-        facts = product_facts(policy_data["product_id"])
-        answer = local_product_answer([policy_data["product_id"]], question)
-    elif not policy_data and selected_product_id in PRODUCTS:
-        facts = current_product_context_facts(contextual_question, selected_product_id)
-        available_products = list(dict.fromkeys(
-            product_id for product_id in PRODUCTS
-            if any(str(fact.get("rule_id", "")).startswith(f"{product_id}-") for fact in facts)
-        )) or [selected_product_id]
-        answer = local_product_answer([selected_product_id] if asks_for_insurance_benefit(question) else available_products, question)
-    elif not policy_data:
-        facts = current_product_context_facts(contextual_question, selected_product_id)
-        facts.extend(retrieve_current_help_clauses(question))
-        available_products = list(dict.fromkeys(
-            product_id for product_id in PRODUCTS
-            if any(str(fact.get("rule_id", "")).startswith(f"{product_id}-") for fact in facts)
-        ))
-        answer = local_product_answer(available_products, question) if available_products else conversational_answer(question) or "Не удалось получить сведения из базы знаний."
-    else:
-        facts = retrieve_clauses(question, policy_data.get("plan_id") if policy_data else None)
-        answer = conversational_answer(question) or " ".join(item["text"] for item in facts[:3]) or "Не удалось получить сведения из базы знаний."
+    available = [pid for pid in PRODUCTS if any(fact["rule_id"] == f"{pid}-PRODUCT" for fact in context_facts)]
+    answer = conversational_answer(question) or project_scope_reply(question, body.history, bool(available))
+    if not answer:
+        if available:
+            answer = local_product_answer(available, contextual_question)
+        else:
+            facts = retrieve_clauses(question, policy_data.get("plan_id") if policy_data else None)
+            answer = " ".join(item["text"] for item in facts[:3]) or "Не удалось получить сведения из базы знаний."
     trip_answer = local_trip_answer(question, trip_data, body.history)
     if trip_answer:
         answer = trip_answer
@@ -1144,4 +1263,4 @@ def assistant(body: AssistantInput, account_id: str = Depends(user_id)):
             answer = weather_fact["weather_summary"] + " " + local_trip_benefit_answer(trip_data, selected_product_id)
         if weather_fact["demo"]:
             answer = "Демо-сценарий. " + answer
-    return {"mode": "FALLBACK" if gigachat_configured() else "LOCAL", "answer": answer, "citations": [*context_facts, *facts], "calculation": None, "tool_calls": []}
+    return {"mode": "FALLBACK" if body.external_ai_consent and gigachat_configured() else "LOCAL", "answer": answer, "citations": context_facts, "calculation": None, "tool_calls": []}

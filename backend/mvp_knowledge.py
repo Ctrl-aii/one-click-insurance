@@ -65,10 +65,20 @@ def has_current_product_reference(question: str, history: list[dict[str, str]] |
     return bool(re.search(r"\b(?:альфа(?:\s*тревел)?|евро\s*инс)\w*\b", normalize_query(conversation)))
 
 
+def asks_about_recommendation(question: str) -> bool:
+    text = normalize_query(question)
+    reason = re.search(r"почему|зачем|из-за чего|чем обуслов|причин|что повлия|что значит|объясн|откуда", text)
+    level = re.search(r"\b(?:high|medium|low)\b|уров\w*.{0,15}риск|погодн\w* оценк", text)
+    offer = re.search(r"предлага|предлож|совету|рекоменд", text) and re.search(r"страх|полис", text)
+    return bool(reason and (level or offer and re.search(r"\b(?:мне|моя|мой|моей|моего|этот|этом|здесь|показан\w*)\b", text)))
+
+
 def asks_for_trip_specific_context(question: str, history: list[dict[str, str]] | None = None) -> bool:
     normalized = normalize_query(question).strip()
     if re.search(r"\b[a-z]{2}\s?[- ]?\d{2,4}\b|\bиз\s+[а-я-]+\s+в\s+[а-я-]+\b|\b(?:я\s+лечу|мой\s+рейс)\s+(?:в|из|до)\s+[а-я-]+\b", normalized):
         return False
+    if asks_about_recommendation(question):
+        return True
     trip = r"(?:рейс\w*|перелет\w*|полет\w*|маршрут\w*|поездк\w*|вылет\w*)"
     reference = r"(?:мо(?:й|я|е|ем|ей|ему|ю|его|их)|эт(?:от|а|о|ом|ой|ому|у|ого)|данн\w*|выбранн\w*|сохраненн\w*)"
     if re.search(rf"\b{reference}\s+{trip}\b|\b{trip}\s+(?:у\s+меня|котор\w*\s+я\s+выбрал\w*)\b", normalized):
@@ -113,10 +123,14 @@ def project_scope_reply(question: str, history: list[dict[str, str]] | None = No
     social_message = bool(re.fullmatch(r"(?:привет(?:ик)?|здравствуй(?:те)?|здрасьте|добрый день|доброе утро|добрый вечер|салют|хай|йо|спасибо(?: большое)?|благодарю|спс|пожалуйста|как дела|как ты|что нового|ок(?:ей)?|ладно|ясно|ага|понял(?:а)?|да|нет|неа)[?!., ]*", normalized))
     joke_request = bool(re.search(r"шутк|анекдот|пошути|что-нибудь смешн", normalized))
     project_topic = bool(re.search(
-        r"страх\w*|полис\w*|альфа(?:\s*тревел)?|евро\s*инс|выплат\w*|компенсац\w*|рейс\w*|вылет\w*|авиа\w*|билет\w*|аэропорт\w*|перевозчик\w*|погод\w*|прогноз\w*|маршрут\w*|поездк\w*|путешеств\w*|задерж\w*|опозд\w*|отмен\w*|багаж\w*|тариф\w*|услов\w*|карточк\w*|покрыт\w*|оплат\w*|подтвержден\w*|документ\w*|регистрац\w*|посадоч\w*|заявлен\w*|возврат\w*|мои поездки|поддержк\w*|профил\w*|аккаунт\w*|сервис\w*|приложени\w*|сайт\w*|проект\w*|кнопк\w*|экран\w*|интерфейс\w*|giga\s*chat|ассистент\w*|помощник\w*|чат\w*|гитхаб|репозитор\w*|ветк\w*|коммит\w*|сервер\w*|api\b",
+        r"страх\w*|полис\w*|аль?ф\w*|евро\s*инс|выплат\w*|компенсац\w*|рейс\w*|вылет\w*|авиа\w*|билет\w*|аэропорт\w*|перевозчик\w*|погод\w*|прогноз\w*|маршрут\w*|поездк\w*|путешеств\w*|задерж\w*|опозд\w*|отмен\w*|багаж\w*|тариф\w*|услов\w*|карточк\w*|покрыт\w*|оплат\w*|подтвержден\w*|документ\w*|регистрац\w*|посадоч\w*|заявлен\w*|возврат\w*|мои поездки|поддержк\w*|профил\w*|аккаунт\w*|сервис\w*|приложени\w*|сайт\w*|проект\w*|кнопк\w*|экран\w*|интерфейс\w*|giga\s*chat|ассистент\w*|помощник\w*|чат\w*|гитхаб|репозитор\w*|ветк\w*|коммит\w*|сервер\w*|api\b",
         normalized,
     )) or bool(re.search(r"калькулятор.{0,35}(?:выплат|страх|поездк|проект|сайт|приложени)|(?:выплат|страх|поездк).{0,35}калькулятор", normalized))
-    if social_message or joke_request or project_topic:
+    if product_context and re.fullmatch(r"(?:а\s+)?(?:(?:как\w*|что|кто)\s+)?(?:из них\s+)?(?:дешевле|дороже)[\s?!.,]*", normalized):
+        return None
+    if product_context and re.fullmatch(r"(?:а\s+)?(?:(?:у|по|для)\s+)?(?:мо[еийя]\w*|цен[аыуе]|почем|лимит\w*|стоимост\w*|сколько стоит)[\s?!.,]*", normalized):
+        return None
+    if social_message or joke_request or project_topic or asks_about_recommendation(question):
         return None
     recent = " ".join(
         turn.get("content", "")
@@ -157,6 +171,8 @@ def conversational_answer(question: str) -> str | None:
     text = re.sub(r"[!?.,:;]+", " ", question.lower().replace("ё", "е")).strip()
     if re.search(r"\bкто\s+ты\b|\bты\s+кто\b|\bкак\s+тебя\s+зовут\b|\bпредставься\b", text):
         return "Я GigaChat, помощник СпасибоТревел по авиапоездкам и учебной страховке. Помогу разобраться с рейсом и условиями полиса."
+    if re.fullmatch(r"как (?:у тебя )?(?:дела|ты)", text):
+        return "Всё хорошо, спасибо! Чем помочь с поездкой?"
     if re.fullmatch(r"(?:привет|здравствуй|здравствуйте|добрый день|доброе утро|добрый вечер|салют|хай)", text):
         return "Привет! Чем помочь с поездкой или страховкой?"
     if re.search(r"\bчто\s+ты\s+умеешь\b|\bчто\s+ты\s+можешь\b|\bчем\s+(?:ты\s+)?можешь\s+помочь\b|\bкакие\s+вопросы\s+можно\s+задать\b", text):

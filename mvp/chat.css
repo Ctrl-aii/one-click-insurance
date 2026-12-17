@@ -58,3 +58,5 @@
 @media(max-width:1024px) and (max-height:500px){
   .floatingChat .supportQuickQuestions,.floatingChat .chathead small{display:none}
 }
+
+.externalAiChoice{display:flex;align-items:center;gap:.45rem;font-size:.73rem;line-height:1.2;color:#43554b;padding:2px 6px}.externalAiChoice input{width:auto;min-width:16px;flex:none;margin:0}

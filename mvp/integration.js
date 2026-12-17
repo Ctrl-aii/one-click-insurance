@@ -15,12 +15,62 @@ const flightState = {
   weather: null
 };
 
-const checkoutDraft = {email: '', phone: ''};
-const pageHistory = [];
+const checkoutDraft = {email:'', phone:''};
+let aiConsent=false, chatDraft='';
+const focusOrigins = new Map();
+const focusables = 'button:not(:disabled),[href],input:not(:disabled),select:not(:disabled),textarea:not(:disabled),summary,[tabindex="0"]';
+function rememberOpener(key){
+  const el=document.activeElement;
+  if (!el || el===document.body) return;
+  const selector=el.id?'#'+CSS.escape(el.id):el.classList.length ? el.tagName+'.'+[...el.classList].map(CSS.escape).join('.') : el.tagName;
+  focusOrigins.set(key,{selector,index:[...document.querySelectorAll(selector)].indexOf(el),text:el.textContent});
+}
+function focusOpener(key){
+  const o=focusOrigins.get(key); focusOrigins.delete(key); if(!o)return;
+  const list=[...document.querySelectorAll(o.selector)];
+  (list.find(el=>o.text && el.textContent===o.text) || list[o.index] || list[0])?.focus();
+}
+function dialogElements(){
+  return [...document.querySelectorAll('.overlay .sheet')].filter(el=>el.getClientRects().length);
+}
+function setupDialogs(){
+  for(const sheet of dialogElements()){
+    sheet.setAttribute('role','dialog'); sheet.setAttribute('aria-modal','true');
+    sheet.setAttribute('aria-label',sheet.querySelector('h2')?.textContent || 'Настройки');
+    sheet.querySelector('.close')?.setAttribute('aria-label','Закрыть окно');
+  }
+}
+function enterDialog(){dialogElements().at(-1)?.querySelector(focusables)?.focus();}
+document.addEventListener('keydown',e=>{
+  const sheet=dialogElements().at(-1);
+  if(e.key==='Escape'){
+    if(sheet){e.preventDefault(); sheet.querySelector('.close')?.click();}
+    else if(chat){e.preventDefault(); closeChat();}
+  } else if(sheet && e.key==='Tab'){
+    const els=[...sheet.querySelectorAll(focusables)].filter(el=>el.getClientRects().length);
+    if(!els.length) return;
+    if(!sheet.contains(document.activeElement) || document.activeElement===els[e.shiftKey?0:els.length-1]){
+      e.preventDefault(); els[e.shiftKey?els.length-1:0].focus();
+    }
+  }
+});
+document.addEventListener('focusin',e=>{
+  const sheet=dialogElements().at(-1); if(sheet && !sheet.contains(e.target)) enterDialog();
+});
+const baseShowModal=showModal,baseCloseModal=closeModal;
+showModal=function(kind){rememberOpener('sheet');baseShowModal(kind);enterDialog();};
+closeModal=function(){baseCloseModal();focusOpener('sheet');};
+function safeCitation(source){
+  try{const url=new URL(source.source_document);return url.protocol==='https:' && !url.username && !url.password ? url : null;}catch{return null;}
+}
+
+
 let searchOriginPage = 0;
 let weatherRequestVersion = 0;
 let weatherScenario = null;
 let accountRequestVersion = 0;
+let searchVersion = 0;
+let flightOperation = null;
 
 const originalHome = home;
 home = function () {
@@ -107,11 +157,18 @@ async function flightApi(path, options = {}) {
   return result;
 }
 
+const calendarZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+const isoLocalDay = d => [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-');
+let chosenDay = '';
+const dateLabel = d => d.toLocaleDateString('ru-RU', {day:'numeric', month:'long'});
 function flightDate() {
-  const match = /^(\d{1,2}) (декабря|января|февраля)$/.exec(date);
-  if (!match) return null;
-  const month = {декабря: '12', января: '01', февраля: '02'}[match[2]];
-  return `${month === '12' ? '2026' : '2027'}-${month}-${match[1].padStart(2, '0')}`;
+  const today = new Date();
+  for (let i=0; i<3; i++){
+    const month = new Date(today.getFullYear(), today.getMonth()+i, 1, 12);
+    const day = new Date(month.getFullYear(), month.getMonth(), parseInt(date,10), 12);
+    if (date && dateLabel(day) === date && isoLocalDay(day) >= isoLocalDay(today) && (!chosenDay || chosenDay === isoLocalDay(day))) return isoLocalDay(day);
+  }
+  return null;
 }
 
 const placeTimers = {from: null, to: null};
@@ -175,6 +232,8 @@ search = async function () {
     showModal('date');
     return;
   }
+  const version = ++searchVersion;
+  flightOperation = null;
   const animationStartedAt = Date.now();
   const finishLoadingAnimation = async () => {
     const remaining = 2000 - (Date.now() - animationStartedAt);
@@ -186,45 +245,73 @@ search = async function () {
     const query = new URLSearchParams({
       origin_id: flightState.places.from.id,
       destination_id: flightState.places.to.id,
-      departure_date: departureDate
+      departure_date: departureDate, calendar_zone: calendarZone()
     });
     const data = await flightApi('/flights?' + query);
+    if (version !== searchVersion || page !== 12) return;
     flightState.flights = data.flights;
     flightState.connections = data.connections || [];
     flightState.status = data.status !== 'LIVE' ? data.message : data.flights.length ? '' : flightState.connections.length ? 'Прямых рейсов нет. Найдены варианты с пересадкой.' : 'Рейсы на эту дату не найдены.';
     await finishLoadingAnimation();
-    if (page === 12) go(10);
+    if (version === searchVersion && page === 12) go(10);
   } catch (error) {
+    if (version !== searchVersion || page !== 12) return;
     flightState.flights = [];
     flightState.connections = [];
     flightState.status = error.message;
     await finishLoadingAnimation();
-    if (page === 12) go(10);
+    if (version === searchVersion && page === 12) go(10);
   }
 };
 
 calendar = function () {
-  return ['Декабрь', 'Январь', 'Февраль'].map((month, index) => {
-    const year = index === 0 ? 2026 : 2027;
-    const count = index === 1 ? 31 : index === 2 ? 28 : 31;
-    const offset = [1, 4, 0][index];
-    const monthName = ['декабря', 'января', 'февраля'][index];
-    return `<section><h2>${month} <small>${year}</small></h2><div class="days">${Array.from({length: offset}, () => '<span></span>').join('')}${Array.from({length: count}, (_, day) => {
-      const value = `${year}-${String(index === 0 ? 12 : index).padStart(2, '0')}-${String(day + 1).padStart(2, '0')}`;
-      return `<button class="${date === `${day + 1} ${monthName}` ? 'chosen' : ''}" ${value < new Date().toISOString().slice(0, 10) ? 'disabled' : ''} onclick="date='${day + 1} ${monthName}';render()">${day + 1}</button>`;
+  const today = new Date(), min = isoLocalDay(today);
+  return [0,1,2].map(i => {
+    const month = new Date(today.getFullYear(), today.getMonth()+i, 1, 12);
+    const count = new Date(month.getFullYear(),month.getMonth()+1,0).getDate();
+    const offset = (month.getDay()+6)%7;
+    return `<section><h2>${month.toLocaleDateString('ru-RU',{month:'long'})} <small>${month.getFullYear()}</small></h2><div class="days">${'<span></span>'.repeat(offset)}${Array.from({length:count}, (_,j)=>{
+      const day=new Date(month.getFullYear(),month.getMonth(),j+1,12), iso=isoLocalDay(day), label=dateLabel(day);
+      return `<button data-date="${iso}" class="${chosenDay===iso?'chosen':''}" ${iso<min?'disabled':''} onclick="chooseDay('${iso}','${label}')">${j+1}</button>`;
     }).join('')}</div></section>`;
   }).join('');
 };
+function chooseDay(iso,label) {
+  if (iso >= isoLocalDay(new Date())) { chosenDay=iso; date=label; }
+  render();
+}
+let calendarStamp=isoLocalDay(new Date());
+function refreshCalendar(){
+  const stamp=isoLocalDay(new Date());
+  if (stamp===calendarStamp) return;
+  calendarStamp=stamp;
+  if (chosenDay && chosenDay<stamp) { chosenDay=''; date=''; }
+  if(modal==='date' || page===0 || page===9) render();
+}
+function midnightRefresh(){
+  const now=new Date(), next=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1);
+  setTimeout(()=>{refreshCalendar(); midnightRefresh();}, next-now+40);
+}
+midnightRefresh();
+document.addEventListener('visibilitychange',refreshCalendar);
+window.addEventListener('focus',refreshCalendar);
 
 loading = function () {
   return `<section class="sky" style="background-image:url(${pics.sky})">${esc(from)} → ${esc(to)}<br><small>${esc(date)} · ${counts.reduce((sum, count) => sum + count, 0)} пасс · ${esc(cls.toLowerCase())}</small></section><div class="loading"><svg viewBox="0 0 400 100" role="img" aria-label="Самолёт летит по дуге"><path d="M0 95 Q200 -5 400 95" fill="none" stroke="#d5dce5" stroke-width="3"/><path class="progress" d="M0 95 Q200 -5 400 95" fill="none" stroke="#38c96a" stroke-width="3"/><text fill="#38c96a" font-size="22">✈<animateMotion dur="2s" repeatCount="1" fill="freeze" path="M0 95 Q200 -5 400 95"/></text></svg><h2>Ищем рейсы</h2><p>${esc(from)} → ${esc(to)}</p></div>`;
 };
 
+// The provider's ISO dates are local to each airport, not to the browser.
+function arrivalDate(departure, arrival) {
+  const localDate = arrival?.slice(0, 10);
+  return localDate && localDate !== departure?.slice(0, 10)
+    ? '<small class="arrivalDate">Прилёт ' + esc(localDate) + '</small>' : '';
+}
+
 function scheduleCard(flight, index) {
   const departure = flight.departure.replace('T', ' ').slice(0, 16);
-  const arrival = flight.arrival ? flight.arrival.replace('T', ' ').slice(0, 16) : 'время не указано';
+  const arrival = flight.arrival ? flight.arrival.replace('T', ' ').slice(0, 16) : '';
   const price = ticketPriceText(flight.price_estimate_rub);
-  return card(`<div class="flightTop"><span class="airline">✈</span><div><strong>${esc(flight.carrier || 'Перевозчик не указан')}</strong><small>Рейс ${esc(flight.number)} · ${esc(cls)}</small></div><span class="direct">Прямой</span></div><div class="flightTimes"><div><b>${esc(departure.slice(11))}</b><small>${esc(flight.origin_airport || from)}</small></div><div class="flightLine"><div class="track"><span>✈</span></div><small>По расписанию</small></div><div><b>${esc(arrival.slice(11))}</b><small>${esc(flight.destination_airport || to)}</small></div></div><div class="flightFooter"><span>${esc(departure.slice(0, 10))}</span><span>Билет: ${price} за пассажира · ориентир</span></div>${btn('Выбрать рейс', `selectScheduleFlight(${index})`, 'black')}`, 'flightCard');
+  return card(`<div class="flightTop"><span class="airline">✈</span><div><strong>${esc(flight.carrier || 'Перевозчик не указан')}</strong><small>Рейс ${esc(flight.number)} · ${esc(cls)}</small></div><span class="direct">Прямой</span></div><div class="flightTimes"><div><b>${esc(departure.slice(11))}</b><small>${esc(flight.origin_airport || from)}</small></div><div class="flightLine"><div class="track"><span>✈</span></div><small>По расписанию</small></div><div><b>${esc(arrival.slice(11) || '—')}</b>${arrivalDate(departure, arrival)}<small>${esc(flight.destination_airport || to)}</small></div></div><div class="flightFooter"><span>${esc(departure.slice(0, 10))}</span><span>Билет: ${price} за пассажира · ориентир</span></div>${btn('Выбрать рейс', `selectScheduleFlight(${index})`, 'black')}`, 'flightCard');
 }
 
 function ticketPriceText(amount) {
@@ -240,8 +327,16 @@ function rubText(amount) {
 function connectionCard(connection) {
   const departure = connection.departure ? connection.departure.replace('T', ' ').slice(0, 16) : '';
   const arrival = connection.arrival ? connection.arrival.replace('T', ' ').slice(0, 16) : '';
-  const legs = connection.legs.map(leg => `<div>${esc(leg.number)}: ${esc(leg.origin_airport)} ${esc((leg.departure || '').slice(11, 16))} → ${esc(leg.destination_airport)} ${esc((leg.arrival || '').slice(11, 16))}</div>`).join('');
-  return card(`<div class="flightTop"><span class="airline">✈</span><div><strong>С пересадкой: ${esc(connection.transfers.join(', ') || 'город не указан')}</strong><small>${esc(connection.legs.map(leg => leg.number).join(' + '))}</small></div><span class="direct">Пересадка</span></div><div class="flightTimes"><div><b>${esc(departure.slice(11))}</b><small>${esc(from)}</small></div><div class="flightLine"><div class="track"><span>✈</span></div><small>Местное время</small></div><div><b>${esc(arrival.slice(11))}</b><small>${esc(to)}</small></div></div><div class="flightFooter"><span>${esc(departure.slice(0, 10))}</span><span>Билет: ${ticketPriceText(connection.price_estimate_rub)} за пассажира · ориентир</span></div><div>${legs}</div><p>Оформление страховки для маршрута с пересадкой пока недоступно.</p>`, 'flightCard');
+  const legs = connection.legs.map(leg => `<div>${esc(leg.number)}: ${esc(leg.origin_airport)} ${esc((leg.departure || '').slice(0, 16).replace('T', ' '))} → ${esc(leg.destination_airport)} ${esc((leg.arrival || '').slice(0, 16).replace('T', ' '))}</div>`).join('');
+  return card(`<div class="flightTop"><span class="airline">✈</span><div><strong>С пересадкой: ${esc(connection.transfers.join(', ') || 'город не указан')}</strong><small>${esc(connection.legs.map(leg => leg.number).join(' + '))}</small></div><span class="direct">Пересадка</span></div><div class="flightTimes"><div><b>${esc(departure.slice(11))}</b><small>${esc(from)}</small></div><div class="flightLine"><div class="track"><span>✈</span></div><small>Местное время</small></div><div><b>${esc(arrival.slice(11) || '—')}</b>${arrivalDate(departure, arrival)}<small>${esc(to)}</small></div></div><div class="flightFooter"><span>${esc(departure.slice(0, 10))}</span><span>Билет: ${ticketPriceText(connection.price_estimate_rub)} за пассажира · ориентир</span></div><div>${legs}</div><p>Оформление страховки для маршрута с пересадкой пока недоступно.</p>`, 'flightCard');
+}
+
+function syncSelectionButtons() {
+  app.querySelectorAll('.scheduleResultsGrid button').forEach((button, index) => {
+    const busy = flightOperation?.pending && flightOperation.flight === flightState.flights[index];
+    button.disabled = Boolean(busy);
+    button.textContent = busy ? 'Выбираем рейс…' : 'Выбрать рейс';
+  });
 }
 
 function renderScheduleResults() {
@@ -381,7 +476,10 @@ render = function () {
       render();
     };
   }
-  if (page === 10) renderScheduleResults();
+  if (page === 10) {
+    renderScheduleResults();
+    syncSelectionButtons();
+  }
   if (page === 11 && flightState.selected) {
     const heading = app.querySelector('h1');
     if (heading) heading.textContent = 'Демо-оформление поездки';
@@ -489,22 +587,24 @@ render = function () {
     }
   }
   if (flightState.authOpen) renderAuth();
+  setupDialogs();
   showMvpForecast();
   if (!app.querySelector('.floatingAI')) app.insertAdjacentHTML('beforeend', widget());
 };
 
 function openFlightAuth(next) {
+  rememberOpener('auth');
   flightState.afterAuth = next || null;
   flightState.authOpen = true;
   flightState.authMode = 'login';
-  render();
+  render(); enterDialog();
 }
 
 function closeFlightAuth() {
   flightState.authOpen = false;
   flightState.authMode = 'login';
   flightState.afterAuth = null;
-  render();
+  render(); focusOpener('auth');
 }
 
 async function submitFlightAuth(event) {
@@ -517,7 +617,9 @@ async function submitFlightAuth(event) {
     const mode = submitter?.value || form.dataset.mode || 'login';
     const user = await flightApi('/auth/' + mode, {method: 'POST', body: JSON.stringify(values)});
     accountRequestVersion++;
+    if (flightState.user && flightState.user.login !== user.login) clearAccountDraft();
     flightState.user = user;
+    aiConsent=false; chatDraft='';
     flightState.authOpen = false;
     const next = flightState.afterAuth;
     flightState.afterAuth = null;
@@ -526,6 +628,39 @@ async function submitFlightAuth(event) {
   } catch (error) {
     status.textContent = error.message;
   }
+}
+
+function clearAccountDraft() {
+  ++searchVersion;
+  ++weatherRequestVersion;
+  weatherScenario = null;
+  flightOperation = null;
+  for (const kind of ['from', 'to']) {
+    ++placeRequests[kind];
+    clearTimeout(placeTimers[kind]);
+    flightState.places[kind] = null;
+  }
+  Object.assign(flightState, {
+    allTrips: [], savedTrips: [], flights: [], connections: [], selected: null, tripId: null,
+    tripsError: '', tripView: 'list', weather: null, status: '', afterAuth: null
+  });
+  from = to = date = modal = chosenDay = '';
+  counts = [1, 0, 0];
+  cls = 'Эконом';
+  cat = searchOriginPage = 0;
+  plan = 'ALFA-SR';
+  paid = policy = insured = submitted = delayed = chat = supportNav = false;
+  eventType = 'normal';
+  hours = 6;
+  question = answer = '';
+  routeViews.clear();
+  aiConsent=false; chatDraft='';
+  assistantChats = [];
+  assistantChatOwner = assistantActiveChat = null;
+  history = [];
+  mvpPolicy = mvpSavedClaim = mvpBookingId = mvpForecastState = null;
+  checkoutDraft.email = checkoutDraft.phone = '';
+  window.resetPayoutCalculator?.();
 }
 
 async function logoutFlight() {
@@ -541,24 +676,11 @@ async function logoutFlight() {
     await flightApi('/auth/logout', {method: 'POST'});
     accountRequestVersion++;
     flightState.user = null;
-    flightState.savedTrips = [];
-    flightState.tripsError = '';
-    flightState.tripId = null;
-    flightState.selected = null;
-    flightState.tripView = 'list';
-    flightState.weather = null;
-    flightState.status = '';
-    window.resetPayoutCalculator?.();
-    paid = false;
-    policy = false;
-    insured = false;
-    mvpPolicy = null;
-    checkoutDraft.email = '';
-    checkoutDraft.phone = '';
-    pageHistory.length = 0;
+    clearAccountDraft();
     flightState.loggingOut = false;
     closeFlightAuth();
-    go(0);
+    ++navigationGeneration;
+    displayRoute(0,true);
   } catch (error) {
     flightState.loggingOut = false;
     const status = document.getElementById('flight-auth-status');
@@ -571,8 +693,9 @@ async function logoutFlight() {
 }
 
 async function selectScheduleFlight(index) {
+  const flight = flightState.flights[index];
+  if (!flight || flightState.loggingOut || (flightOperation?.pending && flightOperation.flight === flight)) return;
   window.resetPayoutCalculator?.();
-  pageHistory.length = 0;
   checkoutDraft.email = '';
   checkoutDraft.phone = '';
   flightState.selected = flightState.flights[index];
@@ -595,63 +718,135 @@ async function selectScheduleFlight(index) {
 }
 
 async function createSelectedTrip() {
+  const flight = flightState.selected;
+  if (!flight || !flightState.user || page !== 10 || flightState.loggingOut) return;
+  const payload = {
+    origin_id: flightState.places.from.id,
+    destination_id: flightState.places.to.id,
+    departure_date: flightDate(), calendar_zone: calendarZone(),
+    flight_number: flight.number,
+    schedule_selected: true,
+    passenger_count: Math.max(1, counts.reduce((sum, count) => sum + count, 0)),
+    flight_class: cls
+  };
+  const body = JSON.stringify(payload);
+  // Keep the operation key after an uncertain network failure, not after
+  // a successful selection or a deliberate new search.
+  if (flightOperation?.body !== body || flightOperation.flight !== flight) {
+    flightOperation = {flight, body, id: crypto.randomUUID(), pending: false};
+  }
+  const op = flightOperation;
+  if (op.pending) return;
+  op.pending = true;
+  syncSelectionButtons();
   try {
     const trip = await flightApi('/trips', {
       method: 'POST',
-      body: JSON.stringify({
-        origin_id: flightState.places.from.id,
-        destination_id: flightState.places.to.id,
-        departure_date: flightDate(),
-        flight_number: flightState.selected.number,
-        schedule_selected: true,
-        passenger_count: Math.max(1, counts.reduce((sum, count) => sum + count, 0)),
-        flight_class: cls
-      })
+      body: JSON.stringify({...payload, operation_id: op.id})
     });
-    flightState.selected = {...flightState.selected, ...trip};
+    if (flightOperation !== op || page !== 10 || flightState.selected !== flight) return;
+    flightOperation = null;
+    flightState.selected = {...flight, ...trip};
     flightState.tripId = trip.id;
     flightState.status = '';
     go(1);
   } catch (error) {
+    if (flightOperation !== op || page !== 10 || flightState.selected !== flight) return;
+    op.pending = false;
     flightState.status = error.message;
-    go(10);
+    render();
   }
 }
 
 const originalGo = go;
-function goBackOneStep() {
-  let previous;
-  while (pageHistory.length) {
-    previous = pageHistory.pop();
-    if (previous !== 12) break;
-  }
-  if (previous !== undefined) {
-    originalGo(previous);
-    return;
-  }
-  const fallback = {9: 0, 10: 9, 1: 10, 2: 1, 3: 1, 11: 3, 4: 3, 5: 0, 6: 5, 7: 6, 8: 5, 13: 5, 14: 5, 15: 1};
-  originalGo(fallback[page] || 0);
+const routePages = ['home','flight','insurance','cart','confirmed','trips','event','claim','payout','search','results','checkout',null,'policy','calculator','compare'];
+const routeViews = new Map();
+let navigationGeneration=0;
+function currentRoute(n){
+  const section=routePages[n] || 'home';
+  return n===5 && flightState.tripView==='list' ? '/trips' :
+    '/' + section + (![0,9,10].includes(n) && flightState.tripId ? '/' + flightState.tripId : '');
 }
-
-go = function (nextPage) {
-  if (nextPage === 12) {
-    pageHistory.length = 0;
-    searchOriginPage = page;
-  } else if (page === 12 && nextPage === 10) {
-    pageHistory.push(searchOriginPage);
-  } else if (nextPage !== page && page !== 12) {
-    pageHistory.push(page);
+function rememberView(){
+  const key=window.history.state?.view;
+  if (!key) return;
+  const h=window.history;
+  const trip=flightState.tripId;
+  if (trip && location.hash.endsWith('/'+trip) && !paid && ['ALFA-SR','EVRO-SR'].includes(plan)){
+    const choice={trip,product:insured?plan:null};
+    if(h.state.choice?.trip!==trip || h.state.choice.product!==choice.product){
+      h.replaceState({...h.state,choice},'');
+    }
   }
-  if (nextPage === 5 && !flightState.user) {
-    openFlightAuth(showSavedTrips);
-    return;
+  routeViews.set(key,{plan, insured, trip:flightState.tripId, from,to,date,chosenDay, cls,counts:[...counts],
+    places:{...flightState.places}, flights:flightState.flights, connections:flightState.connections});
+  if(routeViews.size>80) routeViews.delete(routeViews.keys().next().value);
+}
+function displayRoute(n,replace=false){
+  if (n===12) { originalGo(n);return; }
+  const route=currentRoute(n), h=window.history, old=h.state;
+  if(location.hash!=='#'+route || !old?.travel){
+    const idx=replace ? (old?.idx||0) : (old?.idx||0)+1;
+    h[replace?'replaceState':'pushState']({travel:true,idx,view:crypto.randomUUID()},'', '#'+route);
   }
-  if (nextPage === 5) {
-    showSavedTrips();
-    return;
-  }
-  originalGo(nextPage);
+  originalGo(n);
+  rememberView();
+}
+function goBackOneStep(){
+  if(window.history.state?.idx>0){window.history.back();return;}
+  go(0);
+}
+go = function(n){
+  ++navigationGeneration;
+  if(page!==12) rememberView();
+  if (page===10 && n!==10) flightOperation=null;
+  if(n===5){showSavedTrips();return;}
+  displayRoute(n);
 };
+async function restoreRoute(){
+  const generation=++navigationGeneration;
+  const h=window.history;
+  const match=/^#\/([a-z]+)(?:\/([a-f0-9]{32}))?$/.exec(location.hash);
+  let n=match?routePages.indexOf(match[1]):0;
+  if(n<0) n=0;
+  const id=match?.[2], saved=routeViews.get(h.state?.view);
+  await restoreFlightAccount();
+  if(generation!==navigationGeneration) return;
+  if (n===5 || ![0,9,10].includes(n)){
+    if(!flightState.user){
+      flightState.tripView='list'; originalGo(0);
+      openFlightAuth(()=>restoreRoute()); return;
+    }
+    const trip=id && (flightState.allTrips||[]).find(t=>t.id===id);
+    if(!trip || !trip.checkout_completed && [4,5,6,7,8,13,14].includes(n) || !trip.policy_id && [7,8,13,14].includes(n)){
+      flightState.tripId=null;flightState.selected=null;flightState.tripView='list';paid=policy=insured=false;mvpPolicy=null;
+      displayRoute(5,true);return;
+    }
+    applyTrip(trip);
+    if (!trip.checkout_completed){
+      const choice=h.state?.choice;
+      if(saved?.trip===trip.id){ plan=saved.plan; insured=saved.insured; }
+      else if(choice?.trip===trip.id && [null,'ALFA-SR','EVRO-SR'].includes(choice.product)){
+        insured=choice.product!==null;
+        if(insured) plan=choice.product;
+      } else if(n===11){
+        // A pasted checkout URL has no policy choice: ask again rather than silently dropping coverage.
+        n=1;
+      }
+    }
+    if(trip.checkout_completed && [1,2,3,11,15].includes(n)) n=5;
+  } else if(n===10 && !saved?.flights?.length && !saved?.connections?.length){
+    n=9;
+  }
+  if(saved && [0,9,10].includes(n)){
+    ({from,to,date,chosenDay,cls,counts}=saved);
+    Object.assign(flightState,{places:{...saved.places},flights:saved.flights,connections:saved.connections});
+  }
+  displayRoute(n,true);
+  if(id && flightState.tripId===id && [1,3,5].includes(n)) loadMvpForecast();
+}
+window.addEventListener('popstate',restoreRoute);
+window.addEventListener('pageshow', event=>{if(event.persisted){originalGo(0);restoreRoute();}});
 
 document.querySelector('.profileIcon').onclick = () => openFlightAuth();
 
@@ -734,18 +929,20 @@ completeMvpPurchase = async function () {
     button.disabled = true;
     button.textContent = 'Сохраняем поездку…';
   }
+  const owner = flightState.user;
+  const checkoutTrip = flightState.tripId;
   try {
     const checkout = await flightApi('/trips/' + flightState.tripId + '/checkout', {method: 'POST', body: JSON.stringify({product_id: insured ? plan : null})});
+    if (owner !== flightState.user || checkoutTrip !== flightState.tripId) return;
     const result = checkout.policy;
     mvpPolicy = result ? {policy_id: result.id, plan_id: result.plan_id, product_id: result.product_id, model_id: result.model_id, rules_version: result.rules_version, price_rub: result.price_rub} : null;
     paid = true;
     policy = insured;
     checkoutDraft.email = '';
     checkoutDraft.phone = '';
-    pageHistory.length = 0;
-    go(4);
-    pageHistory.length = 0;
-  } catch (error) {
+      go(4);
+    } catch (error) {
+    if (owner !== flightState.user || checkoutTrip !== flightState.tripId) return;
     showMvpPurchaseError(error.message);
     if (button) {
       button.disabled = false;
@@ -776,7 +973,7 @@ askMvpAssistant = async function () {
   render();
   try {
     if (asksFlightRisk && !flightState.tripId) {
-      const request = {question};
+      const request = {question, external_ai_consent: aiConsent};
       if (flightState.places.from?.id) request.origin_id = flightState.places.from.id;
       if (flightState.places.to?.id) request.destination_id = flightState.places.to.id;
       const departureDate = flightState.selected?.departure?.slice(0, 10) || flightDate();
@@ -786,7 +983,9 @@ askMvpAssistant = async function () {
       answer.mode = result.mode || 'LOCAL';
     } else {
       const request = {
-        trip_id: flightState.tripId,
+        trip_id: flightState.tripId, external_ai_consent: aiConsent,
+        weather_visible: Boolean(app.querySelector('.weatherAdvice') && flightState.weather),
+        weather_snapshot_id: flightState.weather?.snapshot_id ?? null,
         question,
         product_id: mvpPolicy?.product_id || (insured && ['ALFA-SR', 'EVRO-SR'].includes(plan) ? plan : null),
         history: history.slice(0, -2).slice(-12).map(item => ({role: item.ai ? 'assistant' : 'user', content: item.text.replace(/^Ответ\n/, '')}))
@@ -887,94 +1086,18 @@ successPage = function () {
     .replaceAll('24 500 ₽', ticketLabel);
 };
 
-function ticketPdfBytes(jpeg, width, height) {
-  const encoder = new TextEncoder();
-  const parts = [];
-  const offsets = [0];
-  let length = 0;
-  const append = value => {
-    const bytes = typeof value === 'string' ? encoder.encode(value) : value;
-    parts.push(bytes);
-    length += bytes.length;
-  };
-  const object = (number, content) => {
-    offsets[number] = length;
-    append(`${number} 0 obj\n${content}\nendobj\n`);
-  };
-  append('%PDF-1.4\n');
-  object(1, '<< /Type /Catalog /Pages 2 0 R >>');
-  object(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
-  object(3, '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>');
-  offsets[4] = length;
-  append(`4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${width} /Height ${height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>\nstream\n`);
-  append(jpeg);
-  append('\nendstream\nendobj\n');
-  const drawing = 'q 595.28 0 0 841.89 0 0 cm /Im0 Do Q\n';
-  object(5, `<< /Length ${encoder.encode(drawing).length} >>\nstream\n${drawing}endstream`);
-  const xref = length;
-  append('xref\n0 6\n0000000000 65535 f \n');
-  for (let i = 1; i <= 5; i++) append(`${String(offsets[i]).padStart(10, '0')} 00000 n \n`);
-  append(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
-  return parts;
-}
-
 printTicket = async function () {
-  if (!flightState.selected) return;
-  const flight = flightState.selected;
+  if (!flightState.tripId) return;
   try {
-    const canvas = document.createElement('canvas');
-    canvas.width = 1240;
-    canvas.height = 1754;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error('Canvas unavailable');
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = '#087b52';
-    ctx.font = 'bold 42px Arial';
-    ctx.fillText('СпасибоТревел', 80, 110);
-    ctx.fillStyle = '#172b25';
-    ctx.font = 'bold 48px Arial';
-    ctx.fillText('Учебный билет', 80, 210);
-    ctx.font = '30px Arial';
-    const lines = [
-      `${flight.origin || selectedOrigin()} — ${flight.destination || selectedDestination()}`,
-      `Рейс: ${flight.number || 'не указан'}`,
-      `Перевозчик: ${flight.carrier || 'не указан'}`,
-      `Вылет: ${flight.departure || 'не указан'}`,
-      `Прилёт: ${flight.arrival || 'не указан'}`,
-      `Пассажиров: ${flight.passenger_count || 1}`,
-      `Класс: ${flight.flight_class || 'Эконом'}`,
-      'Демо-документ. Билет не оплачен и не действителен для посадки.'
-    ];
-    let y = 310;
-    for (const line of lines) {
-      let row = '';
-      for (const word of line.split(' ')) {
-        const next = row ? row + ' ' + word : word;
-        if (row && ctx.measureText(next).width > canvas.width - 160) {
-          ctx.fillText(row, 80, y);
-          y += 42;
-          row = word;
-        } else row = next;
-      }
-      ctx.fillText(row, 80, y);
-      y += 72;
-    }
-    const image = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.92));
-    if (!image) throw new Error('Image unavailable');
-    const jpeg = new Uint8Array(await image.arrayBuffer());
-    const pdf = new Blob(ticketPdfBytes(jpeg, canvas.width, canvas.height), {type: 'application/pdf'});
+    const response = await fetch('/api/v2/trips/' + encodeURIComponent(flightState.tripId) + '/ticket.pdf', {credentials:'same-origin'});
+    if (!response.ok) throw Error();
+    const url = URL.createObjectURL(await response.blob());
     const link = document.createElement('a');
-    const url = URL.createObjectURL(pdf);
     link.href = url;
-    link.download = `demo-ticket-${String(flight.number || 'flight').replace(/[^a-z0-9-]/gi, '')}.pdf`;
-    document.body.append(link);
+    link.download = 'demo-ticket-' + String(flightState.selected?.number || 'flight').replace(/[^a-z0-9-]/gi,'') + '.pdf';
     link.click();
-    link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 30000);
-  } catch {
-    alert('Не удалось создать PDF. Попробуйте ещё раз.');
-  }
+  } catch { alert('Не удалось скачать билет. Войдите в аккаунт и попробуйте ещё раз.'); }
 };
 
 calendarTicket = function () {
@@ -999,10 +1122,12 @@ async function restoreFlightAccount() {
   try {
     const user = await flightApi('/auth/me');
     if (version !== accountRequestVersion) return;
+    if (flightState.user && flightState.user.login !== user.login) clearAccountDraft();
     flightState.user = user;
   } catch (error) {
     if (version !== accountRequestVersion) return;
     if (error.status === 401) {
+      if (flightState.user) clearAccountDraft();
       flightState.user = null;
       flightState.savedTrips = [];
     }
@@ -1013,6 +1138,7 @@ async function restoreFlightAccount() {
   try {
     const trips = (await flightApi('/trips')).trips;
     if (version !== accountRequestVersion) return;
+    flightState.allTrips = trips;
     flightState.savedTrips = trips.filter(item => item.checkout_completed);
     flightState.tripsError = '';
   } catch (error) {
@@ -1023,6 +1149,8 @@ async function restoreFlightAccount() {
 }
 
 async function showSavedTrips() {
+  const generation=++navigationGeneration;
+  rememberView();
   if (flightState.loggingOut) return;
   flightState.tripView = 'list';
   flightState.tripId = null;
@@ -1032,11 +1160,12 @@ async function showSavedTrips() {
   insured = false;
   mvpPolicy = null;
   await restoreFlightAccount();
+  if (generation!==navigationGeneration) return;
   if (!flightState.user && !flightState.tripsError) {
     openFlightAuth(showSavedTrips);
     return;
   }
-  originalGo(5);
+  displayRoute(5);
 }
 
 function savedTripFlight(trip) {
@@ -1062,6 +1191,13 @@ function renderSavedTripsPage() {
 function openSavedTrip(index) {
   const trip = flightState.savedTrips[index];
   if (!trip) return;
+  rememberView();
+  applyTrip(trip);
+  displayRoute(5);
+  loadMvpForecast();
+}
+
+function applyTrip(trip){
   if (flightState.tripId !== trip.id) window.resetPayoutCalculator?.();
   flightState.tripView = 'detail';
   flightState.weather = null;
@@ -1079,11 +1215,9 @@ function openSavedTrip(index) {
   policy = Boolean(trip.policy_id);
   insured = policy;
   mvpPolicy = policy ? {policy_id: trip.policy_id, plan_id: trip.plan_id, product_id: trip.product_id, model_id: trip.model_id, rules_version: trip.rules_version, price_rub: trip.price_rub} : null;
-  originalGo(5);
-  loadMvpForecast();
 }
 
-restoreFlightAccount();
+queueMicrotask(restoreRoute);
 
 let assistantChats = [];
 let assistantChatOwner = null;
@@ -1123,6 +1257,7 @@ function saveAssistantChat() {
 }
 
 function newAssistantChat() {
+  chatDraft='';
   loadAssistantChats();
   saveAssistantChat();
   const current = assistantChats.find(item => item.id === assistantActiveChat);
@@ -1141,6 +1276,7 @@ function newAssistantChat() {
 }
 
 function selectAssistantChat(index) {
+  chatDraft='';
   loadAssistantChats();
   saveAssistantChat();
   const selected = assistantChats[index];
@@ -1162,16 +1298,17 @@ widget = function () {
   const messages = history.map((message, index) => {
     if (!message.ai) return `<div class="bubble user">${esc(message.text)}</div>`;
     const answer = message.text.replace(/^Ответ\s*\n?/, '').replace(/^(?:GigaChat|По учебным условиям|Ответ по проверенным условиям):\s*/, '').replace(/\nОснование: «[^»]*»/g, '');
-    const sources = (message.sources || []).map(source => `<a href="${esc(source.source_document)}" target="_blank" rel="noopener noreferrer">${esc(source.title || new URL(source.source_document).hostname)} · проверено ${esc(source.checked || '')}</a>`).join('<br>');
+    const sources = (message.sources || []).filter(safeCitation).map(source => `<a href="${esc(safeCitation(source).href)}" target="_blank" rel="noopener noreferrer">${esc(source.title || new URL(source.source_document).hostname)} · проверено ${esc(source.checked || '')}</a>`).join('<br>');
     const modeLabel = message.mode === 'GIGACHAT' ? 'Ответ GigaChat' : message.mode === 'FALLBACK' ? 'Резервный ответ по проверенным правилам' : message.mode === 'LOCAL' ? 'Ответ по данным проекта' : '';
     return `<div class="bubble ai"><b>Ответ</b><div>${esc(answer)}</div>${modeLabel ? `<small class="answerMode">${modeLabel}</small>` : ''}${sources ? `<small class="chatSources">Источники:<br>${sources}</small>` : ''}${message.failedQuestion && index === history.length - 1 ? `<button type="button" class="retryBtn" onclick="retryMvpAssistant(${index})">Отправить ещё раз</button>` : ''}</div>`;
   }).join('');
   const claimButton = paid && policy && (eventType === 'delay' || eventType === 'cancel' && plan === 'extended') ? btn('Рассчитать компенсацию', 'calc()') : '';
   const quickQuestions = history.length ? '' : `<div class="supportQuickQuestions"><button onclick="quick('Что покрывает полис?')">Что покрывает полис?</button><button onclick="quick('Как получить выплату?')">Как получить выплату?</button><button onclick="quick('Что делать при задержке рейса?')">Что делать при задержке рейса?</button></div>`;
-  return `<button class="floatingAI" aria-label="Закрыть помощника" onclick="closeChat()">×</button><aside class="floatingChat"><div class="chathead"><span class="gigachatBrand" aria-hidden="true">${gigaIcon}</span><div><b>GigaChat</b><small>Отвечу простыми словами за пару секунд</small></div><button class="close" onclick="closeChat()">×</button><button class="newChatIcon" type="button" aria-label="Новый чат" title="Новый чат" onclick="newAssistantChat()">＋</button></div><div class="chatSwitcher"><select id="chatSelect" aria-label="Переключить чат" onchange="selectAssistantChat(Number(this.value))">${chatOptions}</select></div><div id="chatLog">${messages}${claimButton}</div><div class="supportComposer"><div class="chatinput"><input id="msg" name="assistant-question" type="text" autocomplete="off" autocorrect="off" autocapitalize="sentences" spellcheck="false" placeholder="Задайте свой вопрос" onkeydown="if(event.key==='Enter')ask()"><button aria-label="Отправить вопрос" onclick="ask()">➤</button></div>${quickQuestions}</div><small>Чаты сохраняются в этом браузере. Не пишите паспорт и контакты.</small></aside>`;
+  return `<button class="floatingAI" aria-label="Закрыть помощника" onclick="closeChat()">×</button><aside class="floatingChat" aria-label="Чат поддержки"><div class="chathead"><span class="gigachatBrand" aria-hidden="true">${gigaIcon}</span><div><b>GigaChat</b><small>Отвечу простыми словами за пару секунд</small></div><button class="close" aria-label="Закрыть чат" onclick="closeChat()">×</button><button class="newChatIcon" type="button" aria-label="Новый чат" title="Новый чат" onclick="newAssistantChat()">＋</button></div><div class="chatSwitcher"><select id="chatSelect" aria-label="Переключить чат" onchange="selectAssistantChat(Number(this.value))">${chatOptions}</select></div><div id="chatLog">${messages}${claimButton}</div><div class="supportComposer"><div class="chatinput"><input id="msg" aria-label="Сообщение" value="${esc(chatDraft)}" oninput="chatDraft=this.value" name="assistant-question" type="text" autocomplete="off" autocorrect="off" autocapitalize="sentences" spellcheck="false" placeholder="Задайте свой вопрос" onkeydown="if(event.key==='Enter')ask()"><button aria-label="Отправить вопрос" onclick="ask()">➤</button></div>${quickQuestions}</div><label class="externalAiChoice"><input type="checkbox" id="externalAiConsent" ${aiConsent?'checked':''} onchange="aiConsent=this.checked"> Разрешаю передать запрос и историю беседы GigaChat</label><small>Чаты сохраняются в этом браузере. Не пишите паспорт и контакты.</small></aside>`;
 };
 
 openChat = function () {
+  if(!chat) rememberOpener('chat');
   supportNav = false;
   loadAssistantChats();
   chat = true;
@@ -1188,6 +1325,7 @@ window.openChatWithQuestion = async function (question) {
 };
 
 openSupport = function () {
+  if(!chat) rememberOpener('chat');
   supportNav = true;
   loadAssistantChats();
   chat = true;
@@ -1197,13 +1335,15 @@ openSupport = function () {
 
 closeChat = function () {
   saveAssistantChat();
+  chatDraft=document.getElementById('msg')?.value || '';
   chat = false;
-  render();
+  render();focusOpener('chat');
 };
 
 const assistantRequest = askMvpAssistant;
 askMvpAssistant = async function () {
   loadAssistantChats();
+  chatDraft='';
   const targetId = assistantActiveChat;
   const targetHistory = history;
   await assistantRequest();

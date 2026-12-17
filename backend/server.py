@@ -1,3 +1,6 @@
+import hashlib
+import secrets
+import os
 import sqlite3
 import re
 import uuid
@@ -6,25 +9,26 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Literal
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from backend.gigachat_client import GigaChatError, asks_for_live_flight_status, configured as gigachat_configured, explain as gigachat_explain, explain_general as gigachat_explain_general, explain_with_tools as gigachat_explain_with_tools, grounded_guard_fallback
+from backend.ai_budget import model_budget
 from backend.gigachat_config import GIGACHAT_RUNTIME_VERSION
 from backend.official_web import search_official
 from backend.mvp_knowledge import asks_for_trip_specific_context, contextual_plan, contextualize_question, conversational_answer, has_current_product_reference, is_contextual_follow_up, mentioned_plan, retrieve_clauses, retrieve_current_help_clauses
 from backend.mvp_rules import INSURANCE_RULES, delay_minutes_from_hours, evaluate_claim, format_claim_result, infer_claim_inputs
 from backend.mvp_weather import TIMEZONE as MVP_WEATHER_TIMEZONE, airport_weather
-from backend.product_api import build_assistant_tools as build_product_assistant_tools, initialize_database as initialize_product_database, router as product_router, user_id as product_user_id
-from backend.product_rules import PRODUCTS, asks_for_insurance_benefit, asks_for_product_catalog, current_product_context_facts, local_product_answer, local_trip_benefit_answer
+from backend.product_api import chat_payout, chat_calculation_text, build_assistant_tools as build_product_assistant_tools, initialize_database as initialize_product_database, router as product_router, user_id as product_user_id
+from backend.product_rules import product_question, mentioned_product_ids, asks_product_price, PRODUCTS, asks_for_insurance_benefit, asks_for_product_catalog, current_product_context_facts, local_product_answer, local_trip_benefit_answer
 
 
 ROOT = Path(__file__).resolve().parent.parent
 STATIC_DIR = ROOT / "frontend"
 MVP_DIR = ROOT / "mvp"
-DATABASE = ROOT / "data" / "policies.sqlite3"
+DATABASE = Path(os.getenv("LEGACY_DATABASE_PATH") or ROOT / "data" / "policies.sqlite3")
 POLICY_VERSION = "demo-v1"
 MVP_POLICY_VERSION = INSURANCE_RULES.version
 MVP_FLIGHT_ID = "S7-3007"
@@ -205,7 +209,15 @@ def initialize_database():
                 FOREIGN KEY (policy_id) REFERENCES mvp_policies(policy_id)
             )"""
         )
+        # Old rows have no verifiable owner. Retain them unchanged for offline administration.
+        if "owner_key" not in {r["name"] for r in connection.execute("PRAGMA table_info(mvp_policies)")}:
+            connection.execute("ALTER TABLE mvp_policies ADD COLUMN owner_key TEXT")
+        connection.execute("CREATE TABLE IF NOT EXISTS scoped_policies (policy_id TEXT PRIMARY KEY, owner_key TEXT NOT NULL, "
+                           "flight_id TEXT NOT NULL,departure_date TEXT NOT NULL,policy_version TEXT NOT NULL,created_at TEXT NOT NULL,"
+                           "UNIQUE(owner_key, flight_id, departure_date, policy_version))")
         claim_columns = {row["name"] for row in connection.execute("PRAGMA table_info(mvp_claims)")}
+        if "public_submission" not in claim_columns:
+            connection.execute("ALTER TABLE mvp_claims ADD COLUMN public_submission TEXT")
         if "delay_minutes" not in claim_columns:
             connection.execute("ALTER TABLE mvp_claims ADD COLUMN delay_minutes INTEGER NOT NULL DEFAULT 0")
             connection.execute("UPDATE mvp_claims SET delay_minutes = CAST(delay_hours * 60 AS INTEGER)")
@@ -313,8 +325,32 @@ def mvp_weather_date(question: str, history: list[dict[str, str]], departure_dat
     return today
 
 
+def legacy_owner(browser_request, response=None):
+    if not browser_request:
+        return None
+    if browser_request.cookies.get("product_session"):
+        return "account:" + product_user_id(browser_request)
+    token = browser_request.cookies.get("travel_demo_owner", "")
+    if not re.fullmatch(r"[a-f0-9]{64}", token):
+        if response is None:
+            return None
+        token = secrets.token_hex(32)
+        response.set_cookie("travel_demo_owner", token, httponly=True, samesite="strict", path="/api", max_age=604800,
+                            secure=browser_request.url.scheme == "https" or os.getenv("PRODUCT_COOKIE_SECURE","").lower()=="true")
+    return "browser:" + hashlib.sha256(token.encode()).hexdigest()
+
+
+def scoped_key(owner, external):
+    return hashlib.sha256((owner + ":" + external).encode()).hexdigest()
+
+
+def public_legacy(row):
+    return {k: v for k,v in dict(row).items() if k not in {"owner_key","public_submission"}}
+
+
 @app.post("/api/mvp/policies")
-def create_mvp_policy(request: MvpPolicyRequest):
+def create_mvp_policy(request: MvpPolicyRequest, browser_request: Request, response: Response):
+    owner = legacy_owner(browser_request, response)
     if not request.consent:
         raise HTTPException(status_code=422, detail="Для демо-оформления нужно согласие.")
     if request.flight_id != MVP_FLIGHT_ID or request.departure_date != MVP_DEPARTURE_DATE:
@@ -322,10 +358,10 @@ def create_mvp_policy(request: MvpPolicyRequest):
 
     with connect_database() as connection:
         connection.execute(
-            "INSERT OR IGNORE INTO mvp_policies (policy_id, booking_id, flight_id, departure_date, plan_id, premium_rub, policy_version, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT OR IGNORE INTO mvp_policies (policy_id, owner_key, booking_id, flight_id, departure_date, plan_id, premium_rub, policy_version, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 str(uuid.uuid4()),
-                request.booking_id,
+                owner, scoped_key(owner, request.booking_id),
                 request.flight_id,
                 request.departure_date,
                 request.plan_id,
@@ -336,21 +372,22 @@ def create_mvp_policy(request: MvpPolicyRequest):
         )
         created = connection.total_changes == 1
         policy = connection.execute(
-            "SELECT * FROM mvp_policies WHERE booking_id = ?",
-            (request.booking_id,)
+            "SELECT * FROM mvp_policies WHERE booking_id = ? AND owner_key = ?",
+            (scoped_key(owner, request.booking_id), owner)
         ).fetchone()
         if policy["plan_id"] != request.plan_id:
             raise HTTPException(status_code=409, detail="Для этого заказа уже выбран другой тариф.")
 
-    return {**dict(policy), "created": created, "source_status": "SIMULATED"}
+    return {**public_legacy(policy), "booking_id": request.booking_id, "created": created, "source_status": "SIMULATED"}
 
 
 @app.post("/api/mvp/claims/preview")
-def preview_mvp_claim(request: MvpClaimPreviewRequest):
+def preview_mvp_claim(request: MvpClaimPreviewRequest, browser_request: Request):
+    owner = legacy_owner(browser_request)
     with connect_database() as connection:
         policy = connection.execute(
-            "SELECT policy_id, plan_id, policy_version FROM mvp_policies WHERE policy_id = ?",
-            (request.policy_id,)
+            "SELECT policy_id, plan_id, policy_version FROM mvp_policies WHERE policy_id = ? AND owner_key = ?",
+            (request.policy_id,owner)
         ).fetchone()
     if not policy:
         raise HTTPException(status_code=404, detail="Учебный полис не найден.")
@@ -375,11 +412,12 @@ def preview_mvp_claim(request: MvpClaimPreviewRequest):
 
 
 @app.post("/api/mvp/claims")
-def create_mvp_claim(request: MvpClaimSubmissionRequest):
+def create_mvp_claim(request: MvpClaimSubmissionRequest, browser_request: Request):
+    owner = legacy_owner(browser_request)
     with connect_database() as connection:
         policy = connection.execute(
-            "SELECT policy_id, plan_id, policy_version FROM mvp_policies WHERE policy_id = ?",
-            (request.policy_id,)
+            "SELECT policy_id, plan_id, policy_version FROM mvp_policies WHERE policy_id = ? AND owner_key = ?",
+            (request.policy_id,owner)
         ).fetchone()
         if not policy:
             raise HTTPException(status_code=404, detail="Учебный полис не найден.")
@@ -416,39 +454,39 @@ def create_mvp_claim(request: MvpClaimSubmissionRequest):
             """INSERT OR IGNORE INTO mvp_claims (
                 claim_id, submission_id, policy_id, event_type, delay_hours, delay_minutes, expenses_rub,
                 carrier_confirmed, expense_documents, comment, preview_amount_rub,
-                policy_version, status, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                policy_version, status, created_at, public_submission
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             (
                 str(uuid.uuid4()),
-                *values,
+                scoped_key(owner, values[0]), *values[1:],
                 result["amount_rub"],
                 policy["policy_version"],
                 "RECEIVED",
-                datetime.now(timezone.utc).isoformat(),
+                datetime.now(timezone.utc).isoformat(), request.submission_id,
             ),
         )
         created = connection.total_changes == 1
         claim = connection.execute(
             "SELECT * FROM mvp_claims WHERE submission_id = ?",
-            (request.submission_id,)
+            (scoped_key(owner,request.submission_id),)
         ).fetchone()
         stored_values = tuple(claim[field] for field in (
             "submission_id", "policy_id", "event_type", "delay_hours", "delay_minutes", "expenses_rub",
             "carrier_confirmed", "expense_documents", "comment",
         ))
-        if stored_values != values:
+        if stored_values != (scoped_key(owner,values[0]), *values[1:]):
             raise HTTPException(status_code=409, detail="Этот номер отправки уже использован для другого заявления.")
 
-    return {**dict(claim), "created": created, "source_status": "SIMULATED"}
+    return {**public_legacy(claim), "submission_id": request.submission_id, "created": created, "source_status": "SIMULATED"}
 
 
 @app.get("/api/mvp/claims/{claim_id}")
-def get_mvp_claim(claim_id: str):
+def get_mvp_claim(claim_id: str, browser_request: Request):
     with connect_database() as connection:
-        claim = connection.execute("SELECT * FROM mvp_claims WHERE claim_id = ?", (claim_id,)).fetchone()
+        claim = connection.execute("SELECT c.* FROM mvp_claims c JOIN mvp_policies p ON c.policy_id=p.policy_id WHERE c.claim_id=? AND p.owner_key=?", (claim_id,legacy_owner(browser_request))).fetchone()
     if not claim:
         raise HTTPException(status_code=404, detail="Учебное заявление не найдено.")
-    return {**dict(claim), "source_status": "SIMULATED"}
+    return {**public_legacy(claim), "submission_id": claim["public_submission"], "source_status": "SIMULATED"}
 
 
 @app.get("/api/mvp/assistant/status")
@@ -535,22 +573,33 @@ def answer_mvp_question(request: MvpAssistantRequest, browser_request: Request =
     if request.policy_id:
         with connect_database() as connection:
             policy = connection.execute(
-                "SELECT policy_id, plan_id, policy_version, flight_id, departure_date FROM mvp_policies WHERE policy_id = ?",
-                (request.policy_id,)
+                "SELECT policy_id, plan_id, policy_version, flight_id, departure_date FROM mvp_policies WHERE policy_id = ? AND owner_key = ?",
+                (request.policy_id,legacy_owner(browser_request))
             ).fetchone()
         if not policy:
             raise HTTPException(status_code=404, detail="Учебный полис не найден.")
 
+    topic = product_question(request.question, request.history)
+    names = mentioned_product_ids(topic)
+    selected = names[0] if len(names) == 1 else request.product_id
+    catalog = asks_for_product_catalog(topic) or bool(re.search(r"отлич|сравн|разниц", topic.lower()) and (names or any(asks_for_product_catalog(t.get("content","")) or mentioned_product_ids(t.get("content","")) for t in request.history)))
+    modern = not policy and not contextual_plan(request.question, request.history)
+    guest_calc = None
+    if modern and (names or request.product_id or asks_for_product_catalog(topic)):
+        tools = build_mvp_assistant_tools(request.question, request.history, None, selected_product_id=selected)
+        guest_calc = (chat_payout(request.question, request.history, tools, selected) or {}).get("calculation")
     agent_failure = False
     agent_error = ""
     if request.external_ai_consent and gigachat_configured():
         try:
+            if not model_budget.admit("ip:" + (browser_request.client.host if browser_request and browser_request.client else "local")):
+                raise GigaChatError("Достигнут лимит внешних ответов.")
             policy_data = dict(policy) if policy else None
             try:
                 account_id = product_user_id(browser_request) if browser_request else ""
             except HTTPException:
                 account_id = ""
-            claim_result = None
+            claim_result = guest_calc
             current_product_context = request.product_id in PRODUCTS or has_current_product_reference(request.question, request.history) or asks_for_product_catalog(request.question)
             if policy_data and request.event_type and not current_product_context:
                 claim_result = evaluate_claim(
@@ -580,10 +629,10 @@ def answer_mvp_question(request: MvpAssistantRequest, browser_request: Request =
             elif policy_data and not current_product_context:
                 context_facts.extend(retrieve_clauses(request.question, policy_data["plan_id"]))
             else:
-                context_query = contextualize_question(request.question, request.history)
+                context_query = topic if names or catalog else contextualize_question(request.question, request.history)
                 context_facts.extend(current_product_context_facts(context_query, request.product_id))
                 context_facts.extend(retrieve_current_help_clauses(context_query))
-            handlers = build_mvp_assistant_tools(request.question, request.history, policy_data, account_id, claim_result, request.product_id, preview_trip if use_preview_trip else None)
+            handlers = build_mvp_assistant_tools(request.question, request.history, policy_data, account_id, claim_result, selected, preview_trip if use_preview_trip else None)
             result = gigachat_explain_with_tools(
                 request.question,
                 handlers,
@@ -591,6 +640,9 @@ def answer_mvp_question(request: MvpAssistantRequest, browser_request: Request =
                 facts=context_facts,
                 claim_result=claim_result,
             )
+            if result.get("mode") == "FALLBACK" and modern and (guest_calc or catalog or names and asks_product_price(topic)) and not use_preview_trip:
+                result["answer"] = chat_calculation_text(guest_calc) if guest_calc else local_product_answer(list(PRODUCTS) if catalog else names, topic)
+                result["calculation"] = guest_calc
             return {
                 "answer": result["answer"], "mode": result.get("mode", "GIGACHAT"),
                 "citations": result.get("citations", []),
@@ -604,6 +656,15 @@ def answer_mvp_question(request: MvpAssistantRequest, browser_request: Request =
         except GigaChatError as error:
             agent_failure = True
             agent_error = str(error)
+
+    if modern and (guest_calc or catalog or names and asks_product_price(topic)) and not use_preview_trip:
+        chosen = list(PRODUCTS) if catalog else names or [selected]
+        return {
+            "answer": chat_calculation_text(guest_calc) if guest_calc else local_product_answer(chosen, topic),
+            "mode": "FALLBACK" if agent_failure else "LOCAL", "citations": current_product_context_facts(topic, selected),
+            "policy_version": MVP_POLICY_VERSION, "source_status": "SIMULATED", "flight_data_status": "SIMULATED",
+            "claim_result": guest_calc,
+        }
 
     normalized_question = request.question.lower().replace("ё", "е")
     retrieval_question = contextualize_question(request.question, request.history)
@@ -854,8 +915,8 @@ def find_knowledge(question: str, history: list[AssistantTurn]):
 
 
 @app.post("/api/assistant")
-def answer_insurance_question(request: MvpAssistantRequest):
-    result = answer_mvp_question(request)
+def answer_insurance_question(request: MvpAssistantRequest, browser_request: Request = None):
+    result = answer_mvp_question(request,browser_request)
     source_names = list(dict.fromkeys(
         str(item.get("source_document", "")).strip()
         for item in result.get("citations", [])
@@ -866,7 +927,8 @@ def answer_insurance_question(request: MvpAssistantRequest):
 
 
 @app.post("/api/policies")
-def create_policy(request: PolicyRequest):
+def create_policy(request: PolicyRequest, browser_request: Request, response: Response):
+    owner=legacy_owner(browser_request,response)
     if not request.consent:
         raise HTTPException(status_code=422, detail="Для оформления нужно согласие покупателя.")
     if request.policy_version != POLICY_VERSION:
@@ -879,9 +941,9 @@ def create_policy(request: PolicyRequest):
 
     with connect_database() as connection:
         connection.execute(
-            "INSERT OR IGNORE INTO policies (policy_id, flight_id, departure_date, policy_version, created_at) VALUES (?, ?, ?, ?, ?)",
+            "INSERT OR IGNORE INTO scoped_policies (policy_id, owner_key, flight_id, departure_date, policy_version, created_at) VALUES (?, ?, ?, ?, ?, ?)",
             (
-                str(uuid.uuid4()),
+                str(uuid.uuid4()), owner,
                 request.flight_id,
                 request.departure_date,
                 request.policy_version,
@@ -890,25 +952,25 @@ def create_policy(request: PolicyRequest):
         )
         created = connection.total_changes == 1
         policy = connection.execute(
-            "SELECT * FROM policies WHERE flight_id = ? AND departure_date = ? AND policy_version = ?",
-            (request.flight_id, request.departure_date, request.policy_version)
+            "SELECT * FROM scoped_policies WHERE owner_key=? AND flight_id = ? AND departure_date = ? AND policy_version = ?",
+            (owner,request.flight_id, request.departure_date, request.policy_version)
         ).fetchone()
 
-    return {**dict(policy), "created": created}
+    return {**public_legacy(policy), "created": created}
 
 
 @app.get("/api/policies/{policy_id}")
-def get_policy(policy_id: str):
+def get_policy(policy_id: str, browser_request: Request):
     with connect_database() as connection:
         policy = connection.execute(
-            "SELECT * FROM policies WHERE policy_id = ?",
-            (policy_id,)
+            "SELECT * FROM scoped_policies WHERE policy_id = ? AND owner_key=?",
+            (policy_id,legacy_owner(browser_request))
         ).fetchone()
 
     if not policy:
         raise HTTPException(status_code=404, detail="Полис не найден.")
 
-    return dict(policy)
+    return public_legacy(policy)
 
 
 @app.get("/")

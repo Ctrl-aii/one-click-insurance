@@ -31,6 +31,33 @@
 
 [RAT](#rat--проверка-самого-рискованного-допущения) · [Канбан](#канбан) · [DoR](#definition-of-ready) · [DoD](#definition-of-done) · [Истории и гипотезы](#пользовательские-истории-и-проверка-гипотез) · [RICE](#приоритет-гипотез-по-rice) · [Реестр задач](#задачи-команды)
 
+## Приёмка открытых задач · 18 декабря
+
+Сверка описаний и DoD всех 20 открытых Issues с известными артефактами. Это контрольный список, не подтверждение закрытия. [Каталог материалов](docs/README.md).
+
+| Issue | Известные материалы | Осталось подтвердить |
+|---|---|---|
+| [#4](https://github.com/Ctrl-aii/one-click-insurance/issues/4) | Реализация и регрессии в main | Проверить согласие, пропуск, повторный клик на финальном SHA |
+| [#5](https://github.com/Ctrl-aii/one-click-insurance/issues/5) | Граничные расчёты и 21 эталон | Сверить источник и живое объяснение |
+| [#8](https://github.com/Ctrl-aii/one-click-insurance/issues/8) | 21 сохранённый эталон Ксюши | Подтвердить полный набор 40 с источниками |
+| [#9](https://github.com/Ctrl-aii/one-click-insurance/issues/9) | 480 автоматических тестов; исторический v13 | Отдельный отчёт 40 событий, цель 36/40 |
+| [#10](https://github.com/Ctrl-aii/one-click-insurance/issues/10) | Продуктовая аналитика и план слайдов | Финальный PPTX и репетиция |
+| [#11](https://github.com/Ctrl-aii/one-click-insurance/issues/11) | Сценарий и отчёт SU1346 | Подтвердить экран и передачу контекста |
+| [#16](https://github.com/Ctrl-aii/one-click-insurance/issues/16) | Тексты рекомендаций | Сверка с Ксюшей и актуальным UI |
+| [#17](https://github.com/Ctrl-aii/one-click-insurance/issues/17) | Эталоны обращений и карточки | Согласовать три случая с актуальными правилами |
+| [#18](https://github.com/Ctrl-aii/one-click-insurance/issues/18) | 21 исторический тест карточек | Сопоставить три конкретных эталона и расчёт |
+| [#19](https://github.com/Ctrl-aii/one-click-insurance/issues/19) | Сценарий пассажира и QA материалы | Таблица действий, входов и ожидаемых результатов Артёма |
+| [#21](https://github.com/Ctrl-aii/one-click-insurance/issues/21) | Продуктовая аналитика, опрос | Протокол обратной связи экватора и решений |
+| [#23](https://github.com/Ctrl-aii/one-click-insurance/issues/23) | Карточки, источники, отчёт сверки | Согласовать спорные границы и независимую проверку |
+| [#24](https://github.com/Ctrl-aii/one-click-insurance/issues/24) | API и офлайн регрессии | Живой запрос GigaChat с контекстом и источником |
+| [#25](https://github.com/Ctrl-aii/one-click-insurance/issues/25) | Интеграция в main, автоматические тесты | Сквозной прогон финальной сборки |
+| [#26](https://github.com/Ctrl-aii/one-click-insurance/issues/26) | Погодные фикстуры и отчёт Дианы | Независимый прогон LOW/MEDIUM/HIGH/UNKNOWN |
+| [#27](https://github.com/Ctrl-aii/one-click-insurance/issues/27) | Исправление Windows, 480 успешных тестов | Повторный прогон исходных дефектов на финальном SHA |
+| [#28](https://github.com/Ctrl-aii/one-click-insurance/issues/28) | README, каталог, бэклог, тесты | Запуск финальной сборки и резервная запись |
+| [#29](https://github.com/Ctrl-aii/one-click-insurance/issues/29) | Сценарий защиты | Полная репетиция и видео |
+| [#30](https://github.com/Ctrl-aii/one-click-insurance/issues/30) | Подготовка MVP | Фактическая защита 19.12 |
+| [#31](https://github.com/Ctrl-aii/one-click-insurance/issues/31) | Командная задача | Подтверждение Дианы; не блокирует MVP |
+
 ## Актуальный реестр GitHub · 18 декабря
 
 | Issue | Статус | Назначено в GitHub |

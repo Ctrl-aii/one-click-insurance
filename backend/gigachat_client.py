@@ -13,8 +13,8 @@ from urllib.request import HTTPSHandler, ProxyHandler, Request, build_opener, ur
 from backend.assistant_tools import FUNCTIONS, FUNCTIONS_BY_NAME, call_tool
 from backend.mvp_rules import INSURANCE_RULES, claim_result_answer_complete, claim_result_conflicts, format_delay_duration, stated_delay_minutes_in_answer
 from backend.gigachat_config import CHAT_GENERATION, CORRECTION_PROMPT, GENERAL_SYSTEM_PROMPT, MAX_TOOL_CALLS, RETRY_INCLUDE_DRAFT, SYSTEM_PROMPT, WEATHER_GENERATION, WEATHER_SYSTEM_PROMPT, generation_parameters
-from backend.product_rules import asks_for_insurance_benefit, asks_for_product_catalog, get_product, local_product_answer, local_trip_benefit_answer, mentioned_product_ids
-from backend.mvp_knowledge import asks_for_trip_specific_context, contextualize_question, project_scope_reply, retrieve_current_help_clauses
+from backend.product_rules import asks_product_price, product_question, asks_for_insurance_benefit, asks_for_product_catalog, get_product, local_product_answer, local_trip_benefit_answer, mentioned_product_ids
+from backend.mvp_knowledge import asks_about_recommendation, asks_for_trip_specific_context, contextualize_question, project_scope_reply, retrieve_current_help_clauses
 
 
 OAUTH_URL = "https://ngw.devices.sberbank.ru:9443/api/v2/oauth"
@@ -726,7 +726,7 @@ def stated_delay_duration_minutes(question: str) -> int | None:
         return number_words[fractional_word_match.group(1)] * 60 + 30
     if half_hour_match and (duration_unit_present or has_delay_context):
         return 90
-    match = re.search(r"\b(\d+)\s*(?:час(?:а|ов)?|ч\.?)(?:\s*(\d+)\s*(?:мин(?:ут(?:а|ы)?)?|м\.?))?", text)
+    match = re.search(r"\b(\d+)\s*(?:час(?:а|ов)?|ч\.?)(?:\s*(?:и\s+)?(\d+)\s*(?:мин(?:ут(?:а|ы|у)?)?|м\.?))?", text)
     if match:
         return int(match.group(1)) * 60 + int(match.group(2) or 0)
     word_match = re.search(r"\b(" + "|".join(number_words) + r")\s+час", text)
@@ -1606,6 +1606,8 @@ def grounded_guard_fallback(question: str, error: str, history: list[dict[str, s
     if weather and weather.get("weather_factors") and not claim_result:
         details = "; ".join(f"{item['airport']}: {item['description']}" for item in weather["weather_factors"])
         return ("Демо-сценарий. " if weather.get("demo") else "") + f"В погодной оценке выбранного рейса отмечено: {details}. Это причина сравнить страховки: при подтверждённой длительной задержке выплата может снизить финансовые потери. Прогноз не подтверждает задержку; выплата зависит от условий выбранного полиса."
+    if weather and not claim_result and weather.get("weather_summary"):
+        return ("Демо-сценарий. " if weather.get("demo") else "") + weather["weather_summary"] + " Прогноз не подтверждает задержку; выплата зависит от условий страховки."
     problem = str(error).lower().replace("ё", "е")
     query = question.lower().replace("ё", "е")
     context_query = " ".join([query, *(turn.get("content", "") for turn in history or [] if isinstance(turn.get("content"), str))]).lower().replace("ё", "е")
@@ -1613,6 +1615,9 @@ def grounded_guard_fallback(question: str, error: str, history: list[dict[str, s
     rule_ids = {item.get("rule_id") for item in facts or []}
     current_products = {product_id for product_id in ("ALFA-SR", "EVRO-SR") if any(str(rule_id).startswith(f"{product_id}-") for rule_id in rule_ids)}
 
+    topic = product_question(question, history)
+    if current_products and not claim_result and not re.search(r"базов|расширенн", query) and (asks_product_price(topic) or re.search(r"сравн|сопостав", query)):
+        return local_product_answer(sorted(current_products), topic)
     if current_products and not claim_result and asks_for_insurance_benefit(question) and not re.search(BAGGAGE_TERM_PATTERN, query):
         trip_fact = next((item for item in facts or [] if item.get("trip_destination")), None)
         if trip_fact and asks_for_trip_specific_context(question, history):
@@ -2410,7 +2415,37 @@ def _agent_answer_error(question: str, content: str, history, citations, calcula
             return "Неясно, к какому событию относится уточнение. Спроси одним коротким вопросом: речь о возврате билета или о задержке рейса на четыре часа?"
     rule_ids = {item.get("rule_id", "") for item in citations if isinstance(item, dict)}
     current_products = {product_id for product_id in ("ALFA-SR", "EVRO-SR") if any(str(rule_id).startswith(f"{product_id}-") for rule_id in rule_ids)}
+    topic = product_question(question, history)
+    comparison = bool(re.search(r"сравн|сопостав", question_normalized))
+    if current_products and not calculation and not claim_result and (asks_product_price(topic) or comparison):
+        named = set(mentioned_product_ids(topic))
+        expected = current_products if comparison else named or current_products
+        labels = set(mentioned_product_ids(content))
+        if (labels or named or len(expected) > 1) and labels != expected:
+            return "Назови запрошенные карточки, а не сохранённый полис."
+        demo_prices = {_calculation_amount(float(get_product(pid)["price_rub"]), "RUB") for pid in expected}
+        if asks_product_price(topic) or demo_prices & _currency_amounts(content) or re.search(r"цен[ауы]|стоимост", normalized):
+            if not re.search(r"демо|учебн", normalized):
+                return "Пометь цену как демонстрационную."
+            # Bind each price to its own heading; sets alone miss transposed prices.
+            chunks = re.split(r"(?=альф|евро\s*инс)", normalized)
+            for pid in expected:
+                price = _calculation_amount(float(get_product(pid)["price_rub"]), "RUB")
+                parts = [part for part in chunks if not labels or pid in mentioned_product_ids(part)]
+                card = get_product(pid)
+                supported = {price}
+                for key in ("rate", "limit", "fixed_amount"):
+                    if card.get(key) is not None:
+                        supported.add(_calculation_amount(card[key], card["currency"]))
+                amounts = {value for part in parts for value in _currency_amounts(part)}
+                if price not in amounts or amounts - supported:
+                    return "Сопоставь каждое название с его ценой в демо в рублях из соответствующей карточки."
     weather_fact = next((item for item in citations if item.get("rule_id") == "SELECTED-FLIGHT-WEATHER"), None)
+    if weather_fact and not calculation and not claim_result:
+        if weather_fact.get("demo") and not re.search(r"демо|сценари|учебн", normalized):
+            return "Поясни, что это демонстрационный сценарий, не текущий прогноз."
+        if not weather_fact.get("weather_factors") and not re.search(r"нет данн|недостаточ|не удалось|не выявлен|недоступ|не видно|нет выраженн|низк\w* риск|low", normalized):
+            return "Не придумывай повышенный уровень: уточни, есть ли данные и факторы."
     if weather_fact and weather_fact.get("weather_factors") and not calculation and not claim_result:
         if re.search(r"питани|ночев|ночлег|гостиниц", normalized) and not re.search(r"питани|ночев|ночлег|гостиниц", question_normalized):
             return "Не добавляй неподтверждённое покрытие питания или гостиницы. Объясни возможное снижение финансовых потерь при выполнении условий полиса."
@@ -2418,7 +2453,7 @@ def _agent_answer_error(question: str, content: str, history, citations, calcula
             return "Погодная оценка не подтверждает обязательную задержку или отмену рейса."
         if re.search(r"возместит|компенсирует|выплатит|получите", normalized) and not re.search(r"услови|зависит|не\s+гарант", normalized):
             return "Не обещай автоматическую выплату из-за погоды или достижения порога: выплата зависит от остальных условий полиса."
-        if (asks_for_insurance_benefit(question) or re.search(r"рекомендац\w*.{0,25}страх|страх\w*.{0,25}рекомендац", question_normalized)) and not re.search(r"финансов|потер|сравн\w*.{0,30}страх", normalized):
+        if (asks_for_insurance_benefit(question) or asks_about_recommendation(question) or re.search(r"рекомендац\w*.{0,25}страх|страх\w*.{0,25}рекомендац", question_normalized)) and not re.search(r"финансов|потер|сравн\w*.{0,30}страх", normalized):
             return "Свяжи погодный фактор с пользой сравнения страховок и возможным снижением финансовых потерь при выполнении условий полиса."
         grounded = False
         for factor in weather_fact["weather_factors"]:
@@ -2593,29 +2628,61 @@ def _agent_answer_error(question: str, content: str, history, citations, calcula
         durations = {item.get("delay_minutes") for item in results if isinstance(item.get("delay_minutes"), int)}
         if durations and (len(durations) != 1 or stated_delay_minutes_in_answer(content) != next(iter(durations))):
             return "Сохрани точную длительность задержки из результата программы и не округляй её."
-        if allowed_amounts and not re.search(r"учебн\w*|демо-модел\w*|демо-расчет\w*|демо-расчёт\w*|предварительн\w*", normalized):
+        if allowed_amounts and not re.search(r"учебн\w*|демонстрационн\w*|демо[- ](?:модел|правил|расчет|формул)\w*|предварительн\w*", normalized):
             return "Обозначь рассчитанные суммы как предварительные результаты учебной модели."
     elif calculation and calculation.get("product_id"):
         status = calculation.get("status")
         product = get_product(calculation["product_id"])
+        if set(mentioned_product_ids(content)) - {calculation["product_id"]}:
+            return "Не подменяй рассчитанную карточку другой."
+        if re.search(r"(?<!не )гарантирован\w*\s+(?:вам\s+)?(?:выплат|получ)|(?:точно|обязательно)\s+(?:вам\s+)?(?:выплат|получ)|(?:выплат|компенсац)\w*[^.;!?]{0,40}(?<!не )гарантирован", normalized):
+            return "Не гарантируй реальную выплату по учебному расчёту."
+        if re.search(r"(?<!не )(?:покрыва|оплат|возмест|компенсиру)\w*.{0,35}(?:гостиниц|отел|питани|ночлег|проживан)|(?:обязательн\w*|требуется|нужн\w*).{0,50}(?:врач|медицинск)", normalized):
+            return "Не придумывай покрытие расходов, не подтверждённое карточкой."
+        if product and product["threshold_inclusive"] and re.search(r"(?:порог\w*.{0,15}|строго\s+)(?:больше|более|свыше)\s*(?:240\s*мин|4\s*ч)", normalized):
+            return "Сохрани включительную границу Евроинса."
         if product and not product["threshold_inclusive"]:
+            if re.search(r"(?:порог\w*.{0,25}|строго (?:больше|более)\s+)пят[ьи]\s+час", normalized):
+                return "Не округляй строгий порог до следующего часа."
+            for number, unit in re.findall(r"(?:порог\w*.{0,20}?|строго (?:больше|более)\s+)(\d+)\s*(час\w*|ч\b|мин\w*)", normalized):
+                if int(number) * (60 if unit.startswith("ч") else 1) != product["threshold_minutes"]:
+                    return "Не округляй строгий порог до следующего часа."
             minimum = re.search(r"минимальн\w*\s+задержк\w*.{0,55}?(\d+)\s*час", normalized)
             if minimum and int(minimum.group(1)) * 60 != product["threshold_minutes"]:
                 return "Не округляй строгий порог до следующего целого часа. Сохрани условие карточки: строго больше " + str(product["threshold_minutes"]) + " минут."
-            if calculation.get("assessment", {}).get("threshold_not_met") and "порог" in normalized and not re.search(r"строго|больше|свыше|более|превыш", normalized):
+            if calculation.get("assessment", {}).get("threshold_not_met") and not re.search(
+                r"(?:больше|свыше|более|превыш\w*|>)\s*(?:240\s*мин|4\s*ч|четыр\w*\s+час)", normalized
+            ):
                 return "Объясни строгую границу карточки: нужно больше " + str(product["threshold_minutes"]) + " минут, а не просто достижение этого времени."
         allowed_amounts = set()
         if status in {"APPROVE_CONDITIONAL", "DENY"} and calculation.get("amount") is not None:
             allowed_amounts.add(_calculation_amount(calculation["amount"], calculation.get("currency")) )
         if calculation.get("limit") is not None and status == "APPROVE_CONDITIONAL":
             allowed_amounts.add(_calculation_amount(calculation["limit"], calculation.get("limit_currency") or calculation.get("currency")))
-        if allowed_amounts and not allowed_amounts.issubset(_currency_amounts(content)):
+        reported = _currency_amounts(content)
+        if status in {"NEED_INFO", "MANUAL_REVIEW"} and reported and (
+            not re.search(r"предел|лимит|максимум", normalized) or
+            re.search(r"(?:сумма|итог|выплата|начислено)\s*(?:состав\w*|равна|будет|:|—|-)?\s*\d", normalized)
+        ):
+            return "Не подменяй неизвестный результат лимитом, ставкой или нулём."
+        supported = allowed_amounts.copy()
+        if calculation.get("limit") is not None and calculation.get("limit_currency"):
+            supported.add(_calculation_amount(calculation["limit"], calculation["limit_currency"]))
+        if product and product.get("rate"):
+            supported.add(_calculation_amount(product["rate"], product["currency"]))
+        if status in {"APPROVE_CONDITIONAL", "DENY"} and calculation.get("amount") is not None:
+            result_amount = _calculation_amount(calculation["amount"], calculation.get("currency"))
+            for statement in re.split(r"[.;!?,]\s+|\n", normalized):
+                if re.search(r"(?:сумма|итог|выплата|начислено)\s*(?:состав\w*|равна|будет|:|—|-)?\s*\d", statement):
+                    if _currency_amounts(statement) and result_amount not in _currency_amounts(statement):
+                        return "Не подменяй результат лимитом или ставкой за час."
+        if not allowed_amounts.issubset(reported) or reported - supported:
             return "Назови сумму и валюту точно как в расчёте программы, не меняй цифру и не пересчитывай валюту."
         if status != "APPROVE_CONDITIONAL" and re.search(r"(?:вам\s+)?(?:выплатят|выплачено|будет\s+выплачена|одобрено|одобрена|гарантирован\w*\s+выплат)", normalized):
             return "Результат программы не подтверждает выплату. Объясни только его статус и недостающие данные."
         if calculation.get("delay_minutes") is not None and stated_delay_minutes_in_answer(content) != calculation["delay_minutes"]:
             return "Не округляй длительность: назови точное время из результата программы."
-        if not re.search(r"учебн\w*|демо-модел\w*|демо-расчет\w*|демо-расчёт\w*|предварительн\w*", normalized):
+        if not re.search(r"учебн\w*|демонстрационн\w*|демо[- ](?:модел|правил|расчет|формул)\w*|предварительн\w*", normalized):
             return "Обозначь сумму как предварительный учебный расчёт."
     if claim_result and not claim_result.get("product_id") and not claim_result.get("calculations") and claim_result_conflicts(content, claim_result):
         return "Не противоречь статусу и сумме, рассчитанным программой."
@@ -2635,7 +2702,7 @@ def explain_with_tools(question: str, handlers: dict, history: list[dict[str, st
         isinstance(item, dict) and str(item.get("rule_id", "")).startswith(("ALFA-SR-", "EVRO-SR-"))
         for item in facts or []
     )
-    scope_answer = project_scope_reply(question, history, has_product_context)
+    scope_answer = None if claim_result else project_scope_reply(question, history, has_product_context)
     if scope_answer:
         return {
             "answer": scope_answer,

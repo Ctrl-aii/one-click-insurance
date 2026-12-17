@@ -21,6 +21,8 @@ let searchOriginPage = 0;
 let weatherRequestVersion = 0;
 let weatherScenario = null;
 let accountRequestVersion = 0;
+let searchVersion = 0;
+let flightOperation = null;
 
 const originalHome = home;
 home = function () {
@@ -175,6 +177,8 @@ search = async function () {
     showModal('date');
     return;
   }
+  const version = ++searchVersion;
+  flightOperation = null;
   const animationStartedAt = Date.now();
   const finishLoadingAnimation = async () => {
     const remaining = 2000 - (Date.now() - animationStartedAt);
@@ -189,17 +193,19 @@ search = async function () {
       departure_date: departureDate
     });
     const data = await flightApi('/flights?' + query);
+    if (version !== searchVersion || page !== 12) return;
     flightState.flights = data.flights;
     flightState.connections = data.connections || [];
     flightState.status = data.status !== 'LIVE' ? data.message : data.flights.length ? '' : flightState.connections.length ? 'Прямых рейсов нет. Найдены варианты с пересадкой.' : 'Рейсы на эту дату не найдены.';
     await finishLoadingAnimation();
-    if (page === 12) go(10);
+    if (version === searchVersion && page === 12) go(10);
   } catch (error) {
+    if (version !== searchVersion || page !== 12) return;
     flightState.flights = [];
     flightState.connections = [];
     flightState.status = error.message;
     await finishLoadingAnimation();
-    if (page === 12) go(10);
+    if (version === searchVersion && page === 12) go(10);
   }
 };
 
@@ -220,11 +226,18 @@ loading = function () {
   return `<section class="sky" style="background-image:url(${pics.sky})">${esc(from)} → ${esc(to)}<br><small>${esc(date)} · ${counts.reduce((sum, count) => sum + count, 0)} пасс · ${esc(cls.toLowerCase())}</small></section><div class="loading"><svg viewBox="0 0 400 100" role="img" aria-label="Самолёт летит по дуге"><path d="M0 95 Q200 -5 400 95" fill="none" stroke="#d5dce5" stroke-width="3"/><path class="progress" d="M0 95 Q200 -5 400 95" fill="none" stroke="#38c96a" stroke-width="3"/><text fill="#38c96a" font-size="22">✈<animateMotion dur="2s" repeatCount="1" fill="freeze" path="M0 95 Q200 -5 400 95"/></text></svg><h2>Ищем рейсы</h2><p>${esc(from)} → ${esc(to)}</p></div>`;
 };
 
+// The provider's ISO dates are local to each airport, not to the browser.
+function arrivalDate(departure, arrival) {
+  const localDate = arrival?.slice(0, 10);
+  return localDate && localDate !== departure?.slice(0, 10)
+    ? '<small class="arrivalDate">Прилёт ' + esc(localDate) + '</small>' : '';
+}
+
 function scheduleCard(flight, index) {
   const departure = flight.departure.replace('T', ' ').slice(0, 16);
-  const arrival = flight.arrival ? flight.arrival.replace('T', ' ').slice(0, 16) : 'время не указано';
+  const arrival = flight.arrival ? flight.arrival.replace('T', ' ').slice(0, 16) : '';
   const price = ticketPriceText(flight.price_estimate_rub);
-  return card(`<div class="flightTop"><span class="airline">✈</span><div><strong>${esc(flight.carrier || 'Перевозчик не указан')}</strong><small>Рейс ${esc(flight.number)} · ${esc(cls)}</small></div><span class="direct">Прямой</span></div><div class="flightTimes"><div><b>${esc(departure.slice(11))}</b><small>${esc(flight.origin_airport || from)}</small></div><div class="flightLine"><div class="track"><span>✈</span></div><small>По расписанию</small></div><div><b>${esc(arrival.slice(11))}</b><small>${esc(flight.destination_airport || to)}</small></div></div><div class="flightFooter"><span>${esc(departure.slice(0, 10))}</span><span>Билет: ${price} за пассажира · ориентир</span></div>${btn('Выбрать рейс', `selectScheduleFlight(${index})`, 'black')}`, 'flightCard');
+  return card(`<div class="flightTop"><span class="airline">✈</span><div><strong>${esc(flight.carrier || 'Перевозчик не указан')}</strong><small>Рейс ${esc(flight.number)} · ${esc(cls)}</small></div><span class="direct">Прямой</span></div><div class="flightTimes"><div><b>${esc(departure.slice(11))}</b><small>${esc(flight.origin_airport || from)}</small></div><div class="flightLine"><div class="track"><span>✈</span></div><small>По расписанию</small></div><div><b>${esc(arrival.slice(11) || '—')}</b>${arrivalDate(departure, arrival)}<small>${esc(flight.destination_airport || to)}</small></div></div><div class="flightFooter"><span>${esc(departure.slice(0, 10))}</span><span>Билет: ${price} за пассажира · ориентир</span></div>${btn('Выбрать рейс', `selectScheduleFlight(${index})`, 'black')}`, 'flightCard');
 }
 
 function ticketPriceText(amount) {
@@ -240,8 +253,16 @@ function rubText(amount) {
 function connectionCard(connection) {
   const departure = connection.departure ? connection.departure.replace('T', ' ').slice(0, 16) : '';
   const arrival = connection.arrival ? connection.arrival.replace('T', ' ').slice(0, 16) : '';
-  const legs = connection.legs.map(leg => `<div>${esc(leg.number)}: ${esc(leg.origin_airport)} ${esc((leg.departure || '').slice(11, 16))} → ${esc(leg.destination_airport)} ${esc((leg.arrival || '').slice(11, 16))}</div>`).join('');
-  return card(`<div class="flightTop"><span class="airline">✈</span><div><strong>С пересадкой: ${esc(connection.transfers.join(', ') || 'город не указан')}</strong><small>${esc(connection.legs.map(leg => leg.number).join(' + '))}</small></div><span class="direct">Пересадка</span></div><div class="flightTimes"><div><b>${esc(departure.slice(11))}</b><small>${esc(from)}</small></div><div class="flightLine"><div class="track"><span>✈</span></div><small>Местное время</small></div><div><b>${esc(arrival.slice(11))}</b><small>${esc(to)}</small></div></div><div class="flightFooter"><span>${esc(departure.slice(0, 10))}</span><span>Билет: ${ticketPriceText(connection.price_estimate_rub)} за пассажира · ориентир</span></div><div>${legs}</div><p>Оформление страховки для маршрута с пересадкой пока недоступно.</p>`, 'flightCard');
+  const legs = connection.legs.map(leg => `<div>${esc(leg.number)}: ${esc(leg.origin_airport)} ${esc((leg.departure || '').slice(0, 16).replace('T', ' '))} → ${esc(leg.destination_airport)} ${esc((leg.arrival || '').slice(0, 16).replace('T', ' '))}</div>`).join('');
+  return card(`<div class="flightTop"><span class="airline">✈</span><div><strong>С пересадкой: ${esc(connection.transfers.join(', ') || 'город не указан')}</strong><small>${esc(connection.legs.map(leg => leg.number).join(' + '))}</small></div><span class="direct">Пересадка</span></div><div class="flightTimes"><div><b>${esc(departure.slice(11))}</b><small>${esc(from)}</small></div><div class="flightLine"><div class="track"><span>✈</span></div><small>Местное время</small></div><div><b>${esc(arrival.slice(11) || '—')}</b>${arrivalDate(departure, arrival)}<small>${esc(to)}</small></div></div><div class="flightFooter"><span>${esc(departure.slice(0, 10))}</span><span>Билет: ${ticketPriceText(connection.price_estimate_rub)} за пассажира · ориентир</span></div><div>${legs}</div><p>Оформление страховки для маршрута с пересадкой пока недоступно.</p>`, 'flightCard');
+}
+
+function syncSelectionButtons() {
+  app.querySelectorAll('.scheduleResultsGrid button').forEach((button, index) => {
+    const busy = flightOperation?.pending && flightOperation.flight === flightState.flights[index];
+    button.disabled = Boolean(busy);
+    button.textContent = busy ? 'Выбираем рейс…' : 'Выбрать рейс';
+  });
 }
 
 function renderScheduleResults() {
@@ -381,7 +402,10 @@ render = function () {
       render();
     };
   }
-  if (page === 10) renderScheduleResults();
+  if (page === 10) {
+    renderScheduleResults();
+    syncSelectionButtons();
+  }
   if (page === 11 && flightState.selected) {
     const heading = app.querySelector('h1');
     if (heading) heading.textContent = 'Демо-оформление поездки';
@@ -517,6 +541,7 @@ async function submitFlightAuth(event) {
     const mode = submitter?.value || form.dataset.mode || 'login';
     const user = await flightApi('/auth/' + mode, {method: 'POST', body: JSON.stringify(values)});
     accountRequestVersion++;
+    if (flightState.user && flightState.user.login !== user.login) clearAccountDraft();
     flightState.user = user;
     flightState.authOpen = false;
     const next = flightState.afterAuth;
@@ -526,6 +551,38 @@ async function submitFlightAuth(event) {
   } catch (error) {
     status.textContent = error.message;
   }
+}
+
+function clearAccountDraft() {
+  ++searchVersion;
+  ++weatherRequestVersion;
+  weatherScenario = null;
+  flightOperation = null;
+  for (const kind of ['from', 'to']) {
+    ++placeRequests[kind];
+    clearTimeout(placeTimers[kind]);
+    flightState.places[kind] = null;
+  }
+  Object.assign(flightState, {
+    savedTrips: [], flights: [], connections: [], selected: null, tripId: null,
+    tripsError: '', tripView: 'list', weather: null, status: '', afterAuth: null
+  });
+  from = to = date = modal = '';
+  counts = [1, 0, 0];
+  cls = 'Эконом';
+  cat = searchOriginPage = 0;
+  plan = 'ALFA-SR';
+  paid = policy = insured = submitted = delayed = chat = supportNav = false;
+  eventType = 'normal';
+  hours = 6;
+  question = answer = '';
+  assistantChats = [];
+  assistantChatOwner = assistantActiveChat = null;
+  history = [];
+  mvpPolicy = mvpSavedClaim = mvpBookingId = mvpForecastState = null;
+  checkoutDraft.email = checkoutDraft.phone = '';
+  pageHistory.length = 0;
+  window.resetPayoutCalculator?.();
 }
 
 async function logoutFlight() {
@@ -541,21 +598,7 @@ async function logoutFlight() {
     await flightApi('/auth/logout', {method: 'POST'});
     accountRequestVersion++;
     flightState.user = null;
-    flightState.savedTrips = [];
-    flightState.tripsError = '';
-    flightState.tripId = null;
-    flightState.selected = null;
-    flightState.tripView = 'list';
-    flightState.weather = null;
-    flightState.status = '';
-    window.resetPayoutCalculator?.();
-    paid = false;
-    policy = false;
-    insured = false;
-    mvpPolicy = null;
-    checkoutDraft.email = '';
-    checkoutDraft.phone = '';
-    pageHistory.length = 0;
+    clearAccountDraft();
     flightState.loggingOut = false;
     closeFlightAuth();
     go(0);
@@ -571,6 +614,8 @@ async function logoutFlight() {
 }
 
 async function selectScheduleFlight(index) {
+  const flight = flightState.flights[index];
+  if (!flight || flightState.loggingOut || (flightOperation?.pending && flightOperation.flight === flight)) return;
   window.resetPayoutCalculator?.();
   pageHistory.length = 0;
   checkoutDraft.email = '';
@@ -595,26 +640,43 @@ async function selectScheduleFlight(index) {
 }
 
 async function createSelectedTrip() {
+  const flight = flightState.selected;
+  if (!flight || !flightState.user || page !== 10 || flightState.loggingOut) return;
+  const payload = {
+    origin_id: flightState.places.from.id,
+    destination_id: flightState.places.to.id,
+    departure_date: flightDate(),
+    flight_number: flight.number,
+    schedule_selected: true,
+    passenger_count: Math.max(1, counts.reduce((sum, count) => sum + count, 0)),
+    flight_class: cls
+  };
+  const body = JSON.stringify(payload);
+  // Keep the operation key after an uncertain network failure, not after
+  // a successful selection or a deliberate new search.
+  if (flightOperation?.body !== body || flightOperation.flight !== flight) {
+    flightOperation = {flight, body, id: crypto.randomUUID(), pending: false};
+  }
+  const op = flightOperation;
+  if (op.pending) return;
+  op.pending = true;
+  syncSelectionButtons();
   try {
     const trip = await flightApi('/trips', {
       method: 'POST',
-      body: JSON.stringify({
-        origin_id: flightState.places.from.id,
-        destination_id: flightState.places.to.id,
-        departure_date: flightDate(),
-        flight_number: flightState.selected.number,
-        schedule_selected: true,
-        passenger_count: Math.max(1, counts.reduce((sum, count) => sum + count, 0)),
-        flight_class: cls
-      })
+      body: JSON.stringify({...payload, operation_id: op.id})
     });
-    flightState.selected = {...flightState.selected, ...trip};
+    if (flightOperation !== op || page !== 10 || flightState.selected !== flight) return;
+    flightOperation = null;
+    flightState.selected = {...flight, ...trip};
     flightState.tripId = trip.id;
     flightState.status = '';
     go(1);
   } catch (error) {
+    if (flightOperation !== op || page !== 10 || flightState.selected !== flight) return;
+    op.pending = false;
     flightState.status = error.message;
-    go(10);
+    render();
   }
 }
 
@@ -634,6 +696,7 @@ function goBackOneStep() {
 }
 
 go = function (nextPage) {
+  if (page === 10 && nextPage !== 10) flightOperation = null;
   if (nextPage === 12) {
     pageHistory.length = 0;
     searchOriginPage = page;
@@ -734,8 +797,11 @@ completeMvpPurchase = async function () {
     button.disabled = true;
     button.textContent = 'Сохраняем поездку…';
   }
+  const owner = flightState.user;
+  const checkoutTrip = flightState.tripId;
   try {
     const checkout = await flightApi('/trips/' + flightState.tripId + '/checkout', {method: 'POST', body: JSON.stringify({product_id: insured ? plan : null})});
+    if (owner !== flightState.user || checkoutTrip !== flightState.tripId) return;
     const result = checkout.policy;
     mvpPolicy = result ? {policy_id: result.id, plan_id: result.plan_id, product_id: result.product_id, model_id: result.model_id, rules_version: result.rules_version, price_rub: result.price_rub} : null;
     paid = true;
@@ -746,6 +812,7 @@ completeMvpPurchase = async function () {
     go(4);
     pageHistory.length = 0;
   } catch (error) {
+    if (owner !== flightState.user || checkoutTrip !== flightState.tripId) return;
     showMvpPurchaseError(error.message);
     if (button) {
       button.disabled = false;
@@ -787,6 +854,8 @@ askMvpAssistant = async function () {
     } else {
       const request = {
         trip_id: flightState.tripId,
+        weather_visible: Boolean(app.querySelector('.weatherAdvice') && flightState.weather),
+        weather_snapshot_id: flightState.weather?.snapshot_id ?? null,
         question,
         product_id: mvpPolicy?.product_id || (insured && ['ALFA-SR', 'EVRO-SR'].includes(plan) ? plan : null),
         history: history.slice(0, -2).slice(-12).map(item => ({role: item.ai ? 'assistant' : 'user', content: item.text.replace(/^Ответ\n/, '')}))
@@ -999,10 +1068,12 @@ async function restoreFlightAccount() {
   try {
     const user = await flightApi('/auth/me');
     if (version !== accountRequestVersion) return;
+    if (flightState.user && flightState.user.login !== user.login) clearAccountDraft();
     flightState.user = user;
   } catch (error) {
     if (version !== accountRequestVersion) return;
     if (error.status === 401) {
+      if (flightState.user) clearAccountDraft();
       flightState.user = null;
       flightState.savedTrips = [];
     }

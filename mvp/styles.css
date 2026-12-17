@@ -496,3 +496,20 @@ body{min-width:0}
     margin-top: 2px !important;
   }
 }
+
+/* Long supplier labels and airport names must wrap within each grid cell. */
+.scheduleResultsGrid { grid-auto-rows: 1fr; }
+.scheduleResultsGrid > .flightCard { display: flex; flex-direction: column; overflow-wrap: anywhere; }
+.flightCard, .savedTripCard { min-width: 0; overflow-wrap: anywhere; }
+.flightTop { flex-wrap: wrap; }
+.flightTop > div, .savedTripHead > div { flex: 1 1 7rem; min-width: 0; }
+.flightCard .direct, .flightCard .airline { flex: none; }
+.flightCard .flightTimes > div, .flightCard .flightFooter > span { min-width: 0; }
+.scheduleResultsGrid .flightCard > button { margin-top: auto; }
+.scheduleResultsGrid .arrivalDate { font-weight: 600; color: #355069; }
+
+@media (max-width: 700px) {
+  /* Put chat next to Back, not on top of a carrier label or action. */
+  #app[data-page="10"] { position: relative; }
+  #app[data-page="10"] > .floatingAI { position: absolute; top: 0; right: 0; bottom: auto; width: 44px; height: 44px; }
+}

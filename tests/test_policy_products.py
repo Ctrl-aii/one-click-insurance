@@ -6,7 +6,7 @@ from datetime import date, timedelta
 from pathlib import Path
 from unittest.mock import patch
 
-from backend import product_api, server
+from backend import product_api, server, gigachat_client
 from backend.gigachat_client import explain_calculation
 from backend.product_rules import evaluate_product_claim, product_facts
 
@@ -150,6 +150,178 @@ class ProductRulesTest(unittest.TestCase):
 
 
 class ProductApiTest(unittest.TestCase):
+    def test_trip_operation_replays_even_after_restart_and_does_not_hide_deliberate_trips(self):
+        from concurrent.futures import ThreadPoolExecutor
+
+        with product_api.database() as db:
+            user = db.execute("SELECT id FROM users WHERE login='policy-test'").fetchone()[0]
+        body = product_api.TripInput(origin_id=71, destination_id=72, departure_date=date.today() + timedelta(days=5),
+                                     flight_number="SU 1346", operation_id="same-attempt")
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            responses = list(pool.map(lambda _: product_api.create_trip(body, user), range(4)))
+        self.assertTrue(all(result == responses[0] for result in responses))
+        product_api.initialize_database()
+        with patch.object(product_api, "resolve_place", side_effect=AssertionError("replayed provider request")):
+            self.assertEqual(responses[0], product_api.create_trip(body, user))
+        duplicate = body.model_dump(mode="json")
+        conflict = self.client.post("/api/v2/trips", headers=self.headers, json={**duplicate, "passenger_count": 2})
+        self.assertEqual(409, conflict.status_code)
+        fresh = self.client.post("/api/v2/trips", headers=self.headers, json={**duplicate, "operation_id": "new-attempt"})
+        self.assertNotEqual(responses[0]["id"], fresh.json()["id"])
+        self.assertEqual(3, len(self.client.get("/api/v2/trips").json()["trips"]))  # includes setUp's trip
+        self.client.post("/api/v2/auth/logout", headers=self.headers)
+        self.client.post("/api/v2/auth/register", headers=self.headers, json={
+            "login": "other-test", "password": uuid.uuid4().hex, "agreement_accepted": True
+        })
+        other = self.client.post("/api/v2/trips", headers=self.headers, json=duplicate)
+        self.assertNotEqual(responses[0]["id"], other.json()["id"])
+
+    def test_card_price_switches_and_social_messages_do_not_modify_the_policy(self):
+        for saved in (None, "ALFA-SR", "EVRO-SR"):
+            trip = self.client.post("/api/v2/trips", headers=self.headers, json={
+                "origin_id": 71, "destination_id": 72, "departure_date": (date.today() + timedelta(days=8)).isoformat(),
+                "flight_number": "SU1234",
+            }).json()["id"]
+            if saved:
+                self.client.post(f"/api/v2/trips/{trip}/policy", headers=self.headers, json={"product_id": saved})
+            for configured in (False, True):
+                history = []
+
+                def ask(text):
+                    with patch.object(product_api, "gigachat_configured", return_value=configured), patch.object(
+                        product_api, "gigachat_explain_with_tools", side_effect=product_api.GigaChatError("offline")
+                    ):
+                        result = self.client.post("/api/v2/assistant", headers=self.headers, json={
+                            "trip_id": trip, "question": text, "history": history[-12:],
+                        }).json()
+                    self.assertEqual(result["mode"], "FALLBACK" if configured else "LOCAL")
+                    history.append({"role": "user", "content": text})
+                    return result
+
+                for q, expected, other in (("Сколько стоит Евроинс?", "428,66", "133,30"),
+                                           ("А по Альфе?", "133,30", "428,66"),
+                                           ("А если Евроинс?", "428,66", "133,30")):
+                    result = ask(q)
+                    self.assertIn(expected + " ₽", result["answer"])
+                    self.assertIn("демо", result["answer"])
+                    self.assertNotIn(other, str(result["citations"]))
+                if saved:
+                    self.assertIn("133,30" if saved == "ALFA-SR" else "428,66", ask("А у моей?")["answer"])
+                comparison = ask("Сравни Альфу и Евроинс")["answer"]
+                for term in ("Альфа", "Евроинс", "428,66", "133,30"):
+                    self.assertIn(term, comparison)
+                for q, term in (("Привет!", "Привет"), ("Как дела?", "спасибо"),
+                                ("Напиши обычный калькулятор на Python", "помощник"),
+                                ("Что такое фотосинтез?", "помощник")):
+                    self.assertIn(term, ask(q)["answer"])
+                self.assertIn("133,30", ask("Цена страховки Альфа?")["answer"])
+                self.assertIn("133,30", ask("Сколько стоит Алфа?")["answer"])
+                self.assertNotIn("133,30", ask("Какой ценник у страховки Евроинс?")["answer"])
+                self.assertIn("133,30", ask("А по Альфе?")["answer"])
+                both = ask("Сколько стоят обе страховки?")["answer"]
+                for price in ("133,30", "428,66"):
+                    self.assertIn(price, both)
+                ask("Сколько стоит моя страховка?")
+                self.assertIn("дешевле Альфа", ask("Какая дешевле?")["answer"])
+            with product_api.database() as db:
+                row = db.execute("SELECT product_id FROM product_policies WHERE trip_id=?", (trip,)).fetchone()
+            self.assertEqual(saved, row["product_id"] if row else None)
+
+    def test_model_search_cannot_overwrite_explicit_product(self):
+        tools = product_api.build_assistant_tools("test", None, {"product_id": "ALFA-SR"}, "Цена страховки Евроинс?")
+        facts = tools["search_project_knowledge"]({"query": "Цена Альфы?"})["citations"]
+        self.assertIn("428,66", str(facts))
+        self.assertNotIn("133,30", str(facts))
+        for text, expected in (("Евроинс: 428,66 ₽ в демо.", True), ("Альфа: 133,30 ₽ в демо.", False),
+                               ("Евроинс: 133,30 ₽ в демо.", False), ("Евроинс: 428,66 € в демо.", False)):
+            error = gigachat_client._agent_answer_error("Цена страховки Евроинс?", text, [], facts)
+            self.assertEqual(expected, error is None, (text, error))
+
+    def test_comparison_checks_price_binding_even_without_the_word_price(self):
+        facts = product_facts("ALFA-SR") + product_facts("EVRO-SR")
+        self.assertIsNotNone(gigachat_client._agent_answer_error(
+            "Сравни Альфу и Евроинс", "Альфа — 428,66 ₽, Евроинс — 133,30 ₽. По демо-правилам.", [], facts
+        ))
+        self.assertIsNotNone(gigachat_client._agent_answer_error(
+            "Сравни Альфу и Евроинс", "В демо цена Евроинс 428,66 ₽, Альфа стоит 150 ₽ или 133,30 ₽.", [], facts
+        ))
+        self.assertEqual(241, gigachat_client.known_delay_minutes("При задержке Альфа на 4 часа и 1 минуту сколько выплатят при прочих выполненных условиях?"))
+
+    def test_claim_tool_preserves_missing_fields_not_supplied_by_the_model(self):
+        values = {"event_type": "delay", "delay_minutes": 240, "carrier_proof": False,
+                  "territory_ok": True, "previous_payout_paid": False}
+        result = evaluate_product_claim("EVRO-SR", values)
+        self.assertEqual("NEED_INFO", result["status"])
+        self.assertIsNone(result["amount"])
+        question = "Объясни мой расчёт"
+        tools = product_api.build_assistant_tools("qa", None, {"product_id": "EVRO-SR"}, question, values, result)
+        tool_result = tools["calculate_demo_claim"]({"event_type": "delay", "delay_minutes": 240, "product_id": "EVRO-SR"})
+        self.assertEqual(result, tool_result["calculation"])
+        self.assertIsNone(gigachat_client._agent_answer_error(question, result["explanation"], [], product_facts("EVRO-SR"), result, result))
+        for event in ("cancel", "baggage"):
+            manual = evaluate_product_claim("EVRO-SR", {"event_type": event})
+            self.assertEqual("MANUAL_REVIEW", manual["status"])
+            self.assertIsNone(gigachat_client._agent_answer_error(
+                question, manual["explanation"], [], product_facts("EVRO-SR"), manual, manual
+            ))
+        for amount in ("0 €", "50 €"):
+            self.assertIsNotNone(gigachat_client._agent_answer_error(
+                question, result["explanation"] + f" Итог — {amount}.", [], product_facts("EVRO-SR"), result, result
+            ))
+
+    def test_transport_accepts_equivalent_explanations_and_rejects_single_mutations(self):
+        self.client.post(f"/api/v2/trips/{self.trip_id}/policy", headers=self.headers, json={"product_id": "ALFA-SR"})
+        for name, product, first, second in (
+            ("Альфа", "ALFA-SR", "Длительность 4 ч", "При задержке 4 часа"),
+            ("Евроинс", "EVRO-SR", "По демо-правилам", "По учебным правилам"),
+        ):
+            payload = {"trip_id": self.trip_id, "question": f"Сколько составит выплата по страховке {name} при задержке рейса ровно на 4 часа, если все остальные условия выполнены?"}
+
+            def ask():
+                return self.client.post("/api/v2/assistant", headers=self.headers, json=payload).json()
+
+            with patch.object(product_api, "gigachat_configured", return_value=False):
+                original = ask()["answer"]
+            self.assertIn(first, original)
+            for good in (original, original.replace(first, second)):
+                def transport(text):
+                    response = {"choices": [{"message": {"role": "assistant", "content": text}}]}
+                    with patch.object(product_api, "gigachat_configured", return_value=True), patch.object(
+                        gigachat_client, "access_token", return_value="offline"
+                    ), patch.object(gigachat_client, "request_json", return_value=response) as send:
+                        result = ask()
+                    return result["mode"], send.call_count
+
+                self.assertEqual(("GIGACHAT", 1), transport(good))
+                amount, wrong, currency, other = ("0 ₽", "1 ₽", "0 €", "Евроинс") if product == "ALFA-SR" else ("50 €", "51 €", "50 ₽", "Альфа")
+                bad = [good + " Компенсация гарантирована.", good.replace(amount, wrong, 1), good.replace(amount, currency, 1),
+                       other + ": " + good, good + " Вам гарантированно выплатят " + amount + ".",
+                       good + " Страховка также покрывает гостиницу."]
+                if product == "ALFA-SR":
+                    bad.extend([good.replace("240 минут", "5 часов"), good.replace("240 минут", "пяти часов"),
+                                "При задержке 4 часа по учебной модели Альфа сумма составит 15 000 ₽, общий лимит 0 ₽.",
+                                "По учебной модели Альфа задержка 4 часа. Предварительный расчёт 0 ₽."])
+                else:
+                    bad.extend(good + extra for extra in (" Выплата в размере 50 € гарантирована.",
+                               " Для выплаты обязательно иметь справку от врача.", " Порог строго больше 240 минут.",
+                               " Страховка покрывает расходы на проживание."))
+                for text in bad:
+                    with self.subTest(text=text):
+                        self.assertEqual(("FALLBACK", 2), transport(text))
+        values = {"event_type": "delay", "delay_minutes": 240, "carrier_proof": True}
+        payload = {"trip_id": self.trip_id, "question": "Объясни мой расчёт", "claim_request": values,
+                   "history": [{"role": "user", "content": "А если задержка на 6 часов?"}]}
+        with patch.object(product_api, "gigachat_configured", return_value=False):
+            answer = ask()["answer"]
+        for text in ("0 ₽", "строго больше 240 минут", "учебной"):
+            self.assertIn(text, answer)
+        self.assertEqual(("GIGACHAT", 1), transport(answer))
+        values["delay_minutes"] = 241
+        with patch.object(product_api, "gigachat_configured", return_value=False):
+            answer = ask()["answer"]
+        self.assertIn("4 ч 1 мин", answer)
+        self.assertEqual(("FALLBACK", 2), transport(answer.replace("4 ч 1 мин", "4 ч")))
+
     def test_assistant_answers_for_current_named_product_even_with_other_saved_policy(self):
         response = self.client.post(f"/api/v2/trips/{self.trip_id}/policy", headers=self.headers, json={"product_id": "EVRO-SR"})
         self.assertEqual(200, response.status_code)
@@ -170,6 +342,29 @@ class ProductApiTest(unittest.TestCase):
             policy = connection.execute("SELECT product_id FROM product_policies WHERE trip_id=?", (self.trip_id,)).fetchone()
         self.assertEqual("EVRO-SR", policy["product_id"])
 
+    def test_forecast_tabs_use_the_exact_snapshot_not_the_last_opened(self):
+        with product_api.database() as db:
+            db.execute("UPDATE trips SET origin_airport=?,destination_airport=?,departure_at=?,arrival_at=? WHERE id=?",
+                       ("Шереметьево", "Хибины", "2026-12-21T11:50:00+03:00", "2026-12-21T14:20:00+03:00", self.trip_id))
+        snapshots = {mode: self.client.get(f"/api/v2/trips/{self.trip_id}/weather?scenario={mode}").json()["snapshot_id"]
+                     for mode in ("high", "medium", "unavailable", "low")}
+
+        def ask(token, question):
+            with patch.object(product_api, "gigachat_configured", return_value=False), patch.object(
+                product_api, "flight_weather_advice", side_effect=AssertionError("unexpected forecast substitution")
+            ):
+                return self.client.post("/api/v2/assistant", headers=self.headers, json={
+                    "trip_id": self.trip_id, "question": question, "weather_snapshot_id": token, "weather_visible": True,
+                }).json()["answer"]
+
+        for mode, marker in (("high", "700 м"), ("medium", "1600 м"), ("low", "LOW"), ("unavailable", "недостаточно")):
+            answer = ask(snapshots[mode], "Почему мне предлагают страховку?")
+            self.assertIn(marker, answer)
+            self.assertIn("Демо", answer)
+        self.assertIn("Хибины", ask(snapshots["high"], "Из-за чего показан HIGH?"))
+        self.assertNotIn("Хибины", ask(snapshots["high"], "Почему полезна страховка?"))
+        self.assertIn("Обновите", ask("expired", "Из-за чего показан HIGH?"))
+
     def test_widget_weather_is_shared_with_personal_assistant_only(self):
         forecast = {"status": "LIVE", "source": "Open-Meteo", "demo": False, "risk_level": "HIGH", "title": "HIGH", "message": "Видимость 380 м", "recommendation": "Сравните страховки", "notice": "Не вероятность задержки", "airports": [{"airport": "Хибины", "role": "Прилёт", "metrics": {"visibility": 380}, "risk_factors": [{"key": "visibility", "text": "низкая видимость 0,38 км"}]}]}
         with product_api.database() as connection:
@@ -177,7 +372,7 @@ class ProductApiTest(unittest.TestCase):
         with patch.object(product_api, "flight_weather_advice", return_value=forecast) as weather, patch.object(product_api, "gigachat_configured", return_value=True), patch.object(product_api, "gigachat_explain_with_tools", return_value={"answer": "Пояснение", "mode": "GIGACHAT"}) as agent:
             widget = self.client.get(f"/api/v2/trips/{self.trip_id}/weather")
             self.assertEqual("HIGH", widget.json()["risk_level"])
-            for question in ("Почему страховка полезна для моей поездки?", "Какие конкретно погодные условия моего рейса повлияли на рекомендацию страховки?"):
+            for question in ("Почему страховка полезна для моей поездки?", "Какие конкретно погодные условия моего рейса повлияли на рекомендацию страховки?", "Почему мне предлагают страховку?", "Из-за чего показан HIGH?"):
                 response = self.client.post("/api/v2/assistant", headers=self.headers, json={"trip_id": self.trip_id, "question": question})
                 self.assertEqual(200, response.status_code)
                 facts = agent.call_args.kwargs["facts"]

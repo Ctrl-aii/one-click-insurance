@@ -26,6 +26,51 @@ class FlightWeatherTest(unittest.TestCase):
     def locate(self, name, lat, lon):
         return {"latitude": lat + .01, "longitude": lon + .01}
 
+    def test_missing_snow_keeps_each_intersection_and_uncertainty(self):
+        day = (datetime.now(timezone.utc) + timedelta(days=2)).replace(hour=0, minute=0, second=0, microsecond=0)
+        event = day + timedelta(hours=12, minutes=30)
+        for snow, skip, expected, level, complete in (
+            ([1.6, 0, None, 0, 1.6], None, 1.6, "MEDIUM", False),
+            ([1.6, 0, 0, 0, 1.6], None, 1.6, "MEDIUM", True),
+            ([None, 0, 0, 0, 1.6], None, 0.8, "UNKNOWN", False),
+            ([1.6, 0, 0, 0, None], None, 0.8, "UNKNOWN", False),
+            ([1.6, 0, 0, 0, 1.6], 2, 1.6, "MEDIUM", False),
+            ([1.6, 0, 0, 0, 1.6], 4, 0.8, "UNKNOWN", False),
+            ([None] * 5, None, None, "UNKNOWN", False),
+            ([0] * 5, None, 0, "LOW", True),
+        ):
+            with self.subTest(snow=snow, skip=skip):
+                indices = [i for i in range(5) if i != skip]
+                data = {"hourly": {
+                    "time": [(day + timedelta(hours=11+i)).timestamp() for i in indices],
+                    "snowfall": [snow[i] for i in indices], "wind_gusts_10m": [15]*5,
+                    "visibility": [10000]*5, "temperature_2m": [20]*5,
+                }}
+                result = hourly_airport_forecast("Хибины", "", "", event.isoformat(), self.locate("", 1, 2), lambda _: data)
+                self.assertEqual((expected, level, complete), (result["metrics"]["snow"], result["risk_level"], result["available"]))
+
+    def test_source_only_returns_requested_dates_in_utc(self):
+        day = (datetime.now(timezone.utc) + timedelta(days=2)).replace(hour=0, minute=0, second=0, microsecond=0)
+
+        def fetch(url):
+            args = parse_qs(urlparse(url).query)
+            start, end = [datetime.fromisoformat(args[key][0]).replace(tzinfo=timezone.utc) for key in ("start_date", "end_date")]
+            self.assertEqual(expected_last, end.date())
+            times = list(range(int(start.timestamp()), int((end + timedelta(days=1)).timestamp()), 3600))
+            return {"hourly": {"time": times, "snowfall": [0]*len(times), "visibility": [6000]*len(times),
+                               "wind_gusts_10m": [44]*len(times), "temperature_2m": [-40]*len(times)}}
+
+        for hour, minute, end_day in ((21, 0, 0), (21, 30, 1), (22, 0, 1), (22, 30, 1), (0, 0, 0)):
+            expected_last = (day + timedelta(days=end_day)).date()
+            for offset in (-4, 0, 3, 5.5):
+                event = day.replace(hour=hour, minute=minute).astimezone(timezone(timedelta(hours=offset)))
+                with self.subTest(event=event.isoformat()):
+                    result = hourly_airport_forecast("Хибины", "", "", event.isoformat(), self.locate("", 1, 2), fetch)
+                    self.assertEqual(("LOW", True), (result["risk_level"], result["available"]))
+        last = day + timedelta(days=13, hours=21, minutes=30)
+        result = hourly_airport_forecast("Хибины", "", "", last.isoformat(), self.locate("", 1, 2), lambda _: self.fail("over horizon"))
+        self.assertEqual(("UNKNOWN", False), (result["risk_level"], result["available"]))
+
     def test_both_airports_and_offsets_and_midnight_window(self):
         result = flight_weather_advice(self.trip, self.forecast, self.locate)
         self.assertEqual(result["risk"], "low")

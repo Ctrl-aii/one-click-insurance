@@ -142,7 +142,10 @@ def asks_for_insurance_benefit(question: str) -> bool:
 
 
 def current_product_context_facts(question: str, selected_product: str | None = None) -> list[dict[str, str]]:
-    facts = [*product_catalog_facts(), *relevant_product_facts(question, selected_product)]
+    relevant = relevant_product_facts(question, selected_product)
+    ids = {fact["rule_id"].rsplit("-", 1)[0] for fact in relevant}
+    facts = [fact for fact in product_catalog_facts() if fact["rule_id"].rsplit("-", 1)[0] in ids]
+    facts.extend(relevant)
     unique = {}
     for fact in facts:
         unique.setdefault(fact.get("rule_id"), fact)
@@ -151,7 +154,48 @@ def current_product_context_facts(question: str, selected_product: str | None = 
 
 def mentioned_product_ids(question: str) -> list[str]:
     normalized = question.lower().replace("ё", "е")
-    return [product_id for product_id, pattern in (("ALFA-SR", r"альф|классик\s*c"), ("EVRO-SR", r"евро\s*инс")) if re.search(pattern, normalized)]
+    return [product_id for product_id, pattern in (("ALFA-SR", r"аль?ф|классик\s*[cс]"), ("EVRO-SR", r"евро\s*инс")) if re.search(pattern, normalized)]
+
+
+def asks_product_price(question: str) -> bool:
+    text = question.lower().replace("ё", "е")
+    return not re.search(r"билет|возврат|вернут", text) and bool(re.search(
+        r"\b(?:цен[аыуеой]?|ценник\w*|стоимост\w*|стоить|сто[ия]т(?!\s+ли\b)|преми[яию]|почем|дешевле|дороже)\b",
+        text,
+    ))
+
+
+def asks_price_comparison(question: str) -> bool:
+    return bool(re.search(r"\b(?:обе|обоих|обеих|сколько\s+стоят|дешевле|дороже|сравн\w*|сопостав\w*)\b", question.lower()))
+
+
+def product_question(question: str, history: list[dict] | None = None) -> str:
+    """Inherit intent, not the previous card, across short user follow-ups."""
+    current = question.strip()
+    if asks_price_comparison(current):
+        return current
+
+    def short_switch(text):
+        words = re.findall(r"\w+", text.lower().replace("ё", "е"))
+        return 0 < len(words) <= 7 and all(re.fullmatch(
+            r"а|и|если|по|у|для|тогда|насчет|что|же|мо[еийя]\w*|сво\w*|карточк\w*|полис\w*|страховк\w*|аль?ф\w*|евро|инс\w*|евроинс\w*", word
+        ) for word in words) and bool(mentioned_product_ids(text) or re.search(r"\b(?:мо[еёийя]|сво)", text.lower()))
+
+    switch = short_switch(current)
+    bare_price = asks_product_price(current) and not mentioned_product_ids(current) and not re.search(r"мо[еёийя]|сво|оформлен|выбран", current.lower())
+    if not switch and not bare_price:
+        return current
+    for turn in reversed(history or []):
+        if turn.get("role") != "user":
+            continue
+        previous = str(turn.get("content") or "")
+        if switch and asks_product_price(previous):
+            return "Цена в демо: " + current
+        if bare_price and len(mentioned_product_ids(previous)) == 1:
+            return current + " " + PRODUCTS[mentioned_product_ids(previous)[0]]["name"]
+        if not short_switch(previous):
+            break
+    return current
 
 
 def relevant_product_facts(question: str, selected_product: str | None = None) -> list[dict[str, str]]:
@@ -160,8 +204,10 @@ def relevant_product_facts(question: str, selected_product: str | None = None) -
     asks_available_options = bool(re.search(r"(?:какие|какой|а\s+еще|еще|другие|есть\s+ли).{0,35}(?:вариант|продукт|карточк|страхов|опци|предлож)|(?:вариант|опци|продукт|карточк)\w*.{0,30}(?:еще|друг|есть|доступ)", normalized))
     asks_general_insurance = bool(re.search(r"про\s+страхов|страховк\w*\s+(?:в\s+целом|вообще)|страховани\w*\s+(?:в\s+целом|вообще)|вариант\w*\s+страхов", normalized))
     asks_legacy_mapping = bool(re.search(r"базов|расширенн", normalized))
-    asks_comparison = asks_comparison or asks_available_options or asks_general_insurance
     named_products = mentioned_product_ids(question)
+    asks_comparison = asks_comparison or asks_price_comparison(question) or (
+        not named_products and (asks_available_options or asks_general_insurance)
+    )
 
     if asks_comparison or asks_legacy_mapping:
         product_ids = list(PRODUCTS)
@@ -177,7 +223,7 @@ def relevant_product_facts(question: str, selected_product: str | None = None) -
         return candidates
 
     target_suffixes = {"PRODUCT"}
-    asks_price = bool(re.search(r"цен|стоим|прем|сколько.{0,30}стои", normalized))
+    asks_price = asks_product_price(normalized)
     asks_payout = bool(re.search(r"выплат|компенсац|начисл|сумм|сколько.{0,30}(?:получ|вернут|выплат)", normalized))
     asks_delay = bool(re.search(r"задерж|опоздал|порог|час|минут", normalized))
     asks_limit = bool(re.search(r"лимит|предел|максимум", normalized))
@@ -242,14 +288,19 @@ def local_product_answer(product_ids: list[str], question: str) -> str:
             detail = "У Альфы сумма зависит от длительности задержки, у Евроинса она фиксированная и зависит от применимости полиса по территории."
         return f"Страховая выплата может частично компенсировать финансовые потери при длительной задержке рейса. {detail} Выплата зависит от подтверждения события и остальных условий; демо не гарантирует выплату."
     if len(product_ids) > 1:
-        return "В демо доступны две карточки. Альфа: строго больше 240 минут, 1 250 ₽ за полный час начиная с четвёртого, максимум 15 000 ₽. Евроинс: от 240 минут включительно, фиксированные 50 €, общий лимит 50 €; применимость зависит от территории полиса. Цены в демо: 133,30 ₽ и 428,66 ₽ соответственно."
+        lead = "В демо доступны две карточки. "
+        if re.search(r"дешевле|дороже", normalized):
+            choose = min if "дешевле" in normalized else max
+            name = choose((PRODUCTS[pid] for pid in product_ids), key=lambda card: card["price_rub"])["name"]
+            lead = f"В демо {'дешевле' if choose is min else 'дороже'} {name}. "
+        return lead + "Альфа (цена в демо 133,30 ₽): строго больше 240 минут, 1 250 ₽ за полный час начиная с четвёртого, максимум 15 000 ₽. Евроинс (цена в демо 428,66 ₽): от 240 минут включительно, фиксированные 50 €, общий лимит 50 €; применимость зависит от территории полиса."
     product = PRODUCTS[product_ids[0]]
     if any(term in normalized for term in ("лимит", "максимум", "предел")):
         limit = _money_text(product["limit"], product["currency"])
         symbol = "₽" if product["currency"] == "RUB" else "€"
         return f"Общий предел учебной модели — {limit} {symbol}. Это не подтверждённый лимит действующего договора."
-    if any(term in normalized for term in ("цен", "стоим", "сколько стоит")):
-        return f"Цена в демо — {_money_text(product['price_rub'], 'RUB')} ₽. Это пример для поездки 13–14 января, не актуальный тариф."
+    if asks_product_price(question):
+        return f"{product['name']}. Цена в демо — {_money_text(product['price_rub'], 'RUB')} ₽. Это пример для поездки 13–14 января, не актуальный тариф."
     if any(term in normalized for term in ("документ", "билет", "подтвержден", "регистрац", "посадочн")):
         return "Карточка перечисляет регистрацию, подтверждение перевозчика, исходный билет и посадочный талон. Это список для учебного расчёта, а не полный перечень условий договора."
     if any(term in normalized for term in ("отмен", "багаж", "потер")):
@@ -299,6 +350,10 @@ def _result(product: dict, status: str, explanation: str, **values) -> dict:
     limit = product.get("limit")
     product_currency = product.get("currency", "RUB" if product["product_id"] == "ALFA-SR" else None)
     currency = values.get("currency", product_currency if amount is not None else None)
+    if status != "APPROVE_CONDITIONAL" and values.get("delay_minutes") is not None and not values.get("threshold_not_met"):
+        explanation = f"Длительность {_duration(values['delay_minutes'])}. {explanation}"
+    if status == "DENY" and amount is not None and currency:
+        explanation += f" По учебной формуле — {_money_text(amount, currency)} {'€' if currency == 'EUR' else '₽'}."
     limit_currency = product_currency if limit is not None else None
     limit_text = f"{_money_text(limit, limit_currency)} {'₽' if limit_currency == 'RUB' else '€'}" if limit is not None and limit_currency else None
     if limit_text and limit_text not in explanation:
@@ -373,8 +428,8 @@ def evaluate_product_claim(product_id: str, data: dict) -> dict:
     below_threshold = minutes < threshold if product["threshold_inclusive"] else minutes <= threshold
     duration = _duration(minutes)
     if below_threshold:
-        operator = "от 4 часов включительно" if product["threshold_inclusive"] else "строго больше 4 часов"
-        return _result(product, "DENY", f"Длительность {duration} не достигает порога демо-модели: {operator}.", delay_minutes=minutes, event_type="delay", threshold_not_met=True, steps=[f"Задержка: {duration} ({minutes} минут).", f"Порог модели: {operator}.", "По этой учебной формуле сумма не рассчитывается."])
+        operator = "от 4 часов включительно" if product["threshold_inclusive"] else "строго больше 240 минут (4 часов)"
+        return _result(product, "DENY", f"Длительность {duration} не достигает порога демо-модели: {operator}.", delay_minutes=minutes, event_type="delay", threshold_not_met=True, steps=[f"Задержка: {duration} ({minutes} минут).", f"Порог модели: {operator}.", "По этой учебной формуле выплата не начисляется."])
 
     flight_type = str(data.get("flight_type") or "").strip().lower()
     if flight_type and flight_type not in {"regular", "регулярный"}:

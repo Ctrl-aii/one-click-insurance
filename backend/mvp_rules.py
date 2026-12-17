@@ -91,9 +91,9 @@ def stated_delay_minutes(text: str) -> int | None:
 
 def stated_delay_minutes_in_answer(text: str) -> int | None:
     normalized = str(text or "").lower().replace("ё", "е")
-    delay_prefix = r"(?:\bзадержк\w*\s+(?:рейс\w*\s+)?(?:(?:составил\w*|составля\w*|был\w*|длительностью)\s+)?(?:ровно\s+)?(?:на\s+)?|\b(?:рейс\w*\s+)?(?:задержали|задержан\w*|опоздал\w*)\s+(?:ровно\s+)?(?:на\s+)?)"
+    delay_prefix = r"(?:\bдлительность\s+|\bзадержк\w*\s+(?:рейс\w*\s+)?(?:(?:составил\w*|составля\w*|был\w*|длительностью)\s+)?(?:ровно\s+)?(?:на\s+)?|\b(?:рейс\w*\s+)?(?:задержали|задержан\w*|опоздал\w*)\s+(?:ровно\s+)?(?:на\s+)?)"
     pattern = re.compile(
-        delay_prefix + r"(\d+(?:[.,]\d+)?)\s*(?:час(?:а|ов)?|ч\.?)(?:\s*(\d+)\s*(?:мин(?:ут(?:а|ы)?)?|м\.?))?"
+        delay_prefix + r"(\d+(?:[.,]\d+)?)\s*(?:час(?:а|ов)?|ч\.?)(?:\s*(?:и\s+)?(\d+)\s*(?:мин(?:ут(?:а|ы|у)?)?|м\.?))?"
     )
     match = pattern.search(normalized)
     if not match:

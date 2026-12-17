@@ -357,7 +357,7 @@ function selectedDestination() {
 }
 
 window.currentAssistantTripContext = function () {
-  if (!flightState.selected) return null;
+  if (!flightState.selected || !assistantHasFlight()) return null;
   const origin = selectedOrigin();
   const destination = selectedDestination();
   if (!origin || !destination) return null;
@@ -651,6 +651,7 @@ async function submitFlightAuth(event) {
     if (flightState.user && flightState.user.login !== user.login) clearAccountDraft();
     flightState.user = user;
     aiConsent=false; chatDraft='';
+    notifyAssistantSessionChange();
     flightState.authOpen = false;
     next = flightState.afterAuth;
     flightState.afterAuth = null;
@@ -665,6 +666,20 @@ async function submitFlightAuth(event) {
   if (next) await next();
   else focusOpener('auth');
 }
+
+// Cookies are shared across tabs; don't leave another tab displaying a former session.
+function notifyAssistantSessionChange() {
+  try {localStorage.setItem('travel-session-change',crypto.randomUUID());} catch {}
+}
+window.addEventListener('storage', event=>{
+  if(event.key!=='travel-session-change') return;
+  ++accountRequestVersion;
+  flightState.user=null;
+  clearAccountDraft();
+  ++navigationGeneration;
+  displayRoute(0,true);
+  restoreFlightAccount();
+});
 
 function clearAccountDraft() {
   ++searchVersion;
@@ -713,6 +728,7 @@ async function logoutFlight() {
     accountRequestVersion++;
     flightState.user = null;
     clearAccountDraft();
+    notifyAssistantSessionChange();
     flightState.loggingOut = false;
     closeFlightAuth();
     ++navigationGeneration;
@@ -928,8 +944,8 @@ showMvpForecast = function () {
   const demoControls = new URLSearchParams(location.search).get('weatherDemo') === '1'
     ? '<div class="weatherDemoControls">' + [['low', 'LOW'], ['medium', 'MEDIUM'], ['high', 'HIGH'], ['unavailable', 'Нет данных']].map(([value, label]) => `<button type="button" class="alt" aria-pressed="${weatherScenario === value}" onclick="setWeatherScenario('${value}')">${label}</button>`).join('') + '</div>' : '';
   const html = weather
-    ? `<small>${esc(weather.demo ? 'Демо-сценарий' : 'Прогноз погоды · Open-Meteo')}</small><h3>${esc(weather.title || 'Погодная рекомендация')}</h3>${Array.isArray(weather.airports) && weather.airports.some(item => item.risk_factors?.length) ? '<div class="weatherRiskReasons"><strong>Факторы, повлиявшие на оценку</strong>' + weather.airports.filter(item => item.risk_factors?.length).map(item => '<p>' + esc(item.role) + ' · ' + esc(item.airport) + ' — <strong>' + item.risk_factors.map(factor => esc(factor.text)).join('; ') + '</strong></p>').join('') + '</div>' : ''}${Array.isArray(weather.airports) ? '<div class="weatherAirports">' + weather.airports.map(item => `<div class="weatherAirport"><strong>${esc(item.role)} · ${esc(item.airport)} (${esc(item.city)})</strong><small>${item.event_at ? esc(weatherTimeLabel(item.event_at)) : 'Время рейса неизвестно'}${item.window_start ? '<br>Прогноз ±2 часа · ' + esc(weatherTimeLabel(item.window_start)) + ' — ' + esc(weatherTimeLabel(item.window_end)) : ''}</small>${item.available === false && item.reason ? '<p>' + esc(item.reason) + '</p>' : ''}</div>`).join('') + '</div>' : ''}${Array.isArray(weather.airports) ? '' : '<p>' + esc(weather.message) + '</p>'}<p>${esc(weather.recommendation || '')}</p><small>${esc('Это оценка погодных факторов, а не вероятность задержки или отмены рейса. Показаны только факторы, повысившие оценку. Снегопад оценивается по экспериментальным порогам MVP.')}</small>${demoControls}`
-    : '<p>Проверяем прогноз для аэропортов вылета и прилёта…</p>' + demoControls;
+    ? `<small>${esc(weather.demo ? 'Демо-сценарий' : 'Прогноз погоды · Open-Meteo')}${weather.checked_at ? ' · получено ' + esc(weatherTimeLabel(weather.checked_at)) : ''}</small><h3>${esc(weather.title || 'Погодная рекомендация')}</h3>${Array.isArray(weather.airports) && weather.airports.some(item => item.risk_factors?.length) ? '<div class="weatherRiskReasons"><strong>Факторы, повлиявшие на оценку</strong>' + weather.airports.filter(item => item.risk_factors?.length).map(item => '<p>' + esc(item.role) + ' · ' + esc(item.airport) + ' — <strong>' + item.risk_factors.map(factor => esc(factor.text)).join('; ') + '</strong></p>').join('') + '</div>' : ''}${Array.isArray(weather.airports) ? '<div class="weatherAirports">' + weather.airports.map(item => `<div class="weatherAirport"><strong>${esc(item.role)} · ${esc(item.airport)} (${esc(item.city)})</strong><small>${item.event_at ? esc(weatherTimeLabel(item.event_at)) : 'Время рейса неизвестно'}${item.window_start ? '<br>Прогноз ±2 часа · ' + esc(weatherTimeLabel(item.window_start)) + ' — ' + esc(weatherTimeLabel(item.window_end)) : ''}</small>${item.available === false && item.reason ? '<p>' + esc(item.reason) + '</p>' : ''}</div>`).join('') + '</div>' : ''}${Array.isArray(weather.airports) ? '' : '<p>' + esc(weather.message) + '</p>'}<p>${esc(weather.recommendation || '')}</p><small>${esc('Это оценка погодных факторов, а не вероятность задержки или отмены рейса. Показаны только факторы, повысившие оценку. Снегопад оценивается по экспериментальным порогам MVP.')}</small>${demoControls}`
+    : (!flightState.tripId ? '<p>Для гостя погодная оценка рейса недоступна. Войдите и выберите рейс.</p>' : '<p>Проверяем прогноз для аэропортов вылета и прилёта…</p>') + demoControls;
   if (hint.innerHTML !== html) hint.innerHTML = html;
   hint.dataset.risk = weather?.risk || 'unavailable';
 };
@@ -987,8 +1003,26 @@ completeMvpPurchase = async function () {
   }
 };
 
+// Client-only identity; not a model input. Pin context before the first await.
+function assistantHasFlight() {
+  return [1,2,3,4,6,7,8,11,13,14,15].includes(page) ||
+    page===5 && flightState.tripView==='detail' || page===10 && !flightState.user && Boolean(flightState.selected);
+}
+function captureAssistantTurn(entryPoint='chat') {
+  const active=assistantHasFlight(), flight=active && flightState.selected;
+  const trip=active && flightState.tripId || null;
+  const product=active && (mvpPolicy?.product_id || (insured && ['ALFA-SR','EVRO-SR'].includes(plan) ? plan : null)) || null;
+  const visible=Boolean(active && app.querySelector('.weatherAdvice') && flightState.weather);
+  const token=visible ? flightState.weather?.snapshot_id || null : null;
+  const contextKey=JSON.stringify([assistantStorageKey(),trip || (flight ? [flight.number,flight.departure,selectedDestination()] : null),product,token]);
+  return {trip,product,visible,token,entryPoint,contextKey,
+    turns:history.filter(m=>m.contextKey===contextKey && !m.pending && !m.failedQuestion).slice(-12)
+      .map(m=>({role:m.ai?'assistant':'user',content:m.text.replace(/^Ответ\n/,'')}))};
+}
+
 const originalAskMvpAssistant = askMvpAssistant;
-askMvpAssistant = async function () {
+askMvpAssistant = async function (entryPoint="chat") {
+  const turn=captureAssistantTurn(entryPoint);
   const question = document.getElementById('msg')?.value.trim();
   if (!question) return;
   const normalized = question.toLowerCase().replaceAll('ё', 'е');
@@ -996,19 +1030,19 @@ askMvpAssistant = async function () {
   const asksPossibleDelay = /задерж|отмен|опозд/.test(normalized) && /может|могут|будет|будут|ожида|вероят|риск|случ|возмож/.test(normalized);
   const insuranceQuestion = /покрыва|выплат|компенсац|полис|страхов|вернут|вернуть|возврат|возвращ|возмест|деньг|причин/.test(normalized);
   const asksFlightRisk = (asksWeather || asksPossibleDelay) && !insuranceQuestion;
-  if (!flightState.tripId && !asksFlightRisk) return originalAskMvpAssistant();
-  history.push({ai: false, text: question});
+  if (!turn.trip && (!asksFlightRisk || window.currentAssistantTripContext())) return originalAskMvpAssistant(turn);
+  history.push({ai: false, text: question, contextKey:turn.contextKey});
   const reportedEvent = reportedEventFromQuestion(question);
   if (reportedEvent) {
     eventType = reportedEvent;
     const match = normalized.match(/(\d+)\s*час/);
     if (match && reportedEvent === 'delay') hours = Math.min(72, Number(match[1]));
   }
-  const answer = {ai: true, text: asksFlightRisk ? 'Проверяю прогноз…' : 'Проверяю условия…'};
+  const answer = {ai: true, pending:true, contextKey:turn.contextKey, text: asksFlightRisk ? 'Проверяю прогноз…' : 'Проверяю условия…'};
   history.push(answer);
   render();
   try {
-    if (asksFlightRisk && !flightState.tripId) {
+    if (asksFlightRisk && !turn.trip) {
       const request = {question, external_ai_consent: aiConsent};
       if (flightState.places.from?.id) request.origin_id = flightState.places.from.id;
       if (flightState.places.to?.id) request.destination_id = flightState.places.to.id;
@@ -1017,24 +1051,24 @@ askMvpAssistant = async function () {
       const result = await flightApi('/assistant/flight-advice', {method: 'POST', body: JSON.stringify(request)});
       answer.text = result.answer;
       answer.mode = result.mode || 'LOCAL';
+      answer.reason=result.mode_reason;
     } else {
       const request = {
-        trip_id: flightState.tripId, external_ai_consent: aiConsent,
-        weather_visible: Boolean(app.querySelector('.weatherAdvice') && flightState.weather),
-        weather_snapshot_id: flightState.weather?.snapshot_id ?? null,
-        question,
-        product_id: mvpPolicy?.product_id || (insured && ['ALFA-SR', 'EVRO-SR'].includes(plan) ? plan : null),
-        history: history.slice(0, -2).slice(-12).map(item => ({role: item.ai ? 'assistant' : 'user', content: item.text.replace(/^Ответ\n/, '')}))
+        trip_id: turn.trip, external_ai_consent: aiConsent, entry_point:turn.entryPoint,
+        weather_visible:turn.visible, weather_snapshot_id:turn.token,
+        question, product_id:turn.product, history:turn.turns
       };
       if (mvpPolicy && window.mvpClaimPolicyId === mvpPolicy.policy_id && mvpClaimPreviewRequest && /(?:мой|этот|последн\w*)\s+(?:расч[её]т|результат)|(?:объясн|поясн)\w*.{0,30}(?:расч[её]т|результат|сумм)|почему.{0,30}(?:\d|такая сумма|столько|ноль|нул)/i.test(question)) request.claim_request = mvpClaimPreviewRequest;
       const result = await flightApi('/assistant', {method: 'POST', body: JSON.stringify(request)});
       answer.text = `${result.mode === 'GIGACHAT' ? 'GigaChat' : 'По учебным условиям'}: ${result.answer}`;
       answer.mode = result.mode || 'LOCAL';
+      answer.reason=result.mode_reason;
     }
   } catch (error) {
     answer.text = error instanceof TypeError ? 'Сервер помощника недоступен.' : error.message;
     answer.failedQuestion = question;
   }
+  answer.pending=false;
   if (chat) render();
 };
 
@@ -1263,6 +1297,19 @@ function assistantStorageKey() {
   return 'travel-assistant-chats:' + (flightState.user?.login || 'guest');
 }
 
+function storedMessage(message) {
+  return {ai:message.ai, text:message.text.slice(0,2000),
+    ...(message.mode ? {mode:message.mode} : {}), ...(message.reason ? {reason:message.reason} : {}),
+    ...(message.contextKey ? {contextKey:message.contextKey} : {})};
+}
+function persistAssistantChat(target) {
+  try {
+    const saved=JSON.parse(localStorage.getItem(assistantChatOwner))?.chats || [];
+    const merged=[target,...saved.filter(c=>c.id!==target.id)];
+    localStorage.setItem(assistantChatOwner,JSON.stringify({chats:merged}));
+    sessionStorage.setItem('active:'+assistantChatOwner,assistantActiveChat);
+  } catch {}
+}
 function loadAssistantChats() {
   const owner = assistantStorageKey();
   if (assistantChatOwner === owner) return;
@@ -1274,22 +1321,24 @@ function loadAssistantChats() {
   assistantChats = Array.isArray(stored?.chats) ? stored.chats.filter(item => item && typeof item.id === 'string' && Array.isArray(item.messages)).map(item => ({
     id: item.id,
     title: typeof item.title === 'string' ? item.title.slice(0, 60) : 'Новый чат',
-    messages: item.messages.filter(message => message && typeof message.text === 'string' && typeof message.ai === 'boolean').map(message => ({ai: message.ai, text: message.text.slice(0, 2000), ...(message.mode ? {mode: message.mode} : {})}))
+    messages: item.messages.filter(message => message && typeof message.text === 'string' && typeof message.ai === 'boolean').map(storedMessage)
   })) : [];
-  if (!assistantChats.length) assistantChats.push({id: crypto.randomUUID(), title: 'Новый чат', messages: []});
-  assistantActiveChat = assistantChats.find(item => item.id === stored?.active)?.id || assistantChats[0].id;
+  let active=null;
+  try {active=sessionStorage.getItem('active:'+owner);} catch {}
+  if (!assistantChats.some(item=>item.id===active)) {
+    active=crypto.randomUUID(); assistantChats.unshift({id:active,title:'Новый чат',messages:[]});
+  }
+  assistantActiveChat = active;
   history = [...assistantChats.find(item => item.id === assistantActiveChat).messages];
 }
 
 function saveAssistantChat() {
   const active = assistantChats.find(item => item.id === assistantActiveChat);
   if (!active) return;
-  active.messages = history.filter(message => message && typeof message.text === 'string' && typeof message.ai === 'boolean').map(message => ({ai: message.ai, text: message.text.slice(0, 2000), ...(message.mode ? {mode: message.mode} : {})}));
+  active.messages = history.filter(message => message && typeof message.text === 'string' && typeof message.ai === 'boolean').map(storedMessage);
   const firstQuestion = active.messages.find(message => !message.ai);
   active.title = firstQuestion ? firstQuestion.text.slice(0, 38) : 'Новый чат';
-  try {
-    localStorage.setItem(assistantChatOwner, JSON.stringify({active: assistantActiveChat, chats: assistantChats}));
-  } catch {}
+  persistAssistantChat(active);
 }
 
 function newAssistantChat() {
@@ -1335,8 +1384,9 @@ widget = function () {
     if (!message.ai) return `<div class="bubble user">${esc(message.text)}</div>`;
     const answer = message.text.replace(/^Ответ\s*\n?/, '').replace(/^(?:GigaChat|По учебным условиям|Ответ по проверенным условиям):\s*/, '').replace(/\nОснование: «[^»]*»/g, '');
     const sources = (message.sources || []).filter(safeCitation).map(source => `<a href="${esc(safeCitation(source).href)}" target="_blank" rel="noopener noreferrer">${esc(source.title || new URL(source.source_document).hostname)} · проверено ${esc(source.checked || '')}</a>`).join('<br>');
+    const reasons={validation:'ответ модели не прошёл проверку',provider_unavailable:'сервис модели недоступен',budget_limit:'достигнут лимит',snapshot_unavailable:'снимок устарел или недоступен',no_displayed_weather:'нет проверенного снимка',not_configured:'модель не настроена',no_consent:'без передачи модели'};
     const modeLabel = message.mode === 'GIGACHAT' ? 'Ответ GigaChat' : message.mode === 'FALLBACK' ? 'Резервный ответ по проверенным правилам' : message.mode === 'LOCAL' ? 'Ответ по данным проекта' : '';
-    return `<div class="bubble ai"><b>Ответ</b><div>${esc(answer)}</div>${modeLabel ? `<small class="answerMode">${modeLabel}</small>` : ''}${sources ? `<small class="chatSources">Источники:<br>${sources}</small>` : ''}${message.failedQuestion && index === history.length - 1 ? `<button type="button" class="retryBtn" onclick="retryMvpAssistant(${index})">Отправить ещё раз</button>` : ''}</div>`;
+    return `<div class="bubble ai"><b>Ответ</b><div>${esc(answer)}</div>${modeLabel ? `<small class="answerMode">${modeLabel}${reasons[message.reason] ? " · "+reasons[message.reason] : ""}</small>` : ''}${sources ? `<small class="chatSources">Источники:<br>${sources}</small>` : ''}${message.failedQuestion && index === history.length - 1 ? `<button type="button" class="retryBtn" onclick="retryMvpAssistant(${index})">Отправить ещё раз</button>` : ''}</div>`;
   }).join('');
   const claimButton = paid && policy && (eventType === 'delay' || eventType === 'cancel' && plan === 'extended') ? btn('Рассчитать компенсацию', 'calc()') : '';
   const quickQuestions = history.length ? '' : `<div class="supportQuickQuestions"><button onclick="quick('Что покрывает полис?')">Что покрывает полис?</button><button onclick="quick('Как получить выплату?')">Как получить выплату?</button><button onclick="quick('Что делать при задержке рейса?')">Что делать при задержке рейса?</button></div>`;
@@ -1352,12 +1402,12 @@ openChat = function () {
   document.getElementById('msg')?.focus();
 };
 
-window.openChatWithQuestion = async function (question) {
+window.openChatWithQuestion = async function (question, entryPoint="chat") {
   openChat();
   const field = document.getElementById('msg');
   if (!field) return;
   field.value = question;
-  await askMvpAssistant();
+  await askMvpAssistant(entryPoint);
 };
 
 openSupport = function () {
@@ -1377,19 +1427,19 @@ closeChat = function () {
 };
 
 const assistantRequest = askMvpAssistant;
-askMvpAssistant = async function () {
+askMvpAssistant = async function (entryPoint="chat") {
   loadAssistantChats();
+  const owner=assistantChatOwner;
   chatDraft='';
   const targetId = assistantActiveChat;
   const targetHistory = history;
-  await assistantRequest();
+  await assistantRequest(entryPoint);
+  if (owner!==assistantStorageKey() || owner!==assistantChatOwner) return;
   const target = assistantChats.find(item => item.id === targetId);
   if (!target) return;
-  target.messages = targetHistory.filter(message => message && typeof message.text === 'string' && typeof message.ai === 'boolean').map(message => ({ai: message.ai, text: message.text.slice(0, 2000), ...(message.mode ? {mode: message.mode} : {})}));
+  target.messages = targetHistory.filter(message => message && typeof message.text === 'string' && typeof message.ai === 'boolean').map(storedMessage);
   target.title = target.messages.find(message => !message.ai)?.text.slice(0, 38) || 'Новый чат';
-  try {
-    localStorage.setItem(assistantChatOwner, JSON.stringify({active: assistantActiveChat, chats: assistantChats}));
-  } catch {}
+  persistAssistantChat(target);
   if (chat && assistantActiveChat === targetId && history !== targetHistory) {
     history = [...target.messages];
     render();

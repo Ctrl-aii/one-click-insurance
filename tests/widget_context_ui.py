@@ -1,11 +1,96 @@
 """Playwright through the served MVP and two ordinary browser tabs; no external network."""
 from contextlib import ExitStack
+from datetime import date, timedelta
 import os, secrets, socket, tempfile, threading, time
 from pathlib import Path
 from unittest.mock import patch
 import uvicorn
 from playwright.sync_api import sync_playwright
 from tests.widget_context_fixture import setup_sources, future_day
+
+
+def check_saved_trip_search(page, url, post):
+    """Viewing a saved ticket is not a search, even after reload or browser history."""
+    ticket_day = future_day()
+    draft_day = (date.fromisoformat(ticket_day) + timedelta(days=1)).isoformat()
+    trip = post("/trips", origin_id=2, destination_id=3, departure_date=ticket_day,
+                flight_number="SU456", schedule_selected=True, passenger_count=3, flight_class="Бизнес")
+    post("/trips/" + trip["id"] + "/checkout", product_id="EVRO-SR")
+    ticket_url = url + "/mvp/#/trips/" + trip["id"]
+    home = page.locator("a[data-section=home]")
+    trips = page.locator("a[data-section=trips]")
+
+    def check_ticket():
+        card = page.locator(".ticketsGrid .flightCard")
+        card.wait_for()
+        assert page.url == ticket_url
+        assert ["Апатиты", "Казань"] == card.locator(".flightTimes > div:not(.flightLine) small:last-child").all_text_contents()
+        assert "3 пассажир(а)" in card.inner_text() and "Бизнес" in card.inner_text()
+        ctx = page.evaluate("window.currentAssistantTripContext()")
+        assert (ctx["origin"], ctx["destination"], ctx["flight_number"]) == ("Апатиты", "Казань", "SU456")
+
+    def open_ticket():
+        trips.click()
+        page.locator(".savedTripCard", has_text="Апатиты — Казань").get_by_role("button").click()
+        check_ticket()
+
+    def check_home(origin="", destination=""):
+        page.locator("#from").wait_for()
+        values = [page.input_value("#from"), page.input_value("#to")]
+        assert values == [origin, destination], ("Search form inherited a saved trip", values)
+        assert page.evaluate("window.currentAssistantTripContext()") is None
+
+    # Actual entry and navigation controls, including direct URL in a new document.
+    page.goto(ticket_url)
+    check_ticket()
+    home.click()
+    check_home()
+    assert "1 , эконом" in page.locator(".pair").first.inner_text() and "Когда" in page.locator(".pair").first.inner_text()
+    page.fill("#from", "Мос")
+    page.go_back()
+    check_ticket()
+    page.go_forward()
+    check_home("Мос")
+    open_ticket()
+    page.locator(".brand").click()
+    check_home("Мос")
+
+    # Keep actual selected place IDs, the calendar, and passenger/class controls, not just their text.
+    for field, city in [("from", "Москва"), ("to", "Апатиты")]:
+        page.fill("#" + field, city)
+        page.locator("#" + field + "List button").first.click()
+    page.locator(".pair button").first.click()
+    page.locator(f'[data-date="{draft_day}"]').click()
+    page.locator(".sheet > button.black").click()
+    page.locator(".pair button").nth(1).click()
+    page.locator(".counter").nth(1).get_by_role("button", name="+").click()
+    page.get_by_role("button", name="Первый", exact=True).click()
+    page.keyboard.press("Escape")
+    original_controls = page.locator(".pair").first.inner_text()
+    open_ticket()
+    home.click()
+    check_home("Москва", "Апатиты")
+    assert page.locator(".pair").first.inner_text() == original_controls
+    page.go_back()
+    check_ticket()
+    page.go_forward()
+    check_home("Москва", "Апатиты")
+
+    with page.expect_request(lambda r: "/api/v2/flights?" in r.url) as req:
+        page.get_by_role("button", name="Найти билеты", exact=True).click()
+    assert "origin_id=1" in req.value.url and "destination_id=2" in req.value.url
+    page.locator(".scheduleResultsGrid button").first.wait_for()
+    open_ticket()
+    page.go_back()
+    page.locator(".savedTripCard").first.wait_for()
+    page.go_back()
+    page.locator(".scheduleResultsGrid button").first.wait_for()
+    assert page.locator("#app h1").inner_text() == "Москва — Апатиты"
+    with page.expect_response(lambda r: r.url.endswith("/trips") and r.request.method == "POST") as created:
+        page.locator(".scheduleResultsGrid button").first.click()
+    data = created.value.json()
+    assert (data["origin"], data["destination"], data["passenger_count"], data["flight_class"]) == ("Москва", "Апатиты", 2, "Первый")
+    assert data["departure_date"] == draft_day
 
 
 def exercise(browser, url, width):
@@ -44,6 +129,7 @@ def exercise(browser, url, width):
         return data,r.request.post_data_json
     user="qa-"+secrets.token_hex(4)
     post("/auth/register",login=user,password="demo-only-password",agreement_accepted=True)
+    check_saved_trip_search(p, url, post)
     high=trip(2); low=trip(3)
     open_trip(p,high)
     assert "Хибины" in p.locator(".weatherAdvice").inner_text() and "0,38 км" in p.locator(".weatherAdvice").inner_text()
@@ -92,7 +178,7 @@ def exercise(browser, url, width):
     r,b=send(p,"",True);assert b["history"]==[] and "Казань" in r["answer"] and "Хибины" not in p.locator("#chatLog").inner_text()
     assert not errors,errors
     context.close()
-    print("PASS",width,"widget button, 380m, follow-up, general, delayed/new chat, tabs, cards, saved trips, logout, own second account")
+    print("PASS",width,"saved ticket/search isolation, partial and selected draft, history/results/reselection, widget button, 380m, follow-up, general, delayed/new chat, tabs, cards, saved trips, logout, own second account")
 
 
 def main():

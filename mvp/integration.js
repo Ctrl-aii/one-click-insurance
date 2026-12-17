@@ -349,11 +349,11 @@ function renderScheduleResults() {
 
 const originalRoute = route;
 function selectedOrigin() {
-  return from || flightState.selected?.origin || flightState.selected?.origin_airport || '';
+  return flightState.selected?.origin || from || flightState.selected?.origin_airport || '';
 }
 
 function selectedDestination() {
-  return to || flightState.selected?.destination || flightState.selected?.destination_airport || '';
+  return flightState.selected?.destination || to || flightState.selected?.destination_airport || '';
 }
 
 window.currentAssistantTripContext = function () {
@@ -398,7 +398,7 @@ tripLayout = function (cart) {
   }
   if (!flightState.selected) return html;
   html = html.replace('1 пассажир · Эконом', `${Number(flightState.selected.passenger_count) || counts.reduce((sum, count) => sum + count, 0)} пассажир(а) · ${esc(flightState.selected.flight_class || cls)}`);
-  const passengerCount = Math.max(1, counts.reduce((sum, count) => sum + count, 0));
+  const passengerCount = Math.max(1, Number(flightState.selected.passenger_count) || counts.reduce((sum, count) => sum + count, 0));
   const ticketPerPassenger = Number(flightState.selected.price_estimate_rub) || 0;
   const ticketTotal = ticketPerPassenger * passengerCount;
   const insuranceTotal = insured ? price() : 0;
@@ -813,18 +813,18 @@ async function createSelectedTrip() {
 const originalGo = go;
 const routePages = ['home','flight','insurance','cart','confirmed','trips','event','claim','payout','search','results','checkout',null,'policy','calculator','compare'];
 const routeViews = new Map();
+let displayedView = null;
 let navigationGeneration=0;
 function currentRoute(n){
   const section=routePages[n] || 'home';
   return n===5 && flightState.tripView==='list' ? '/trips' :
     '/' + section + (![0,9,10].includes(n) && flightState.tripId ? '/' + flightState.tripId : '');
 }
-function rememberView(){
-  const key=window.history.state?.view;
+function rememberView(key=window.history.state?.view){
   if (!key) return;
   const h=window.history;
   const trip=flightState.tripId;
-  if (trip && location.hash.endsWith('/'+trip) && !paid && ['ALFA-SR','EVRO-SR'].includes(plan)){
+  if (key===h.state?.view && trip && location.hash.endsWith('/'+trip) && !paid && ['ALFA-SR','EVRO-SR'].includes(plan)){
     const choice={trip,product:insured?plan:null};
     if(h.state.choice?.trip!==trip || h.state.choice.product!==choice.product){
       h.replaceState({...h.state,choice},'');
@@ -836,11 +836,13 @@ function rememberView(){
 }
 function displayRoute(n,replace=false){
   if (n===12) { originalGo(n);return; }
+  if ([0,9,10].includes(n) && flightState.tripId) clearViewedTrip();
   const route=currentRoute(n), h=window.history, old=h.state;
   if(location.hash!=='#'+route || !old?.travel){
     const idx=replace ? (old?.idx||0) : (old?.idx||0)+1;
     h[replace?'replaceState':'pushState']({travel:true,idx,view:crypto.randomUUID()},'', '#'+route);
   }
+  displayedView=h.state?.view;
   originalGo(n);
   rememberView();
 }
@@ -871,7 +873,7 @@ async function restoreRoute(){
     }
     const trip=id && (flightState.allTrips||[]).find(t=>t.id===id);
     if(!trip || !trip.checkout_completed && [4,5,6,7,8,13,14].includes(n) || !trip.policy_id && [7,8,13,14].includes(n)){
-      flightState.tripId=null;flightState.selected=null;flightState.tripView='list';paid=policy=insured=false;mvpPolicy=null;
+      clearViewedTrip();
       displayRoute(5,true);return;
     }
     applyTrip(trip);
@@ -891,13 +893,18 @@ async function restoreRoute(){
     n=9;
   }
   if(saved && [0,9,10].includes(n)){
-    ({from,to,date,chosenDay,cls,counts}=saved);
+    ({from,to,date,chosenDay,cls}=saved);
+    counts=[...saved.counts];
     Object.assign(flightState,{places:{...saved.places},flights:saved.flights,connections:saved.connections});
   }
   displayRoute(n,true);
   if(id && flightState.tripId===id && [1,3,5].includes(n)) loadMvpForecast();
 }
-window.addEventListener('popstate',restoreRoute);
+window.addEventListener('popstate', () => {
+  // History already points at the destination; save the form under the view being left.
+  if ([0,9].includes(page) && routeViews.has(displayedView)) rememberView(displayedView);
+  restoreRoute();
+});
 window.addEventListener('pageshow', event=>{if(event.persisted){originalGo(0);restoreRoute();}});
 
 document.querySelector('.profileIcon').onclick = () => openFlightAuth();
@@ -1218,10 +1225,7 @@ async function restoreFlightAccount() {
   render();
 }
 
-async function showSavedTrips() {
-  const generation=++navigationGeneration;
-  rememberView();
-  if (flightState.loggingOut) return;
+function clearViewedTrip() {
   flightState.tripView = 'list';
   flightState.tripId = null;
   flightState.selected = null;
@@ -1229,6 +1233,15 @@ async function showSavedTrips() {
   policy = false;
   insured = false;
   mvpPolicy = null;
+  flightState.weather = null;
+  weatherScenario = null;
+}
+
+async function showSavedTrips() {
+  const generation=++navigationGeneration;
+  rememberView();
+  if (flightState.loggingOut) return;
+  clearViewedTrip();
   await restoreFlightAccount();
   if (generation!==navigationGeneration) return;
   if (!flightState.user && !flightState.tripsError) {
@@ -1274,12 +1287,7 @@ function applyTrip(trip){
   weatherScenario = null;
   flightState.tripId = trip.id;
   flightState.selected = savedTripFlight(trip);
-  from = trip.origin;
-  to = trip.destination;
-  counts[0] = Math.max(1, Number(trip.passenger_count) || 1);
-  counts[1] = 0;
-  counts[2] = 0;
-  cls = flightState.selected.flight_class;
+  // The selected ticket owns its route and fare; the search form keeps its own draft.
   plan = trip.product_id || trip.plan_id || 'ALFA-SR';
   paid = Boolean(trip.checkout_completed);
   policy = Boolean(trip.policy_id);

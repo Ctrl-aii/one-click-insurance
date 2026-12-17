@@ -5,21 +5,29 @@ from backend.mvp_knowledge import normalize_query
 from backend.product_rules import PRODUCTS, asks_product_price, mentioned_product_ids
 
 
-PAYOUT = re.compile(r"выплат|компенсац|начисл|посчитай|рассчитай|сколько (?:по|дадут|получу)|условия .*(?:выполн|соблюд)")
+PAYOUT = re.compile(r"выплат|компенсац|начисл|посчитай|рассчитай|сколько (?:по|дадут|получу|выйдет|получится|составит|будет)|условия .*(?:выполн|соблюд)")
 DELAY = re.compile(r"задерж|опоздан")
-SAME_CONDITIONS = re.compile(r"(?:при |с )?(?:тех же|тем[и]? же|таких же) услови")
+SAME_CONDITIONS = re.compile(r"(?:тех же|тем[и]? же|таких же|те же) услови|(?:остальн\w*|проч\w*) услови\w* (?:все )?те же")
 ALL_MET = re.compile(
     r"(?:все\s+)?(?:остальн\w*|друг\w*|проч\w*|все)\s+услов\w*\s+(?:выполнен\w*|соблюден\w*)"
     r"|(?:выполнен\w*|соблюден\w*|выполнении|соблюдении)\s+(?:все\w*\s+)?(?:остальн\w*\s+|проч\w*\s+)?услов\w*"
 )
 DURATION = r"(?:\d+(?:[,.]\d+)?\s*(?:час\w*|ч\.?|мин\w*)|(?:один|два|двух|три|трех|четыре|четырех|пять|пяти|шесть|шести|семь|семи|восемь|восьми|девять|девяти|десять|десяти|полтора)\s+час\w*)"
+CHANGE_TO_DURATION = r"(?:увелич|уменьш|измен|сократ|уточн)\w*\s+(?:(?:ее|его|время|задержк\w*|длительност\w*|продолжительност\w*)\s+)?до\s+"
 DURATION_TURN = re.compile(
-    rf"^(?:(?:а|и)\s+)?(?:(?:если|за|при|на|тогда)\s+)*(?:(?:задержк\w*|задержится|опоздани\w*)\s+(?:на\s+)?)?(?:ровно\s+)?{DURATION}\b"
+    rf"^(?:(?:а|и)\s+)?(?:(?:если|за|при|на|тогда|теперь|только|всего|ровно|пусть)\s+)*"
+    rf"(?:(?:задержк\w*|задержится|опоздани\w*)\s+(?:на\s+)?)?(?:{CHANGE_TO_DURATION})?"
+    rf"(?P<duration>{DURATION}\b(?:\s*(?:и\s+)?\d+\s*мин\w*\b)?)"
 )
+DURATION_DETAILS = re.compile(r"услови|порог|задерж|выплат|сумм|перевозчик|справк|территор|подтверж|чартер|альф|евро.?инс|документ")
 LIMIT_USED = re.compile(r"(?:уже|ранее|раньше).{0,24}(?:выплатили|заплатили|получил\w*|использован\w*)")
 PRICE_COMPARE = re.compile(r"дешевле|дороже|разниц\w*.{0,25}(?:цен|стоимост)|сравн\w*.{0,30}(?:цен|стоимост)")
 PAIR = re.compile(r"\b(?:кажд\w*|двух|обоих|обеих|оба|обе)\b")
 PICK_PRICE = re.compile(r"\bболее (дешев\w*|дорог\w*)\b")
+
+
+def changed_evidence(text):
+    return bool(re.search(r"справк|подтвержд|территор|чартер|\bнет\b|\bбез\b|не выполн|не соблюд|ранее уже",text))
 
 
 def other_conditions_met(text):
@@ -49,20 +57,33 @@ def prior_catalog(history):
     return False
 
 
+def newer_duration_phrase(text):
+    """A replacement time, not an addition or a number in a new topic."""
+    match = DURATION_TURN.match(text.strip())
+    if not match:
+        return None
+    remaining = text.strip()[match.end():].strip(" ,.;!?")
+    if remaining and not DURATION_DETAILS.search(remaining):
+        return None
+    return match.group("duration")
+
+
 def prior_payout(history):
     """Only user turns establish an entity; stop at a different topic; never parse assistant prose."""
     chain = []
     for old in recent_user_questions(history):
         choices = mentioned_product_ids(old)
         if len(choices) == 1 and PAYOUT.search(old) and DELAY.search(old):
-            assume = other_conditions_met(old)
+            assume = other_conditions_met(old) and not changed_evidence(old)
             for more in reversed(chain):
-                if other_conditions_met(more):
+                if changed_evidence(more):
+                    assume = False
+                elif other_conditions_met(more):
                     assume = True
                 elif not SAME_CONDITIONS.search(more):
                     assume = False
             return choices[0], assume
-        if choices or not (DURATION_TURN.search(old) or LIMIT_USED.search(old)):
+        if choices or not (newer_duration_phrase(old) or LIMIT_USED.search(old)):
             break
         chain.append(old)
     return None, False
@@ -70,7 +91,7 @@ def prior_payout(history):
 
 def payout_followup(question, history):
     text = normalize_query(question).strip()
-    if not (DURATION_TURN.search(text) or LIMIT_USED.search(text)):
+    if not (newer_duration_phrase(text) or LIMIT_USED.search(text)):
         return None, False
     return prior_payout(history)
 
@@ -109,7 +130,7 @@ def grounded_policy_reply(question, history=None, selected=None):
     pid = names[0] if len(names) == 1 else None
     if not names and re.search(r"по (?:этому|моему|выбранному) полису|у мен[яе]|этой карточк", text):
         pid = selected or prior_payout(history)[0]
-    if not names and not pid and DURATION_TURN.search(text) and re.search(r"удво|увелич", text):
+    if not names and not pid and newer_duration_phrase(text) and re.search(r"удво|увелич", text):
         pid = prior_payout(history)[0]
     if pid == "EVRO-SR":
         card = PRODUCTS[pid]

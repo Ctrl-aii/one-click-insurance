@@ -194,7 +194,7 @@ class ProductApiTest(unittest.TestCase):
                         result = self.client.post("/api/v2/assistant", headers=self.headers, json={"external_ai_consent": True,
                             "trip_id": trip, "question": text, "history": history[-12:],
                         }).json()
-                    is_local = text in {"Привет!", "Как дела?", "Напиши обычный калькулятор на Python", "Что такое фотосинтез?", "Сколько стоят обе страховки?"}
+                    is_local = text in {"Привет!", "Как дела?", "Напиши обычный калькулятор на Python", "Что такое фотосинтез?"}
                     self.assertEqual(result["mode"], "FALLBACK" if configured and not is_local else "LOCAL")
                     history.append({"role": "user", "content": text})
                     return result
@@ -293,7 +293,7 @@ class ProductApiTest(unittest.TestCase):
                         result = ask()
                     return result["mode"], send.call_count
 
-                self.assertEqual(("GIGACHAT", 1), transport(good))
+                self.assertEqual(("FALLBACK" if good == original else "GIGACHAT", 1), transport(good))
                 amount, wrong, currency, other = ("0 ₽", "1 ₽", "0 €", "Евроинс") if product == "ALFA-SR" else ("50 €", "51 €", "50 ₽", "Альфа")
                 bad = [good + " Компенсация гарантирована.", good.replace(amount, wrong, 1), good.replace(amount, currency, 1),
                        other + ": " + good, good + " Вам гарантированно выплатят " + amount + ".",
@@ -308,7 +308,7 @@ class ProductApiTest(unittest.TestCase):
                                " Страховка покрывает расходы на проживание."))
                 for text in bad:
                     with self.subTest(text=text):
-                        self.assertEqual(("FALLBACK", 2), transport(text))
+                        self.assertEqual(("FALLBACK", 1), transport(text))
         values = {"event_type": "delay", "delay_minutes": 240, "carrier_proof": True}
         payload = {"trip_id": self.trip_id, "question": "Объясни мой расчёт", "claim_request": values,
                    "history": [{"role": "user", "content": "А если задержка на 6 часов?"}]}

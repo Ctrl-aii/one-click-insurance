@@ -2,7 +2,7 @@
 from unittest import TestCase
 from unittest.mock import patch
 
-from backend import product_api as api, server
+from backend import assistant_render, product_api as api, server
 from tests import test_travel_assistant_contract as fixture
 
 
@@ -21,8 +21,8 @@ class DialogueRegressions(TestCase):
         return self.qa.post(self.guest, "/api/mvp/assistant", question=question,
                             history=turns or [], external_ai_consent=True)
 
-    def test_navigation_variants_are_local_even_with_consent(self):
-        with patch.object(server, "gigachat_configured", return_value=True), patch.object(server, "gigachat_explain_with_tools") as provider:
+    def test_navigation_variants_use_the_confirmed_provider_route(self):
+        with patch.object(server, "gigachat_configured", return_value=True), patch.object(server, "gigachat_explain_with_tools") as provider, patch.object(assistant_render,"explain_confirmed_answer",side_effect=fixture.confirmed_plan) as draft:
             for q, expected in [
                 ("Где у вас искать авиарейсы?", "Найти билеты"),
                 ("Как поставить два пассажира?", "Пассажиры"),
@@ -39,9 +39,11 @@ class DialogueRegressions(TestCase):
             ]:
                 with self.subTest(q=q):
                     result=self.ask(q, history("Где найти старый диалог с помощником?"))
-                    self.assertEqual("LOCAL", result["mode"])
+                    facts=draft.call_args.kwargs["plan"]["facts"]
+                    self.assertEqual("GIGACHAT" if len(facts)>1 else "FALLBACK", result["mode"])
                     self.assertIn(expected, result["answer"])
             provider.assert_not_called()
+            self.assertEqual(draft.call_count,12)
 
     def test_latest_duration_and_card_are_not_taken_from_assistant_text(self):
         turns = history("Сколько по Альфе за задержку 4 часа 1 минуту, если остальные условия выполнены?")

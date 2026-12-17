@@ -92,14 +92,33 @@ FUNCTIONS.append({
 FUNCTIONS_BY_NAME = {function["name"]: function for function in FUNCTIONS}
 
 
+def _valid_arguments(name, args):
+    """Enforce the same simple typed contract that is advertised to the provider."""
+    schema = FUNCTIONS_BY_NAME[name]["parameters"]
+    if not isinstance(args, dict) or set(args) - schema["properties"].keys() or any(key not in args for key in schema.get("required", [])):
+        return False
+    types = {"boolean": bool, "integer": int, "string": str}
+    for key, value in args.items():
+        spec = schema["properties"][key]
+        if type(value) is not types.get(spec["type"]):
+            return False
+        if spec.get("enum") and value not in spec["enum"]:
+            return False
+        if type(value) is int and not spec.get("minimum", value) <= value <= spec.get("maximum", value):
+            return False
+        if isinstance(value, str) and len(value) > {"query": 180, "city": 80, "origin": 80, "destination": 80}.get(key, 40):
+            return False
+    return True
+
+
 def call_tool(name: str, arguments, handlers: dict[str, Callable]) -> dict:
     if name not in FUNCTIONS_BY_NAME:
         return {"status": "UNAVAILABLE", "message": "Запрошенный инструмент недоступен."}
     handler = handlers.get(name)
     if handler is None:
         return {"status": "UNAVAILABLE", "message": "Этот источник недоступен в текущем контексте."}
-    if not isinstance(arguments, dict):
-        return {"status": "INVALID_ARGUMENTS", "message": "Ожидались аргументы в формате JSON-объекта."}
+    if not _valid_arguments(name, arguments):
+        return {"status": "INVALID_ARGUMENTS", "message": "Проверьте параметры выбранного инструмента."}
     try:
         result = handler(arguments)
         if not isinstance(result, dict):

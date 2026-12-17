@@ -37,12 +37,14 @@ class TripContextScopeTest(unittest.TestCase):
             result = handlers["get_trip_context"]({})
             self.assertEqual(result["status"] == "FOUND", expected)
 
-    def test_saved_trips_are_available_when_requested(self):
+    def test_saved_trips_stay_in_account_ui_without_model_access(self):
         handlers = product_api.build_assistant_tools("", None, None, "Какие у меня поездки?")
-        with patch.object(gigachat_client, "access_token", return_value="test"), patch.object(gigachat_client, "request_json", return_value={"choices": [{"message": {"content": "Поездки можно посмотреть в разделе «Мои поездки»."}}]}) as request:
-            gigachat_client.explain_with_tools("Какие у меня поездки?", handlers)
-        payload = json.loads(request.call_args.args[1])
-        self.assertIn("find_my_trips", {item["name"] for item in payload["functions"]})
+        self.assertNotIn("find_my_trips", handlers)
+        with patch.object(gigachat_client, "request_json") as request:
+            result = gigachat_client.explain_with_tools("Какие у меня поездки?", handlers)
+        request.assert_not_called()
+        self.assertEqual("LOCAL", result["mode"])
+        self.assertIn("Мои поездки", result["answer"])
 
     def test_local_flight_answer_uses_only_requested_trip(self):
         trip = {"origin": "Москва", "destination": "Якутск", "departure_date": "2026-12-25", "flight_number": "S7-3007"}

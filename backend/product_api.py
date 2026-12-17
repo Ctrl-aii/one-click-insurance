@@ -19,6 +19,7 @@ from urllib.request import HTTPSHandler, ProxyHandler, Request as UrlRequest, bu
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
 from pydantic import BaseModel, Field, model_validator
 
+from backend.assistant_scope import local_reply, local_packet, public_brief
 from backend.mvp_rules import delay_minutes_from_hours, evaluate_claim
 from backend.mvp_knowledge import airspace_refund_answer, asks_about_recommendation, asks_for_trip_specific_context, contextualize_question, conversational_answer, project_scope_reply, local_trip_answer, mentioned_plan, retrieve_clauses, retrieve_current_help_clauses
 from backend.gigachat_client import GigaChatError, asks_for_exact_payout, known_delay_minutes, configured as gigachat_configured, explain as gigachat_explain, explain_general as gigachat_explain_general, explain_calculation as gigachat_explain_calculation, explain_weather as gigachat_explain_weather, explain_with_tools as gigachat_explain_with_tools
@@ -524,6 +525,14 @@ def selected_flight_weather(account_id, trip, scenario=None, refresh=False, snap
     return forecast
 
 
+def _public_forecast(forecast):
+    """Project the exact displayed data; a cache/snapshot handle never leaves the server."""
+    public = {key: forecast[key] for key in ("status", "source", "title", "message", "recommendation", "notice", "risk_level", "demo") if key in forecast}
+    public["airports"] = [{key: endpoint[key] for key in ("role", "city", "airport", "window_start", "window_end", "summary", "risk_level") if key in endpoint}
+                          for endpoint in forecast.get("airports", [])[:2]]
+    return public
+
+
 def selected_weather_fact(forecast):
     factors = []
     for airport in forecast.get("airports", []):
@@ -531,7 +540,7 @@ def selected_weather_fact(forecast):
             visibility = airport.get("metrics", {}).get("visibility")
             description = f"низкая видимость {visibility:g} м" if factor.get("key") == "visibility" and visibility is not None else factor["text"]
             factors.append({"airport": airport["airport"], "description": description, "value": visibility if factor.get("key") == "visibility" else None})
-    return {"rule_id": "SELECTED-FLIGHT-WEATHER", "source_document": forecast.get("source", "Open-Meteo"), "source_version": "flight-window-v2", "weather_factors": factors, "demo": forecast.get("demo", False), "weather_summary": forecast.get("title", "") + ". " + forecast.get("recommendation", ""), "text": "Оценка, используемая погодным виджетом выбранного рейса: " + json.dumps(forecast, ensure_ascii=False) + " Конкретные факторы: " + json.dumps(factors, ensure_ascii=False) + ". Погодные факторы объясняют рекомендацию сравнить страховки, но не подтверждают задержку и не гарантируют выплату."}
+    return {"rule_id": "SELECTED-FLIGHT-WEATHER", "source_document": forecast.get("source", "Open-Meteo"), "source_version": "flight-window-v2", "weather_factors": factors, "demo": forecast.get("demo", False), "weather_summary": forecast.get("title", "") + ". " + forecast.get("recommendation", ""), "text": "Оценка, используемая погодным виджетом выбранного рейса: " + json.dumps(_public_forecast(forecast), ensure_ascii=False) + " Конкретные факторы: " + json.dumps(factors, ensure_ascii=False) + ". Погодные факторы объясняют рекомендацию сравнить страховки, но не подтверждают задержку и не гарантируют выплату."}
 
 
 @router.get("/trips/{trip_id}/weather")
@@ -923,31 +932,6 @@ def build_assistant_tools(account_id: str, trip: dict | None, policy: dict | Non
         result["flight_status"] = "Фактический статус рейса не проверен."
         return {"status": "FOUND", "source_status": "SIMULATED", "trip": result}
 
-    def find_my_trips(arguments):
-        query = str(arguments.get("query", "")).strip().casefold()
-        with database() as connection:
-            rows = connection.execute(
-                """SELECT t.id,t.origin,t.destination,t.departure_date,t.flight_number,t.flight_source,
-                          p.product_id,p.plan_id,p.price_rub
-                   FROM trips t LEFT JOIN product_policies p ON p.trip_id=t.id AND p.user_id=t.user_id
-                   WHERE t.user_id=? ORDER BY t.created_at DESC LIMIT 20""",
-                (account_id,),
-            ).fetchall()
-        trips = []
-        for row in rows:
-            item = dict(row)
-            if query and not any(query in str(item.get(key, "")).casefold() for key in ("origin", "destination", "departure_date", "flight_number", "product_id", "plan_id")):
-                continue
-            product = get_product(item.get("product_id"))
-            trips.append({
-                "origin": item["origin"], "destination": item["destination"],
-                "departure_date": item["departure_date"], "flight_number": item["flight_number"],
-                "flight_source": item["flight_source"],
-                "selected_product": product["name"] if product else item.get("plan_id"),
-                "price_rub": item.get("price_rub"),
-            })
-        return {"status": "FOUND" if trips else "NOT_FOUND", "source_status": "SIMULATED", "trips": trips[:5]}
-
     def get_weather(arguments):
         city = str(arguments.get("city", "")).strip()[:80]
         raw_date = str(arguments.get("date", "")).strip()
@@ -957,7 +941,7 @@ def build_assistant_tools(account_id: str, trip: dict | None, policy: dict | Non
             for endpoint in forecast["airports"]:
                 if endpoint.get("window_start"):
                     text += f" {endpoint['role']}: интервал {endpoint['window_start']} — {endpoint['window_end']}."
-            return {**forecast, "source_status": forecast["status"], "citations": [{"rule_id": "WEATHER-FORECAST", "text": text, "source_document": "Open-Meteo", "source_version": "flight-window-v2"}]}
+            return {**_public_forecast(forecast), "source_status": forecast["status"], "citations": [{"rule_id": "WEATHER-FORECAST", "text": text, "source_document": "Open-Meteo", "source_version": "flight-window-v2"}]}
         target = None
         if raw_date:
             try:
@@ -1029,9 +1013,9 @@ def build_assistant_tools(account_id: str, trip: dict | None, policy: dict | Non
         citation = {"rule_id": "FLIGHT-SCHEDULE", "text": f"Расписание получено из Яндекс.Расписаний на {target.isoformat()}. Это не фактический статус рейса и не наличие билетов.", "source_document": "Яндекс.Расписания", "source_version": target.isoformat()}
         return {"status": "LIVE", "source_status": "LIVE", "source": "Яндекс.Расписания", "origin": origin["name"], "destination": destination["name"], "date": target.isoformat(), "flights": options[:5], "connections": connections[:5], "ticket_availability": "UNKNOWN", "citations": [citation]}
 
-    def search_official_sources(arguments):
-        query = str(arguments.get("query", "")).strip()[:180]
-        sources = search_official(query, limit=3)
+    def search_official_sources(_arguments):
+        # The model cannot make the external search provider see unrestricted text.
+        sources = search_official(public_brief(question), limit=3)
         return {"status": "LIVE" if sources else "UNAVAILABLE", "source_status": "LIVE" if sources else "UNAVAILABLE", "sources": sources, "citations": sources, "message": "" if sources else "Подходящие официальные страницы не найдены."}
 
     def calculate_claim(arguments):
@@ -1093,7 +1077,6 @@ def build_assistant_tools(account_id: str, trip: dict | None, policy: dict | Non
     return {
         "search_project_knowledge": search_knowledge,
         "get_trip_context": trip_context,
-        "find_my_trips": find_my_trips,
         "get_weather_forecast": get_weather,
         "search_flight_schedule": search_flights,
         "search_official_information": search_official_sources,
@@ -1104,6 +1087,9 @@ def build_assistant_tools(account_id: str, trip: dict | None, policy: dict | Non
 
 @router.post("/assistant/flight-advice", dependencies=[Depends(require_browser_request)])
 def flight_advice(body: FlightAdviceInput, request: Request = None):
+    early = local_reply(body.question)
+    if early:
+        return {**local_packet(early), "source": "", "city": None, "date": None}
     city_name = question_destination(body.question)
     place = resolve_question_city(city_name) if city_name else resolve_place(body.destination_id) if body.destination_id else None
     origin_name = question_origin(body.question)
@@ -1121,6 +1107,14 @@ def flight_advice(body: FlightAdviceInput, request: Request = None):
     context = []
     if (trip.get("destination") or trip.get("departure_date")) and asks_for_trip_specific_context(body.question):
         context.append({"rule_id": "SELECTED-TRIP-CONTEXT", "text": f"Выбранные данные поиска: маршрут {trip.get('origin') or 'не задан'} — {trip.get('destination') or 'не задан'}, дата {trip.get('departure_date') or 'не задана'}. Фактический статус рейса не проверен.", "source_document": "user_flight_search", "source_version": "current_request"})
+    elif place or origin or target:
+        # Use the geocoder's canonical place names and validated date, not the
+        # raw question. This also handles cities not in the small public lexicon.
+        terms = [v for v in (origin.get("name") if origin else None,
+                             place.get("name") if place else None,
+                             target.isoformat() if target else None) if v]
+        context.append({"rule_id": "PUBLIC-ROUTE-REQUEST", "text": "Маршрут/дата из запроса: " + " · ".join(terms),
+                        "source_document": "справочник городов", "source_version": "v1"})
     if body.external_ai_consent and gigachat_configured():
         try:
             if not model_budget.admit("ip:" + (request.client.host if request and request.client else "local")):
@@ -1148,11 +1142,14 @@ def flight_advice(body: FlightAdviceInput, request: Request = None):
 @router.post("/assistant", dependencies=[Depends(require_browser_request)])
 def assistant(body: AssistantInput, account_id: str = Depends(user_id)):
     with database() as connection:
-        trip = connection.execute("SELECT * FROM trips WHERE id=? AND user_id=?", (body.trip_id, account_id)).fetchone()
-        policy = connection.execute("SELECT * FROM product_policies WHERE trip_id=? AND user_id=?", (body.trip_id, account_id)).fetchone()
+        trip = connection.execute("""SELECT id,origin,destination,departure_date,flight_number,flight_source,origin_airport,destination_airport,origin_lat,origin_lon,destination_lat,destination_lon,departure_at,arrival_at FROM trips WHERE id=? AND user_id=?""", (body.trip_id, account_id)).fetchone()
+        policy = connection.execute("SELECT plan_id,product_id,price_rub,rules_version,model_id,demo_only FROM product_policies WHERE trip_id=? AND user_id=?", (body.trip_id, account_id)).fetchone()
     if not trip:
         raise HTTPException(404, "Поездка не найдена.")
     question = body.question.strip()
+    early = local_reply(question, body.history, bool(body.product_id or policy))
+    if early:
+        return local_packet(early)
     trip_data = dict(trip)
     policy_data = dict(policy) if policy else None
     selected_product_id = (policy_data or {}).get("product_id") if policy_data else body.product_id

@@ -102,7 +102,8 @@ class GigaChatToolsTest(unittest.TestCase):
             result = gigachat_client.explain_with_tools(question, handler)
 
         self.assertEqual(2, request.call_count)
-        self.assertEqual([question], searched)
+        self.assertEqual([gigachat_client.public_brief(question)], searched)
+        self.assertIn("Сочи", searched[0])
         self.assertEqual("search_official_information", result["tool_calls"][0]["name"])
         self.assertEqual("UNAVAILABLE", result["tool_statuses"][0]["source_status"])
         self.assertIn("Не удалось найти подтверждение", result["answer"])

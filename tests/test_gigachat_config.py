@@ -7,7 +7,7 @@ from backend.gigachat_config import CHAT_GENERATION, SYSTEM_PROMPT, generation_p
 
 
 class GigaChatConfigurationTest(unittest.TestCase):
-    def test_request_uses_central_generation_config_and_dialogue_context(self):
+    def test_request_uses_central_config_without_raw_dialogue(self):
         response = {"choices": [{"message": {"content": "Да, поясню подробнее."}}]}
         history = [
             {"role": "user", "content": "Кто ты?"},
@@ -21,8 +21,8 @@ class GigaChatConfigurationTest(unittest.TestCase):
         self.assertEqual(payload["max_tokens"], 160)
         self.assertNotIn("temperature", payload)
         self.assertEqual(payload["messages"][0]["content"], SYSTEM_PROMPT)
-        self.assertEqual(payload["messages"][1:3], history)
-        self.assertEqual(payload["messages"][3]["role"], "user")
+        self.assertEqual([m["role"] for m in payload["messages"]], ["system", "user"])
+        self.assertNotIn(history[1]["content"], payload["messages"][1]["content"])
 
     def test_generation_budget_grows_with_request_complexity(self):
         short = generation_parameters("Порог задержки?", CHAT_GENERATION)

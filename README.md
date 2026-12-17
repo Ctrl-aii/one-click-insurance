@@ -26,23 +26,18 @@
 
 ## Быстрый запуск (Windows / PowerShell)
 
-Проверенная основа — `feature-menu` на `470a9d3`. Исправления находятся в отдельной ветке `codex/fix-audit-2026-12-17`, не опубликованной на GitHub. Для проверки распакуйте архив с исправлениями, откройте PowerShell в папке с `spasibo-audit-fixes.bundle` и выполните:
-
 ```powershell
-$bundle = (Resolve-Path .\spasibo-audit-fixes.bundle).Path
-git clone --branch feature-menu https://github.com/Ctrl-aii/one-click-insurance.git spasibo-audit-demo
-cd spasibo-audit-demo
-git bundle verify $bundle
-git fetch $bundle refs/heads/codex/fix-audit-2026-12-17:refs/heads/codex/fix-audit-2026-12-17
-git switch codex/fix-audit-2026-12-17
+git clone --branch main https://github.com/Ctrl-aii/one-click-insurance.git
+cd one-click-insurance
 py -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-$env:PRODUCT_DATABASE_PATH = Join-Path $PWD 'data\demo-product.sqlite3'
-$env:LEGACY_DATABASE_PATH = Join-Path $PWD 'data\demo-legacy.sqlite3'
+if (-not (Test-Path .env.local)) { Copy-Item .env.local.example .env.local }
+notepad.exe .env.local
+[void](Read-Host 'Сохраните .env.local в Блокноте и нажмите Enter, чтобы запустить сайт')
 .\.venv\Scripts\python.exe -m uvicorn backend.server:app --host 127.0.0.1 --port 8767
 ```
 
-Откройте http://127.0.0.1:8767/mvp/. Если уже работает другая копия, укажите, например, порт 8768 и откройте соответствующий URL. Выбранные выше пути создают отдельные базы в новой папке: действие не переносит и не перезаписывает рабочую БД. Если вы уже на ветке исправлений, начните с `py -m venv .venv`.
+После установки зависимостей откроется `.env.local` в Блокноте. Впишите `GIGACHAT_CREDENTIALS` и `YANDEX_RASP_API_KEY`, сохраните файл и нажмите Enter в PowerShell. Если `.env.local` уже есть, команда откроет его и не затрёт значения. Для просмотра интерфейса поля можно оставить пустыми. Откройте http://127.0.0.1:8767/mvp/. Не публикуйте ключи и пользовательскую базу.
 
 Без `PRODUCT_DATABASE_PATH` обычная БД на Windows находится в `%LOCALAPPDATA%\SpasiboTravel\product.sqlite3`; в Docker укажите постоянный том для `/app/data` ([инструкция](docs/deployment.md)). Не публикуйте базы, cookies и ключи. Для нового учебного стенда не импортируйте рабочую базу.
 

@@ -1,4 +1,5 @@
 import json
+import logging
 import os
 import re
 import ssl
@@ -1146,6 +1147,10 @@ def promises_payout_without_claim(question: str, content: str, claim_result: dic
     describes_event = bool(re.search(r"\b(?:у меня|мо\w*\s+рейс\w*|мо\w*\s+вылет\w*|рейс.{0,30}(?:задержал\w*|опоздал\w*|встрял\w*|застрял\w*|встал\w*)|рейс отменил\w*|перевозчик подтвердил|задержка составил\w*|\d+\s*(?:час\w*|ч\.?)(?:\s*\d+\s*(?:мин\w*|м\.?))?.{0,30}(?:задерж\w*|опозд\w*)|(?:задерж\w*|опозд\w*).{0,30}\d+\s*(?:час\w*|ч\.?)|небо закры\w*|закрыл\w* небо|ограничен\w*.{0,35}рейс|беспилот\w*.{0,50}рейс)\b", question_text))
     if not describes_event:
         return False
+    conditional_benefit = bool(re.search(r"(?:выплат\w*|страховк\w*)\s+может\s+(?:помочь\s+)?(?:снизить|уменьшить|частично\s+компенсировать).{0,45}(?:финансов\w*|потер\w*|расход\w*)", answer))
+    explicit_entitlement = bool(re.search(r"получите|выплатят|полагается|имеете\s+право|гарантирован\w*\s+выплат", answer))
+    if conditional_benefit and not explicit_entitlement and not _currency_amounts(content):
+        return False
     states_rate = bool(re.search(r"\d[\d\s\u00a0\u202f]*(?:₽|рубл).{0,35}за\s+(?:каждый\s+полный|полный)\s+час|за\s+(?:каждый\s+полный|полный)\s+час.{0,35}\d[\d\s\u00a0\u202f]*(?:₽|рубл)", answer))
     personal_payment = bool(re.search(r"\b(?:вам|вы)\b\s+(?:точно\s+|обязательно\s+)?(?:выплатит|оплатит|возместит|вернут|начислят)|\b(?:вам|вы)\b\s+(?:положен\w*|причита\w*).{0,30}(?:выплат|компенсац)|(?:вам\s+)?(?:выплатят|перечислят|возместят|оплатят|начислят)|\b(?:сможете|можете|сможешь|можешь)\s+(?:получить|оформить).{0,35}(?:выплат|компенсац)|\b(?:вам|вы)\s+(?:получите|получишь)\s+(?:страхов\w*\s+)?(?:выплат|компенсац)|\bполучите\s+(?:выплату|компенсац)|(?:страхов\w*|компан\w*|полис|мы).{0,55}(?:выплат\w*|перечисл\w*|оплат\w*|возмест\w*|компенс\w*|начисл\w*)|(?:по\s+страховк\w*|по\s+полису).{0,45}(?:выплатят|перечислят|компенсируют|начислят)|(?:ваш\w*\s+)?случай\s+(?:подходит|покрыва\w*|засчитыва\w*)|(?:случай|событие)\s+подход\w*.{0,45}(?:услов|выплат)|имеете\s+право\s+на\s+(?:выплату|компенсац)|(?:ваша|точная|итоговая)\s+сумма.{0,50}\d[\d\s\u00a0\u202f]*(?:₽|рубл)", answer))
     if re.search(r"\bне\b.{0,35}(?:выплат|перечисл|оплат|возмест|компенс|начисл)", answer):
@@ -1597,12 +1602,17 @@ def _format_current_amount(value) -> str:
 
 
 def grounded_guard_fallback(question: str, error: str, history: list[dict[str, str]] | None = None, claim_result: dict | None = None, facts: list[dict[str, str]] | None = None) -> str | None:
+    weather = next((item for item in facts or [] if item.get("rule_id") == "SELECTED-FLIGHT-WEATHER"), None)
+    if weather and weather.get("weather_factors") and not claim_result:
+        details = "; ".join(f"{item['airport']}: {item['description']}" for item in weather["weather_factors"])
+        return ("Демо-сценарий. " if weather.get("demo") else "") + f"В погодной оценке выбранного рейса отмечено: {details}. Это причина сравнить страховки: при подтверждённой длительной задержке выплата может снизить финансовые потери. Прогноз не подтверждает задержку; выплата зависит от условий выбранного полиса."
     problem = str(error).lower().replace("ё", "е")
     query = question.lower().replace("ё", "е")
     context_query = " ".join([query, *(turn.get("content", "") for turn in history or [] if isinstance(turn.get("content"), str))]).lower().replace("ё", "е")
     intent = primary_user_intent(question, history)
     rule_ids = {item.get("rule_id") for item in facts or []}
     current_products = {product_id for product_id in ("ALFA-SR", "EVRO-SR") if any(str(rule_id).startswith(f"{product_id}-") for rule_id in rule_ids)}
+
     if current_products and not claim_result and asks_for_insurance_benefit(question) and not re.search(BAGGAGE_TERM_PATTERN, query):
         trip_fact = next((item for item in facts or [] if item.get("trip_destination")), None)
         if trip_fact and asks_for_trip_specific_context(question, history):
@@ -2400,6 +2410,27 @@ def _agent_answer_error(question: str, content: str, history, citations, calcula
             return "Неясно, к какому событию относится уточнение. Спроси одним коротким вопросом: речь о возврате билета или о задержке рейса на четыре часа?"
     rule_ids = {item.get("rule_id", "") for item in citations if isinstance(item, dict)}
     current_products = {product_id for product_id in ("ALFA-SR", "EVRO-SR") if any(str(rule_id).startswith(f"{product_id}-") for rule_id in rule_ids)}
+    weather_fact = next((item for item in citations if item.get("rule_id") == "SELECTED-FLIGHT-WEATHER"), None)
+    if weather_fact and weather_fact.get("weather_factors") and not calculation and not claim_result:
+        if re.search(r"питани|ночев|ночлег|гостиниц", normalized) and not re.search(r"питани|ночев|ночлег|гостиниц", question_normalized):
+            return "Не добавляй неподтверждённое покрытие питания или гостиницы. Объясни возможное снижение финансовых потерь при выполнении условий полиса."
+        if re.search(r"(?:точно|обязательно|гарантированно)\s+(?:будет\s+)?(?:задерж|отмен)|(?:задержк\w*|отмен\w*)\s+(?:неизбеж|гарантирован)", normalized):
+            return "Погодная оценка не подтверждает обязательную задержку или отмену рейса."
+        if re.search(r"возместит|компенсирует|выплатит|получите", normalized) and not re.search(r"услови|зависит|не\s+гарант", normalized):
+            return "Не обещай автоматическую выплату из-за погоды или достижения порога: выплата зависит от остальных условий полиса."
+        if (asks_for_insurance_benefit(question) or re.search(r"рекомендац\w*.{0,25}страх|страх\w*.{0,25}рекомендац", question_normalized)) and not re.search(r"финансов|потер|сравн\w*.{0,30}страх", normalized):
+            return "Свяжи погодный фактор с пользой сравнения страховок и возможным снижением финансовых потерь при выполнении условий полиса."
+        grounded = False
+        for factor in weather_fact["weather_factors"]:
+            numbers = re.findall(r"\d+(?:[.,]\d+)?", factor["description"])
+            if factor.get("value") is not None:
+                numbers.append(f"{factor['value'] / 1000:g}")
+            if factor["airport"].casefold() in content.casefold() and any(re.search(r"(?<!\d)" + re.escape(number.replace(",", ".")) + r"(?!\d)", normalized.replace(",", ".")) for number in numbers):
+                grounded = True
+        if not grounded:
+            return "Используй погодную оценку выбранного рейса: назови аэропорт и конкретный фактор с числом из SELECTED-FLIGHT-WEATHER. Объясни пользу страховки условно; прогноз не подтверждает задержку и не гарантирует выплату."
+        if re.search(r"погод\w*.{0,35}не\s+влия\w*.{0,45}рекомендац", normalized):
+            return "Погодные факторы повлияли на рекомендацию сравнить страховки. Отдели это от подтверждения задержки и права на выплату."
     if asks_for_insurance_benefit(question) and asks_for_trip_specific_context(question, history) and not calculation and not claim_result:
         trip_fact = next((item for item in citations if isinstance(item, dict) and item.get("trip_destination")), None)
         if trip_fact:
@@ -2647,6 +2678,8 @@ def explain_with_tools(question: str, handlers: dict, history: list[dict[str, st
     if claim_result:
         context_items.append("Результат расчёта программы (источник истины): " + json.dumps(claim_result, ensure_ascii=False, default=str))
         context_items.append("Назови сумму явно, включая ноль. Сохраняй строгие и включающие границы условий. Строгий порог не означает следующий целый час; не округляй его. Не выдавай допущения примера за проверку документов.")
+    if any(item.get("rule_id") == "SELECTED-FLIGHT-WEATHER" for item in facts or []):
+        context_items.append("Вопрос относится к выбранному рейсу. Используй SELECTED-FLIGHT-WEATHER — ту же оценку, что показал виджет. Назови конкретный фактор, его число и аэропорт, свяжи его с возможной финансовой пользой страховки при подтверждённой задержке. Погода влияет на рекомендацию сравнить условия, но не подтверждает задержку и не определяет выплату. Не выдумывай факторы при отсутствии данных; демо-прогноз обозначай как демо.")
     context_text = "\n".join(context_items) if context_items else "Пока дополнительных данных нет; при необходимости получи их через доступные инструменты."
     messages.append({"role": "user", "content": f"Вопрос: {question}\nИзвестный контекст:\n{context_text}"})
     token = access_token()
@@ -2724,6 +2757,7 @@ def explain_with_tools(question: str, handlers: dict, history: list[dict[str, st
         content = _trim_unrequested_baggage_discussion(question, content, dialogue)
         error = _agent_answer_error(question, content, dialogue, citations, calculation, claim_result, source_statuses, used_calls)
         if error and not correction_error:
+            logging.getLogger(__name__).info("GigaChat answer requires correction: %s", error)
             correction_error = error
             cited_products = {
                 product_id
@@ -2801,12 +2835,13 @@ def explain_with_tools(question: str, handlers: dict, history: list[dict[str, st
             })
             continue
         if error:
+            logging.getLogger(__name__).warning("GigaChat answer rejected after correction: %s", error)
             comparison_fallback = _comparison_calculation_fallback(calculation)
             if comparison_fallback:
                 return {"answer": comparison_fallback, "mode": "FALLBACK", "tool_calls": used_calls, "tool_statuses": tool_statuses, "citations": citations, "calculation": calculation}
             fallback = calculation.get("explanation") if calculation and isinstance(calculation.get("explanation"), str) else None
             if fallback:
-                return {"answer": fallback, "mode": "FALLBACK", "tool_calls": used_calls, "tool_statuses": tool_statuses, "citations": citations, "calculation": calculation}
+                return {"answer": fallback, "mode": "FALLBACK", "fallback_reason": error, "tool_calls": used_calls, "tool_statuses": tool_statuses, "citations": citations, "calculation": calculation}
             safe_answer = grounded_guard_fallback(question, error, dialogue, claim_result, citations)
             if safe_answer:
                 return {"answer": safe_answer, "mode": "FALLBACK", "tool_calls": used_calls, "tool_statuses": tool_statuses, "citations": citations, "calculation": calculation}

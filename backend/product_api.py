@@ -425,13 +425,41 @@ def complete_trip(trip_id: str, account_id: str = Depends(user_id)):
     return {"id": trip_id, "checkout_completed": True}
 
 
+WEATHER_SNAPSHOTS = {}
+
+
+def selected_flight_weather(account_id, trip, scenario=None, refresh=False):
+    if not trip.get("id"):
+        return flight_weather_advice(trip, fetch_json, rasp.airport_coordinates, scenario)
+    key = (account_id, trip["id"])
+    signature = tuple(trip.get(field) for field in ("departure_at", "arrival_at", "origin_airport", "destination_airport", "origin_lat", "origin_lon", "destination_lat", "destination_lon"))
+    cached = WEATHER_SNAPSHOTS.get(key)
+    if not refresh and cached and cached[0] == signature and time.monotonic() - cached[1] < 300:
+        return cached[2]
+    forecast = flight_weather_advice(trip, fetch_json, rasp.airport_coordinates, scenario)
+    if len(WEATHER_SNAPSHOTS) >= 128:
+        WEATHER_SNAPSHOTS.pop(next(iter(WEATHER_SNAPSHOTS)))
+    WEATHER_SNAPSHOTS[key] = (signature, time.monotonic(), forecast)
+    return forecast
+
+
+def selected_weather_fact(forecast):
+    factors = []
+    for airport in forecast.get("airports", []):
+        for factor in airport.get("risk_factors", []):
+            visibility = airport.get("metrics", {}).get("visibility")
+            description = f"низкая видимость {visibility:g} м" if factor.get("key") == "visibility" and visibility is not None else factor["text"]
+            factors.append({"airport": airport["airport"], "description": description, "value": visibility if factor.get("key") == "visibility" else None})
+    return {"rule_id": "SELECTED-FLIGHT-WEATHER", "source_document": forecast.get("source", "Open-Meteo"), "source_version": "flight-window-v2", "weather_factors": factors, "demo": forecast.get("demo", False), "weather_summary": forecast.get("title", "") + ". " + forecast.get("recommendation", ""), "text": "Оценка, используемая погодным виджетом выбранного рейса: " + json.dumps(forecast, ensure_ascii=False) + " Конкретные факторы: " + json.dumps(factors, ensure_ascii=False) + ". Погодные факторы объясняют рекомендацию сравнить страховки, но не подтверждают задержку и не гарантируют выплату."}
+
+
 @router.get("/trips/{trip_id}/weather")
 def trip_weather(trip_id: str, account_id: str = Depends(user_id), scenario: Literal["low", "medium", "high", "unavailable"] | None = None):
     with database() as connection:
         trip = connection.execute("SELECT * FROM trips WHERE id=? AND user_id=?", (trip_id, account_id)).fetchone()
     if not trip:
         raise HTTPException(404, "Поездка не найдена.")
-    return flight_weather_advice(dict(trip), fetch_json, rasp.airport_coordinates, scenario)
+    return selected_flight_weather(account_id, dict(trip), scenario, refresh=True)
 
 
 class PolicyInput(BaseModel):
@@ -802,7 +830,7 @@ def build_assistant_tools(account_id: str, trip: dict | None, policy: dict | Non
         city = str(arguments.get("city", "")).strip()[:80]
         raw_date = str(arguments.get("date", "")).strip()
         if trip_data and trip_data.get("departure_at") and (not city or city in {trip_data.get("origin"), trip_data.get("destination")}) and (not raw_date or raw_date in {str(trip_data.get("departure_at", ""))[:10], str(trip_data.get("arrival_at", ""))[:10]}):
-            forecast = flight_weather_advice(dict(trip_data), fetch_json, rasp.airport_coordinates)
+            forecast = selected_flight_weather(account_id, dict(trip_data)) if trip_data.get("id") else flight_weather_advice(dict(trip_data), fetch_json, rasp.airport_coordinates)
             text = forecast["title"] + ". " + forecast["message"] + " " + forecast["recommendation"] + " " + forecast["notice"]
             for endpoint in forecast["airports"]:
                 if endpoint.get("window_start"):
@@ -996,7 +1024,7 @@ def flight_advice(body: FlightAdviceInput):
 @router.post("/assistant", dependencies=[Depends(require_browser_request)])
 def assistant(body: AssistantInput, account_id: str = Depends(user_id)):
     with database() as connection:
-        trip = connection.execute("SELECT id,origin,destination,departure_date,flight_number,flight_source FROM trips WHERE id=? AND user_id=?", (body.trip_id, account_id)).fetchone()
+        trip = connection.execute("SELECT * FROM trips WHERE id=? AND user_id=?", (body.trip_id, account_id)).fetchone()
         policy = connection.execute("SELECT * FROM product_policies WHERE trip_id=? AND user_id=?", (body.trip_id, account_id)).fetchone()
     if not trip:
         raise HTTPException(404, "Поездка не найдена.")
@@ -1019,6 +1047,10 @@ def assistant(body: AssistantInput, account_id: str = Depends(user_id)):
             "trip_destination": trip_data["destination"],
             "trip_flight_number": trip_data["flight_number"] or "",
         })
+    weather_fact = None
+    if asks_for_trip_specific_context(question, body.history) and (asks_for_insurance_benefit(question) or re.search(r"погод|видимост|прогноз|рекомендац", question.lower())):
+        weather_fact = selected_weather_fact(selected_flight_weather(account_id, trip_data))
+        context_facts.append(weather_fact)
     contextual_question = contextualize_question(question, body.history)
     if policy_data and not policy_data.get("product_id") and not asks_for_product_catalog(question):
         context_facts.extend(retrieve_clauses(contextual_question, policy_data.get("plan_id")))
@@ -1103,4 +1135,13 @@ def assistant(body: AssistantInput, account_id: str = Depends(user_id)):
         answer = trip_answer
     elif asks_for_insurance_benefit(question) and asks_for_trip_specific_context(question, body.history):
         answer = local_trip_benefit_answer(trip_data, selected_product_id)
+    if weather_fact:
+        factors = weather_fact["weather_factors"]
+        if factors:
+            details = "; ".join(f"{item['airport']}: {item['description']}" for item in factors)
+            answer = f"Для рейса {trip_data.get('flight_number') or ''} {trip_data['origin']} — {trip_data['destination']} в погодной оценке отмечено: {details}. Это причина сравнить страховки: выплата при подтверждённой длительной задержке может снизить финансовые потери. Прогноз не подтверждает задержку; выплата зависит от условий выбранного полиса."
+        else:
+            answer = weather_fact["weather_summary"] + " " + local_trip_benefit_answer(trip_data, selected_product_id)
+        if weather_fact["demo"]:
+            answer = "Демо-сценарий. " + answer
     return {"mode": "FALLBACK" if gigachat_configured() else "LOCAL", "answer": answer, "citations": [*context_facts, *facts], "calculation": None, "tool_calls": []}

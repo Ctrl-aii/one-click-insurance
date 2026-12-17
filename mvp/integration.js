@@ -775,7 +775,7 @@ askMvpAssistant = async function () {
   history.push(answer);
   render();
   try {
-    if (asksFlightRisk) {
+    if (asksFlightRisk && !flightState.tripId) {
       const request = {question};
       if (flightState.places.from?.id) request.origin_id = flightState.places.from.id;
       if (flightState.places.to?.id) request.destination_id = flightState.places.to.id;

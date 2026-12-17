@@ -170,6 +170,29 @@ class ProductApiTest(unittest.TestCase):
             policy = connection.execute("SELECT product_id FROM product_policies WHERE trip_id=?", (self.trip_id,)).fetchone()
         self.assertEqual("EVRO-SR", policy["product_id"])
 
+    def test_widget_weather_is_shared_with_personal_assistant_only(self):
+        forecast = {"status": "LIVE", "source": "Open-Meteo", "demo": False, "risk_level": "HIGH", "title": "HIGH", "message": "Видимость 380 м", "recommendation": "Сравните страховки", "notice": "Не вероятность задержки", "airports": [{"airport": "Хибины", "role": "Прилёт", "metrics": {"visibility": 380}, "risk_factors": [{"key": "visibility", "text": "низкая видимость 0,38 км"}]}]}
+        with product_api.database() as connection:
+            connection.execute("UPDATE trips SET destination=?,flight_number=?,departure_at=?,arrival_at=?,destination_airport=? WHERE id=?", ("Апатиты", "SU 1346", "2026-12-21T12:00:00+03:00", "2026-12-21T14:00:00+03:00", "Хибины", self.trip_id))
+        with patch.object(product_api, "flight_weather_advice", return_value=forecast) as weather, patch.object(product_api, "gigachat_configured", return_value=True), patch.object(product_api, "gigachat_explain_with_tools", return_value={"answer": "Пояснение", "mode": "GIGACHAT"}) as agent:
+            widget = self.client.get(f"/api/v2/trips/{self.trip_id}/weather")
+            self.assertEqual("HIGH", widget.json()["risk_level"])
+            for question in ("Почему страховка полезна для моей поездки?", "Какие конкретно погодные условия моего рейса повлияли на рекомендацию страховки?"):
+                response = self.client.post("/api/v2/assistant", headers=self.headers, json={"trip_id": self.trip_id, "question": question})
+                self.assertEqual(200, response.status_code)
+                facts = agent.call_args.kwargs["facts"]
+                fact = next(item for item in facts if item.get("rule_id") == "SELECTED-FLIGHT-WEATHER")
+                self.assertEqual("низкая видимость 380 м", fact["weather_factors"][0]["description"])
+            self.assertEqual(1, weather.call_count)
+            self.assertEqual("2026-12-21T14:00:00+03:00", weather.call_args.args[0]["arrival_at"])
+            self.client.post("/api/v2/assistant", headers=self.headers, json={"trip_id": self.trip_id, "question": "Почему полезна страховка?"})
+            self.assertFalse(any(item.get("rule_id") == "SELECTED-FLIGHT-WEATHER" for item in agent.call_args.kwargs["facts"]))
+            with patch.object(product_api, "gigachat_explain_with_tools", side_effect=product_api.GigaChatError("Test outage")):
+                result = self.client.post("/api/v2/assistant", headers=self.headers, json={"trip_id": self.trip_id, "question": "Почему страховка полезна для моей поездки?"}).json()
+            self.assertIn("380 м", result["answer"])
+            self.assertIn("Хибины", result["answer"])
+            self.assertIn("не подтверждает задержку", result["answer"])
+
     def setUp(self):
         self.old_database = product_api.DATABASE
         self.database = Path(__file__).parent.parent / "data" / f"test-products-{uuid.uuid4()}.sqlite3"

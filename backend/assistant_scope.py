@@ -3,6 +3,7 @@ import re
 import unicodedata
 from datetime import date
 
+from backend.assistant_answers import payout_followup
 from backend.mvp_knowledge import asks_about_recommendation, asks_for_trip_specific_context, conversational_answer, contextualize_question, normalize_query
 
 SCOPE = ("Я помощник СпасибоТревел. Помогаю с авиабилетами, поездками и учебной страховкой. "
@@ -51,7 +52,7 @@ CONCEPTS = (
     (r"исключен|не покры|отказ", "исключения"), (r"дв[еу] строк|коротко|кратко|попроще", "ответить кратко"),
 )
 DOMAIN = re.compile(r"авиа|рейс|страх|полис|покры|билет|выплат|погод|прогноз|задерж|отмен|компенсац|поездк|багаж|чемодан|аэропорт|перевозчик|перелет|маршрут|тариф|вылет|альф|евро.?инс|расч[её]т|калькулятор|бординг|регистрац|защит|алф|посадоч|самолет|путешеств|возврат|пассажир|пол[её]т|чек|пересад|профил|аккаунт|поддержк|документ|подтвержден|заявлен|мо[иея]\s+обращен|карточк|лимит|[Ss][Uu]\s?\d")
-RAIL_TERMS = re.compile(r"\b(?:ж\s*[/.-]?\s*д|железнодорож\w*|ржд|поезд(?:а|е|ом|ов|у|ам|ы)?|электричк\w*)\b")
+RAIL_TERMS = re.compile(r"\b(?:ж\s*[/.-]?\s*д|железнодорож\w*|ржд|поезд(?:а|е|ом|ов|у|ами|ам|ах|ы)?|электричк\w*)\b")
 OWN_LIST = re.compile(r"(?:мои|моих|сохраненные|все мои)\s+(?:поездк\w*|билет\w*|рейс\w*)|(?:какие|сколько)\s+у\s+меня\s+(?:поездк\w*|билет\w*|рейс\w*)")
 PRIVATE_DETAIL = re.compile(r"\b[\w.%+-]+@[\w.-]+\.[a-z]{2,}\b|\b(?:\d[ -]?){10,19}\b", re.I)
 
@@ -85,6 +86,37 @@ def public_brief(question):
         tags.append("проверить причину по официальным данным")
     return "; ".join(dict.fromkeys(tags)) or "уточнить, какой вопрос о поездке нужно решить"
 
+CHAT = re.compile(r"\b(?:чат\w*|диалог\w*|переписк\w*|разговор\w*.{0,25}помощник\w*)\b")
+NEW_CHAT = re.compile(r"\b(?:нов\w*\s+(?:чат|диалог|разговор)\w*|(?:созда|откр|нача)\w*.{0,15}нов\w*|новый вместо)\b")
+NAV = re.compile(r"\b(?:где|куда|как|какой кноп|можно|в какой раздел|подскаж)")
+
+def navigation_reply(text, history=None):
+    prev = next((safe_text(t["content"]) for t in reversed(history or []) if t.get("role") == "user"), "")
+    chat = CHAT.search(text)
+    prior_chat = CHAT.search(prev) and not RESTRICTED.search(prev) and NAV.search(prev)
+    if NAV.search(text) and NEW_CHAT.search(text) and (chat or prior_chat):
+        return "Откройте ИИ-помощник и нажмите кнопку «Новый чат» (+) вверху. Предыдущий диалог останется в списке «Переключить чат» в этом браузере."
+    if chat and re.search(r"истори|стар\w*|предыдущ\w*|прошл\w*|переключ|сохраненн", text) and re.search(r"где|посмотр|найти|откры|переключ|верну", text):
+        return "Откройте ИИ-помощник и выберите нужный диалог в списке «Переключить чат» вверху. История хранится в этом браузере; на другом устройстве её не будет."
+    if not NAV.search(text):
+        return None
+    if re.search(r"город\w*|вылет\w*.{0,15}прилет|откуда.{0,15}куда|направлен|пункт\w*.{0,30}(?:отправлен|назначен)", text) and re.search(r"местами|наоборот|перестав|обмен|помен|сменить", text):
+        return "На главной в поиске «Авиа» нажмите кнопку со стрелками «Поменять города местами» рядом с полями маршрута."
+    if re.search(r"пассажир|путешественник|сколько человек", text) and re.search(r"выбр|числ|указ|количеств|измен|добав|дво|поле|наж|постав|установ", text):
+        return "На главной в форме «Авиа» нажмите «Пассажиры», измените количество кнопками «−» и «+» и подтвердите выбор."
+    if re.search(r"поездк|билет", text) and re.search(r"сохрани|сохраненн|мои|моих|купленн", text) and re.search(r"где|раздел|посмотр|откр|найти", text):
+        return "Войдите в аккаунт и откройте в меню «Мои поездки». Нажмите на нужную сохранённую поездку."
+    if re.search(r"аккаунт|профил|личн\w* кабинет|зарегистрир", text) and re.search(r"завест|создат|откры|войти|наж|регистра|зарегистрир|где", text) and not re.search(r"регистраци\w* на (?:рейс|самолет)|зарегистрирова\w* на (?:рейс|самолет)", text):
+        if re.search(r"завест|создат|регистра|зарегистрир", text):
+            return "Нажмите значок «Профиль» в верхнем меню, выберите «Регистрация» и заполните форму. Пароль вводите только в форме сайта, не в чат."
+        return "Нажмите значок «Профиль» в верхнем меню и выберите «Вход». Для нового аккаунта рядом есть «Регистрация»."
+    if re.search(r"дат\w*|календар", text) and re.search(r"вылет|рейс|поиск|билет|поездк", text) and re.search(r"выбр|помен|указ|ввод|найти|наж", text) and not re.search(r"расчис|перенес|подтверж", text):
+        return "На главной в форме «Авиа» нажмите на поле даты. В окне «Даты поездки» выберите дату вылета и подтвердите."
+    if re.search(r"авиабилет|билет|рейс|перелет", text) and re.search(r"поиск|ищ|искать|найти|начать|шаг", text) and not re.search(r"\b(?:из|от)\s+[а-я-]+\s+(?:в|до)\s+|сегодня|завтра|ближайш|расписан|статус|подтверж", text):
+        return "На главной выберите «Авиа», укажите города вылета и прилёта, дату и число пассажиров, затем нажмите «Найти билеты»."
+    return None
+
+
 def travel_guide(text):
     """Practical intents are not product lookups. Keep specific claims/forecasts on their normal routes."""
     chats = re.search(r"\b(?:чат|диалог)\w*", text)
@@ -103,13 +135,19 @@ def travel_guide(text):
                 "Укажите данные рейса и какие подтверждения есть. Сумму и статус считает программа, а не GigaChat. "
                 "Цена полиса и возможная выплата — разные вещи; расчёт не отправляет заявление и не подтверждает выплату.")
     personal = re.search(r"\b(?:мой|моего|моей|моем|мо[её]|этот|этом|выбран\w*|сегодня|завтра|сейчас|показан\w*)\b", text)
-    if (not personal and re.search(r"видимост|туман", text)
+    if (not personal and not asks_for_trip_specific_context(text) and re.search(r"видимост|туман", text)
             and re.search(r"почему|как .{0,55}влия|чем .{0,35}опас", text)
             and not re.search(r"выплат|страх|расчет", text)):
         return ("При низкой видимости пилотам сложнее видеть полосу. Аэропорт может увеличить интервалы между рейсами "
                 "или ограничить посадку. Это погодный риск, а не подтверждение задержки или право на выплату. "
                 "Статус конкретного рейса смотрите у перевозчика.")
-    if (re.search(r"задерж", text) and re.search(r"что (?:мне |нам )?(?:делать|сделать)|как (?:мне )?поступить|мои действия", text)
+    if re.search(r"расписан", text) and re.search(r"места|остал|наличие билет", text):
+        return "Расписание показывает запланированные рейсы, но не наличие мест. Проверяйте свободные места и цену у перевозчика или в сервисе продажи билетов."
+    if (re.search(r"рейс|вылет|перевозчик|авиакомпан", text)
+            and re.search(r"(?:подтверждени|справк|отметк).{0,40}(?:задерж|перенос)|(?:задерж|перенос).{0,40}(?:подтверждени|справк|отметк)", text)
+            and re.search(r"\b(?:где|как|у кого)\b", text) and re.search(r"взять|получить|запросить|попросить|найти", text)):
+        return "Запросите подтверждение задержки у авиакомпании: на стойке перевозчика в аэропорту или через её официальный канал поддержки. Сохраните билет и посадочный талон."
+    if (re.search(r"задерж|(?:вылет|рейс).{0,25}(?:отлож|перенес)|(?:отлож|перенес).{0,25}(?:рейс|вылет)", text) and re.search(r"что (?:мне |нам )?(?:делать|сделать)|как (?:мне )?поступить|мои действия", text)
             and not re.search(r"альф|евро.?инс|\d|выплат|рассчит|багаж|отмен|причин", text)):
         return ("Проверьте новое время вылета на табло или у авиакомпании и уточните, где ждать посадку. "
                 "Для обращения по страховке запросите подтверждение задержки у перевозчика и сохраните билет, посадочный талон и чеки. "
@@ -121,10 +159,18 @@ def local_reply(question, history=None, product_context=False):
     text = safe_text(question)
     if re.fullmatch(r"(?:как |где )?(?:сменить|поменять|восстановить|сбросить) (?:свой )?пароль[?!. ]*", text):
         return "В демо нет восстановления или смены пароля. Для нового учебного аккаунта откройте «Профиль» и выберите «Регистрация». Не отправляйте пароль в чат."
-    if RESTRICTED.search(text) or PRIVATE_DETAIL.search(text):
+    # The only exception is a static UI instruction about switching/creating a chat.
+    # It never reads conversation content or bypasses any other private marker.
+    restricted = list(RESTRICTED.finditer(text))
+    if PRIVATE_DETAIL.search(text) or any(not m.group().startswith("переписк") for m in restricted):
         return PRIVATE
     if TECH.search(text):
         return SCOPE
+    nav = navigation_reply(text, history)
+    if restricted and not (nav and CHAT.search(text) and NEW_CHAT.search(text)):
+        return PRIVATE
+    if nav:
+        return nav
     guide = travel_guide(text)
     if guide:
         return guide
@@ -135,6 +181,8 @@ def local_reply(question, history=None, product_context=False):
     social = conversational_answer(question)
     if social:
         return social
+    if payout_followup(question, history)[0]:
+        return None
     # Short follow-ups may borrow a recognized topic, not arbitrary history.
     context = contextualize_question(question, history)
     if asks_for_trip_specific_context(question, history) or asks_about_recommendation(question) or DOMAIN.search(text) or context != question.strip() and DOMAIN.search(safe_text(context)):
@@ -147,5 +195,5 @@ def local_reply(question, history=None, product_context=False):
     return SCOPE
 
 def local_packet(answer):
-    return {"answer":answer, "mode":"LOCAL", "citations":[], "tool_calls":[], "tool_statuses":[],
+    return {"answer":answer, "mode":"LOCAL", "mode_reason":"local_rule", "citations":[], "tool_calls":[], "tool_statuses":[],
             "calculation":None, "source_status":"LOCAL"}

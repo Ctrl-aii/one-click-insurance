@@ -730,12 +730,12 @@ def stated_delay_duration_minutes(question: str) -> int | None:
     match = re.search(r"\b(\d+)\s*(?:час(?:а|ов)?|ч\.?)(?:\s*(?:и\s+)?(\d+)\s*(?:мин(?:ут(?:а|ы|у)?)?|м\.?))?", text)
     if match:
         return int(match.group(1)) * 60 + int(match.group(2) or 0)
-    word_match = re.search(r"\b(" + "|".join(number_words) + r")\s+час", text)
+    word_match = re.search(r"\b(" + "|".join(number_words) + r")\s+час(?:а|ов)?\b", text)
     if not word_match:
         only_minutes = re.search(r"\b(\d+)\s*мин(?:ут\w*)?\b", text)
         return int(only_minutes.group(1)) if only_minutes else None
     minutes = number_words[word_match.group(1)] * 60
-    minute_match = re.search(r"\b\d+\s*(?:час(?:а|ов)?|ч\.?)\s*(\d+)\s*(?:мин(?:ут(?:а|ы)?)?|м\.?)", text)
+    minute_match = re.match(r"\s*(?:и\s+)?(\d+)\s*(?:мин(?:ут(?:а|ы|у)?)?|м\.?)\b", text[word_match.end():])
     return minutes + int(minute_match.group(1)) if minute_match else minutes
 
 
@@ -1605,6 +1605,10 @@ def _format_current_amount(value) -> str:
 
 def grounded_guard_fallback(question: str, error: str, history: list[dict[str, str]] | None = None, claim_result: dict | None = None, facts: list[dict[str, str]] | None = None) -> str | None:
     weather = next((item for item in facts or [] if item.get("rule_id") == "SELECTED-FLIGHT-WEATHER"), None)
+    if weather and weather.get("weather_evidence") and not claim_result:
+        if weather.get("include_benefit") is False:
+            return weather["weather_evidence"] + " Прогноз не подтверждает задержку или отмену рейса."
+        return weather["weather_evidence"] + " Это повод сравнить страховки: выплата при подтверждённой длительной задержке может снизить финансовые потери. Прогноз не подтверждает задержку или отмену; выплата зависит от условий полиса."
     if weather and weather.get("weather_factors") and not claim_result:
         details = "; ".join(f"{item['airport']}: {item['description']}" for item in weather["weather_factors"])
         return ("Демо-сценарий. " if weather.get("demo") else "") + f"В погодной оценке выбранного рейса отмечено: {details}. Это причина сравнить страховки: при подтверждённой длительной задержке выплата может снизить финансовые потери. Прогноз не подтверждает задержку; выплата зависит от условий выбранного полиса."
@@ -2432,6 +2436,11 @@ def _agent_answer_error(question: str, content: str, history, citations, calcula
                     return "Сопоставь каждое название с его ценой в демо в рублях из соответствующей карточки."
     weather_fact = next((item for item in citations if item.get("rule_id") == "SELECTED-FLIGHT-WEATHER"), None)
     if weather_fact and not calculation and not claim_result:
+        if weather_fact.get("include_benefit") is False and re.search(r"страховк|страхован|купить полис|порог выплат|финансовые потери", normalized):
+            return "Ответь только о погодной оценке и её ограничениях. Пользователь не спрашивал о продуктах."
+        if weather_fact.get("window_labels"):
+            if not any(t in content for t in weather_fact["window_labels"]) or not re.search(r"utc|мск|местно", normalized) or not re.search(r"open.meteo|демо|сценари", normalized):
+                return "Укажи время окна виджета, часовой пояс и источник (или демо). Не спутай интервал прогноза со временем получения снимка."
         if weather_fact.get("demo") and not re.search(r"демо|сценари|учебн", normalized):
             return "Поясни, что это демонстрационный сценарий, не текущий прогноз."
         if not weather_fact.get("weather_factors") and not re.search(r"нет данн|недостаточ|не удалось|не выявлен|недоступ|не видно|нет выраженн|низк\w* риск|low", normalized):
@@ -2443,14 +2452,21 @@ def _agent_answer_error(question: str, content: str, history, citations, calcula
             return "Погодная оценка не подтверждает обязательную задержку или отмену рейса."
         if re.search(r"возместит|компенсирует|выплатит|получите", normalized) and not re.search(r"услови|зависит|не\s+гарант", normalized):
             return "Не обещай автоматическую выплату из-за погоды или достижения порога: выплата зависит от остальных условий полиса."
-        if (asks_for_insurance_benefit(question) or asks_about_recommendation(question) or re.search(r"рекомендац\w*.{0,25}страх|страх\w*.{0,25}рекомендац", question_normalized)) and not re.search(r"финансов|потер|сравн\w*.{0,30}страх", normalized):
+        if weather_fact.get("include_benefit") is not False and (asks_for_insurance_benefit(question) or asks_about_recommendation(question) or re.search(r"рекомендац\w*.{0,25}страх|страх\w*.{0,25}рекомендац", question_normalized)) and not re.search(r"финансов|потер|сравн\w*.{0,30}страх", normalized):
             return "Свяжи погодный фактор с пользой сравнения страховок и возможным снижением финансовых потерь при выполнении условий полиса."
         grounded = False
+        highest = "HIGH" if any(f.get("level")=="HIGH" for f in weather_fact["weather_factors"]) else None
         for factor in weather_fact["weather_factors"]:
-            numbers = re.findall(r"\d+(?:[.,]\d+)?", factor["description"])
+            if highest and factor.get("level") != highest or factor["airport"].casefold() not in content.casefold():
+                continue
+            words = normalized.replace(",", ".")
             if factor.get("value") is not None:
-                numbers.append(f"{factor['value'] / 1000:g}")
-            if factor["airport"].casefold() in content.casefold() and any(re.search(r"(?<!\d)" + re.escape(number.replace(",", ".")) + r"(?!\d)", normalized.replace(",", ".")) for number in numbers):
+                matches = re.findall(r"(?<![\d.])(\d+(?:\.\d+)?)\s*(км|м)(?![а-я/])", words)
+                value_ok = any(abs(float(v)*(1000 if u=="км" else 1)-factor["value"])<.001 for v,u in matches)
+            else:
+                value_ok = factor["description"].casefold().replace(",", ".") in words
+            window = [v[11:16] for v in (factor.get("window_start"),factor.get("window_end")) if v]
+            if value_ok and all(t in content for t in window):
                 grounded = True
         if not grounded:
             return "Используй погодную оценку выбранного рейса: назови аэропорт и конкретный фактор с числом из SELECTED-FLIGHT-WEATHER. Объясни пользу страховки условно; прогноз не подтверждает задержку и не гарантирует выплату."
@@ -2727,8 +2743,11 @@ def explain_with_tools(question: str, handlers: dict, history: list[dict[str, st
     if claim_result:
         context_items.append("Результат расчёта программы (источник истины): " + json.dumps(claim_result, ensure_ascii=False, default=str))
         context_items.append("Назови сумму явно, включая ноль. Сохраняй строгие и включающие границы условий. Строгий порог не означает следующий целый час; не округляй его. Не выдавай допущения примера за проверку документов.")
-    if any(item.get("rule_id") == "SELECTED-FLIGHT-WEATHER" for item in facts or []):
-        context_items.append("Вопрос относится к выбранному рейсу. Используй SELECTED-FLIGHT-WEATHER — ту же оценку, что показал виджет. Назови конкретный фактор, его число и аэропорт, свяжи его с возможной финансовой пользой страховки при подтверждённой задержке. Погода влияет на рекомендацию сравнить условия, но не подтверждает задержку и не определяет выплату. Не выдумывай факторы при отсутствии данных; демо-прогноз обозначай как демо.")
+    weather = next((item for item in facts or [] if item.get("rule_id") == "SELECTED-FLIGHT-WEATHER"),None)
+    if weather:
+        task += "; объяснить оценку виджета по тому же снимку выбранного рейса"
+        context_items.append("Укажи роль аэропорта, конкретный фактор, его число, окно с часовым поясом, источник и время получения снимка. Не выдумывай факторы при отсутствии данных; демо обозначай как демо. Прогноз не подтверждает задержку или отмену.")
+        context_items.append("Свяжи с практической пользой сравнения страховок без обещаний выплат." if weather.get("include_benefit") is not False else "Ответь только о погоде; не предлагай карточки и не обсуждай страховые выплаты.")
     context_text = "\n".join(context_items) if context_items else "Пока дополнительных данных нет; при необходимости получи их через доступные инструменты."
     messages.append({"role": "user", "content": f"Задача по продукту: {task}\nИзвестный контекст:\n{context_text}"})
     token = access_token()

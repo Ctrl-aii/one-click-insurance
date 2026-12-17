@@ -16,14 +16,15 @@ from pydantic import BaseModel, Field
 
 from backend.gigachat_client import GigaChatError, asks_for_live_flight_status, configured as gigachat_configured, explain as gigachat_explain, explain_general as gigachat_explain_general, explain_with_tools as gigachat_explain_with_tools, grounded_guard_fallback
 from backend.assistant_contract import History, public_trip, trip_fact
+from backend.assistant_answers import grounded_policy_reply
 from backend.assistant_scope import local_reply, local_packet, public_brief
 from backend.ai_budget import model_budget
 from backend.gigachat_config import GIGACHAT_RUNTIME_VERSION
 from backend.official_web import search_official
-from backend.mvp_knowledge import asks_for_trip_specific_context, contextual_plan, contextualize_question, conversational_answer, has_current_product_reference, is_contextual_follow_up, local_trip_answer, mentioned_plan, retrieve_clauses, retrieve_current_help_clauses
+from backend.mvp_knowledge import widget_reference, asks_about_recommendation, asks_for_trip_specific_context, contextual_plan, contextualize_question, conversational_answer, has_current_product_reference, is_contextual_follow_up, local_trip_answer, mentioned_plan, retrieve_clauses, retrieve_current_help_clauses
 from backend.mvp_rules import INSURANCE_RULES, delay_minutes_from_hours, evaluate_claim, format_claim_result, infer_claim_inputs
 from backend.mvp_weather import TIMEZONE as MVP_WEATHER_TIMEZONE, airport_weather
-from backend.product_api import chat_payout, chat_calculation_text, question_date, question_destination, build_assistant_tools as build_product_assistant_tools, initialize_database as initialize_product_database, router as product_router, user_id as product_user_id
+from backend.product_api import contextual_payout, chat_payout, chat_calculation_text, question_date, question_destination, build_assistant_tools as build_product_assistant_tools, initialize_database as initialize_product_database, router as product_router, user_id as product_user_id
 from backend.product_rules import product_question, mentioned_product_ids, asks_product_price, PRODUCTS, asks_for_insurance_benefit, asks_for_product_catalog, current_product_context_facts, local_product_answer, local_trip_benefit_answer
 
 
@@ -586,6 +587,19 @@ def answer_mvp_question(request: MvpAssistantRequest, browser_request: Request =
     if early:
         return {**local_packet(early), "policy_version": MVP_POLICY_VERSION,
                 "flight_data_status": "SIMULATED", "claim_result": None}
+
+    if not policy and not contextual_plan(request.question, request.history):
+        resolved = contextual_payout(request.question, request.history, request.product_id)
+        if resolved:
+            return {**resolved, "policy_version": MVP_POLICY_VERSION, "flight_data_status":"SIMULATED", "claim_result":resolved["calculation"]}
+        answer = grounded_policy_reply(request.question, request.history, request.product_id)
+        if answer:
+            return {**local_packet(answer), "policy_version": MVP_POLICY_VERSION, "flight_data_status":"SIMULATED", "claim_result":None}
+
+    if not policy and (widget_reference(request.question, request.history) or asks_about_recommendation(request.question)
+                       or use_preview_trip and re.search(r"погод|прогноз|видимост|риск", request.question.casefold())):
+        return {**local_packet("Для этого рейса сейчас нет проверенной оценки погодного виджета. Войдите и откройте рейс, чтобы увидеть прогноз по аэропортам. Без него нельзя назвать риск или причину задержки."),
+                "mode_reason":"no_displayed_weather", "policy_version": MVP_POLICY_VERSION, "flight_data_status":"UNAVAILABLE", "claim_result":None}
 
     if use_preview_trip:
         direct_trip = local_trip_answer(request.question, preview_trip, request.history)

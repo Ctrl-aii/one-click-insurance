@@ -194,7 +194,7 @@ class ProductApiTest(unittest.TestCase):
                         result = self.client.post("/api/v2/assistant", headers=self.headers, json={"external_ai_consent": True,
                             "trip_id": trip, "question": text, "history": history[-12:],
                         }).json()
-                    is_local = text in {"Привет!", "Как дела?", "Напиши обычный калькулятор на Python", "Что такое фотосинтез?"}
+                    is_local = text in {"Привет!", "Как дела?", "Напиши обычный калькулятор на Python", "Что такое фотосинтез?", "Сколько стоят обе страховки?"}
                     self.assertEqual(result["mode"], "FALLBACK" if configured and not is_local else "LOCAL")
                     history.append({"role": "user", "content": text})
                     return result
@@ -538,7 +538,8 @@ class ProductApiTest(unittest.TestCase):
         self.assertEqual(answer.json()["mode"], "GIGACHAT")
         fact_text = " ".join(item["text"] for item in answer.json()["citations"])
         self.assertIn("50 €", fact_text)
-        self.assertIn("428,66 ₽", fact_text)
+        # A coverage question should not send the premium to the provider.
+        self.assertNotIn("428,66 ₽", fact_text)
         self.assertNotIn("Строго больше 240 минут", fact_text)
 
     def test_legacy_calculation_is_passed_to_gigachat_without_changing_minutes_or_limits(self):

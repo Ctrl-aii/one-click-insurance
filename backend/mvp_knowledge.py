@@ -65,6 +65,53 @@ def has_current_product_reference(question: str, history: list[dict[str, str]] |
     return bool(re.search(r"\b(?:альфа(?:\s*тревел)?|евро\s*инс)\w*\b", normalize_query(conversation)))
 
 
+def weather_followup_kind(text):
+    """Only brief questions about a prior widget, not arbitrary follow-ups."""
+    normalized = normalize_query(text).strip()
+    if len(normalized.split()) > 15 or re.search(r"страх|полис|выплат|рубл|билет|сегодня|завтра|в целом|вообще", normalized):
+        return None
+    if re.search(r"вылет", normalized) and re.search(r"прилет|посадк|прибыти", normalized) and re.search(r"или|касает|относит|одинаков|отлич", normalized):
+        return "airport_comparison" if re.search(r"одинаков|отлич|сравн", normalized) else "airport"
+    if re.search(r"задерж|отмен|опаздыва", normalized) and re.search(r"подтверж|точно|означа|будет|известно|уже", normalized):
+        return "status"
+    return None
+
+
+def previous_weather_widget(history):
+    for turn in reversed((history or [])[-6:]):
+        if turn.get("role") != "user":
+            continue
+        previous = normalize_query(turn.get("content", "")).strip()
+        if widget_reference(previous) or asks_about_recommendation(previous):
+            return True
+        if not weather_followup_kind(previous):
+            break
+    return False
+
+
+def widget_reference(question, history=None):
+    """An on-screen reference, not a general insurance or meteorology topic."""
+    text = normalize_query(question).strip()
+    if re.search(r"\b(?:вообще|в целом|обычно|в принципе)\b", text):
+        return False
+    anchor = re.search(r"\b(?:тут|здесь|сверху|показан\w*|эт[аоиу]|этот|этом|моей|моего|моем|мой|мою|выбран\w*)\b", text)
+    if weather_followup_kind(text) and previous_weather_widget(history):
+        return True
+    subject = re.search(r"плашк|бейдж|виджет|оценк|риск|уровень|уровня|видимост|прогноз|погод", text)
+    if anchor and subject:
+        # A risk covered by a policy is not necessarily the weather rating.
+        if re.search(r"покры|исключен|по (?:моему |этой |моей )?(?:полис|страхов|карточк)|в (?:моей |этой )?(?:страховк|карточк)", text) and not re.search(r"погод|виджет|плашк|видимост", text):
+            return False
+        return True
+    if re.fullmatch(r"(?:а )?(?:почему|зачем|чем) (?:мне )?это (?:полезно|нужно)[ ?.!.]*", text):
+        return True
+    if re.fullmatch(r"(?:а |и )?(?:почему|из-за чего|откуда (?:это|цифра)|аэропорт прилета|в каком аэропорту|какой (?:фактор|аэропорт|интервал)|какая (?:там )?видимость|на какое время|насколько свежие данные|что это значит)[?!. ]*", text):
+        prev = next((item["content"] for item in reversed(history or []) if item.get("role") == "user"), "")
+        return bool(prev and (widget_reference(prev) or asks_about_recommendation(prev) or
+                              asks_for_trip_specific_context(prev) and re.search(r"погод|прогноз|полез|риски", normalize_query(prev))))
+    return False
+
+
 def asks_about_recommendation(question: str) -> bool:
     text = normalize_query(question)
     reason = re.search(r"почему|зачем|из-за чего|чем обуслов|причин|что повлия|что значит|объясн|откуда", text)
@@ -77,7 +124,7 @@ def asks_for_trip_specific_context(question: str, history: list[dict[str, str]] 
     normalized = normalize_query(question).strip()
     if re.search(r"\b[a-z]{2}\s?[- ]?\d{2,4}\b|\bиз\s+[а-я-]+\s+в\s+[а-я-]+\b|\b(?:я\s+лечу|мой\s+рейс)\s+(?:в|из|до)\s+[а-я-]+\b", normalized):
         return False
-    if asks_about_recommendation(question):
+    if asks_about_recommendation(question) or widget_reference(question, history):
         return True
     trip = r"(?:рейс\w*|перелет\w*|полет\w*|маршрут\w*|поездк\w*|вылет\w*)"
     reference = r"(?:мо(?:й|я|е|ем|ей|ему|ю|его|их)|эт(?:от|а|о|ом|ой|ому|у|ого)|данн\w*|выбранн\w*|сохраненн\w*)"
@@ -110,7 +157,7 @@ def local_trip_answer(question: str, trip: dict, history: list[dict[str, str]] |
     departure = trip.get("departure_date")
     if re.search(r"статус|задержан\w*\s+ли|отменен\w*\s+ли|почему.{0,30}(?:задерж|отмен)|из-за\s+чего.{0,30}(?:задерж|отмен)", normalized):
         return "Фактический статус выбранного рейса не проверен. Проверьте табло аэропорта или приложение авиакомпании."
-    if re.search(r"какой\s+у\s+меня\s+рейс|номер.{0,20}рейс|(?:куда|откуда)\s+я\s+лечу|(?:когда|во\s+сколько).{0,20}(?:вылет|прилет|рейс)|расскажи.{0,20}(?:мой|моем|моей).{0,15}(?:рейс|поездк|маршрут|полет)", normalized):
+    if re.search(r"какой\s+у\s+меня\s+рейс|номер.{0,20}рейс|город\w*.{0,16}(?:вылета|назначения|прилета)|(?:куда|откуда)\s+я\s+лечу|(?:когда|во\s+сколько).{0,20}(?:вылет|прилет|рейс)|расскажи.{0,20}(?:мой|моем|моей).{0,15}(?:рейс|поездк|маршрут|полет)", normalized):
         details = [route, f"Рейс {number}" if number else "", f"Дата вылета {departure}" if departure else ""]
         return ". ".join(value for value in details if value) + "." if any(details) else None
     return None

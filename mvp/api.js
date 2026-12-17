@@ -324,17 +324,17 @@ async function loadMvpAssistantStatus() {
   setupMvpAssistantUi();
 }
 
-async function askMvpAssistant() {
+async function askMvpAssistant(turn = {}) {
   const field = document.getElementById('msg');
   const question = field?.value.trim();
   if (!question) return;
-  history.push({ai: false, text: question});
+  history.push({ai: false, text: question, contextKey:turn.contextKey});
   const lower = question.toLowerCase();
   const reportedEvent = reportedEventFromQuestion(question);
   if (reportedEvent) eventType = reportedEvent;
   const delayHours = reportedEvent === 'delay' ? Number(lower.match(/(\d+)\s*час/)?.[1] || 0) : 0;
   if (delayHours) hours = Math.min(72, delayHours);
-  const placeholder = {ai: true, text: 'Проверяю учебные условия…'};
+  const placeholder = {ai: true, pending:true, contextKey:turn.contextKey, text: 'Проверяю учебные условия…'};
   history.push(placeholder);
   render();
 
@@ -344,9 +344,9 @@ async function askMvpAssistant() {
       headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({
         question,
-        history: history.slice(0, -2).slice(-8).map(item => ({role: item.ai ? 'assistant' : 'user', content: item.text.replace(/^Ответ\n/, '')})),
-        policy_id: mvpPolicy?.policy_id || null,
-        product_id: mvpPolicy?.product_id || (insured && ['ALFA-SR', 'EVRO-SR'].includes(plan) ? plan : null),
+        history: turn.turns || history.slice(0, -2).slice(-8).map(item => ({role: item.ai ? 'assistant' : 'user', content: item.text.replace(/^Ответ\n/, '')})),
+        policy_id: turn.trip ? mvpPolicy?.policy_id || null : null,
+        product_id: turn.product || null,
         trip_context: window.currentAssistantTripContext?.() || null,
         external_ai_consent: typeof aiConsent !== 'undefined' && aiConsent
       })
@@ -355,12 +355,14 @@ async function askMvpAssistant() {
     if (!response.ok) throw new Error(result.detail || 'Не удалось получить ответ помощника.');
     placeholder.text = `Ответ\n${result.answer}`;
     placeholder.mode = result.mode || 'LOCAL';
+    placeholder.reason=result.mode_reason;
     placeholder.sources = result.citations.filter(item => item.rule_id === 'WEB-OFFICIAL').map(item => ({source_document: item.source_document, title: item.text.split(':').slice(1).join(':').split('. ')[0], checked: new Date().toISOString().slice(0, 10)}));
   } catch (error) {
     const message = error instanceof TypeError ? 'Сервер помощника недоступен.' : error.message;
     placeholder.text = `${message} Попробуйте позже.`;
     placeholder.failedQuestion = question;
   }
+  placeholder.pending=false;
   if (chat) render();
 }
 

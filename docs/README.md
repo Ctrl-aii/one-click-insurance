@@ -3,6 +3,11 @@
 Начните с [главной страницы](../README.md) и [бэклога](../BACKLOG.md).
 
 ## Защита
+- [Доказательства прогона Дианы](final-demo-evidence.md)
+- [Продуктовая аналитика](final-presentation-product-analysis.md)
+- [Персональные рекомендации](personal-recommendation-copy.md)
+- [Погодные пороги](weather-risk.md)
+- [Исходные прогнозы 13 городов](weather-forecast-13-cities.json)
 - [Сценарий, презентация и приёмка](defense/README.md)
 - [Путь пассажира](final-passenger-scenario.md)
 
@@ -19,6 +24,7 @@
 - [Метрики и токеномика](metrics.md)
 
 ## Проверки
+- [Повторная проверка 21 страхового эталона](insurance/review-checks.md)
 - [Пакет v13](../Пакет_финальной_проверки_v13/README.md)
 - [Мобильный QA](qa-mobile/README.md)
 - [Погодные окна](qa-weather-window/README.md)

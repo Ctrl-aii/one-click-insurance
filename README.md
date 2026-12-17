@@ -143,6 +143,8 @@ flowchart TD
 
 ## Документация и структура
 
+[Полный каталог материалов](docs/README.md) · [Подготовка к защите](docs/defense/README.md)
+
 | Раздел | Назначение |
 |---|---|
 | [`mvp/`](mvp/) | Рабочий интерфейс |
@@ -154,7 +156,7 @@ flowchart TD
 
 ## Материалы финальной защиты
 
-[Сценарий демонстрации](FINAL-DEMO.md) · [Подробный путь пассажира](docs/final-passenger-scenario.md) · [Структура презентации](FINAL-PRESENTATION.md) · [Чек-лист приёмки](FINAL-ACCEPTANCE.md)
+[Сценарий демонстрации](docs/defense/FINAL-DEMO.md) · [Подробный путь пассажира](docs/final-passenger-scenario.md) · [Структура презентации](docs/defense/FINAL-PRESENTATION.md) · [Чек-лист приёмки](docs/defense/FINAL-ACCEPTANCE.md)
 
 ## Управление проектом
 

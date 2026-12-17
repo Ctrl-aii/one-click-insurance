@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1734 907" preserveAspectRatio="none">
+ <defs>
+  <linearGradient id="mist" x1="0" x2="1" y1="0" y2=".6"><stop stop-color="#a7ece0" stop-opacity=".75"/><stop offset=".50" stop-color="#eff9ef" stop-opacity=".85"/><stop offset=".86" stop-color="#fff" stop-opacity=".15"/></linearGradient>
+  <linearGradient id="ribbon" x1="0" y1=".1" x2="1" y2=".9"><stop stop-color="#89d5e7" stop-opacity=".42"/><stop offset=".3" stop-color="#eaf7e7" stop-opacity=".25"/><stop offset=".52" stop-color="#fafafa" stop-opacity=".12"/><stop offset=".8" stop-color="#a3e6ba" stop-opacity=".6"/><stop offset="1" stop-color="#fbffe8" stop-opacity=".8"/></linearGradient>
+  <linearGradient id="tide" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#eceffb" stop-opacity=".1"/><stop offset=".55" stop-color="#b8e4ed" stop-opacity=".75"/><stop offset="1" stop-color="#e8f9dc" stop-opacity=".92"/></linearGradient>
+  <radialGradient id="sea"><stop stop-color="#94e4cd" stop-opacity=".78"/><stop offset="1" stop-color="#eff7f0" stop-opacity="0"/></radialGradient>
+  <filter id="soft" x="-20%" y="-30%" width="140%" height="160%"><feGaussianBlur stdDeviation="15"/></filter>
+  <radialGradient id="light"><stop stop-color="#f8faff" stop-opacity=".95"/><stop offset="1" stop-color="#f7faff" stop-opacity="0"/></radialGradient>
+  <linearGradient id="edge"><stop stop-color="#fff" stop-opacity=".65"/><stop offset=".5" stop-color="#fff" stop-opacity=".18"/><stop offset="1" stop-color="#fff" stop-opacity=".85"/></linearGradient>
+ </defs>
+ <path d="M0 0H557C486 164 389 148 257 185S71 333 0 393Z" fill="url(#mist)"/>
+ <path d="M0 393C105 310 141 227 277 184S464 162 558 0" fill="none" stroke="url(#edge)" stroke-width="2"/>
+ <path d="M0 393C141 267 159 213 300 180S478 147 559 0H1734C1641 149 1492 290 1307 347S941 345 709 397S263 409 103 493L0 552Z" fill="url(#ribbon)"/>
+ <path d="M0 551C155 447 288 446 437 424S722 413 863 349C578 515 353 668 144 907H0Z" fill="url(#mist)" opacity=".65" filter="url(#soft)"/>
+ <ellipse cx="70" cy="665" rx="300" ry="206" fill="url(#sea)"/>
+ <ellipse cx="835" cy="377" rx="568" ry="472" fill="url(#light)"/>
+ <path d="M1734 229C1546 299 1549 475 1394 601S1143 732 1024 907H1734Z" fill="url(#tide)"/>
+ <path d="M1734 229C1546 299 1549 475 1394 601S1143 732 1024 907" fill="none" stroke="#fff" stroke-opacity=".46" stroke-width="26" filter="url(#soft)"/>
+ <path d="M1734 229C1546 299 1549 475 1394 601S1143 732 1024 907" fill="none" stroke="url(#edge)" stroke-width="2"/>
+</svg>

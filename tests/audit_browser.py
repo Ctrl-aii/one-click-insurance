@@ -50,6 +50,7 @@ def exercise(ctx, base, shots):
     errors = []
     ctx.route("**/*", lambda route: route.continue_() if route.request.url.startswith((base, "data:", "blob:")) else route.abort())
     p = ctx.new_page()
+    p.clock.install(time=DemoTime.now(timezone.utc))
     p.set_default_timeout(10000)
     p.on("pageerror", lambda error: errors.append(str(error)))
     p.goto(base + "/?weatherDemo=1")
@@ -258,6 +259,7 @@ def main():
         from backend import flight_weather, product_api, rasp, server
         server.DATABASE = Path(folder)/"policies.sqlite3"
         product_api.date = DemoDate
+        product_api.datetime = DemoTime
         flight_weather.datetime = DemoTime
         product_api.gigachat_configured = server.gigachat_configured = lambda: False
         product_api.resolve_place = lambda place_id: PLACES[place_id-1]

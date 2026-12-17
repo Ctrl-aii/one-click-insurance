@@ -78,7 +78,7 @@ class ProductApiTest(unittest.TestCase):
         changed = self.client_a.post(f"/api/v2/policies/{policy_id}/claims", headers=self.headers, json={**claim_input, "delay_hours": 5})
         self.assertEqual(changed.status_code, 409)
         with patch.object(product_api, "gigachat_configured", return_value=True), patch.object(product_api, "gigachat_explain_with_tools", return_value={"answer": "Оба тарифа покрывают задержку, а расширенный ещё и отмену.", "citations": [], "calculation": None, "tool_calls": []}) as model:
-            answer = self.client_a.post("/api/v2/assistant", headers=self.headers, json={"trip_id": trip_id, "question": "Какую защиту выбрать?"})
+            answer = self.client_a.post("/api/v2/assistant", headers=self.headers, json={"external_ai_consent": True, "trip_id": trip_id, "question": "Какую защиту выбрать?"})
         self.assertEqual(answer.status_code, 200)
         self.assertEqual(answer.json()["mode"], "GIGACHAT")
         self.assertIn("search_project_knowledge", model.call_args.args[1])
@@ -183,7 +183,7 @@ class ProductApiTest(unittest.TestCase):
             return {"daily": {"time": [future.isoformat()], "temperature_2m_min": [-12], "wind_gusts_10m_max": [28], "snowfall_sum": [0.2]}}
 
         with patch.object(product_api, "fetch_json", side_effect=fake_json), patch.object(product_api, "gigachat_configured", return_value=False):
-            response = self.client_a.post("/api/v2/assistant/flight-advice", headers=self.headers, json={"question": question})
+            response = self.client_a.post("/api/v2/assistant/flight-advice", headers=self.headers, json={"external_ai_consent": True, "question": question})
         self.assertEqual(response.status_code, 200)
         result = response.json()
         self.assertEqual(result["source_status"], "LIVE")
@@ -192,7 +192,7 @@ class ProductApiTest(unittest.TestCase):
         self.assertNotIn("₽", result["answer"])
         self.assertNotIn("страхов", result["answer"].lower())
         with patch.object(product_api, "fetch_json", side_effect=fake_json), patch.object(product_api, "gigachat_configured", return_value=False):
-            inflected = self.client_a.post("/api/v2/assistant/flight-advice", headers=self.headers, json={"question": "Какая погода в Омске завтра, могут ли задержать рейс?"})
+            inflected = self.client_a.post("/api/v2/assistant/flight-advice", headers=self.headers, json={"external_ai_consent": True, "question": "Какая погода в Омске завтра, могут ли задержать рейс?"})
         self.assertEqual(inflected.json()["source_status"], "LIVE")
         self.assertIn("Омск", inflected.json()["answer"])
 
@@ -212,7 +212,7 @@ class ProductApiTest(unittest.TestCase):
             return {"answer": weather["message"], "citations": weather.get("citations", []), "calculation": None, "tool_calls": [{"name": "get_weather_forecast", "arguments": {"city": "Питер", "date": future.isoformat()}}]}
 
         with patch.object(product_api, "fetch_json", side_effect=fake_json), patch.object(product_api, "gigachat_configured", return_value=True), patch.object(product_api, "gigachat_explain_with_tools", side_effect=fake_agent) as model:
-            response = self.client_a.post("/api/v2/assistant/flight-advice", headers=self.headers, json={"question": "Лечу в Питер завтра, возможна задержка или отмена?"})
+            response = self.client_a.post("/api/v2/assistant/flight-advice", headers=self.headers, json={"external_ai_consent": True, "question": "Лечу в Питер завтра, возможна задержка или отмена?"})
         result = response.json()
         self.assertEqual(result["mode"], "GIGACHAT")
         self.assertEqual(result["city"], "Санкт-Петербург")
@@ -238,7 +238,7 @@ class ProductApiTest(unittest.TestCase):
             return {"answer": destination["message"] + " " + origin["message"], "citations": [*destination.get("citations", []), *origin.get("citations", [])], "calculation": None, "tool_calls": [{"name": "get_weather_forecast", "arguments": {"city": "Санкт-Петербург", "date": future.isoformat()}}, {"name": "get_weather_forecast", "arguments": {"city": "Екатеринбург", "date": future.isoformat()}}]}
 
         with patch.object(product_api, "fetch_json", side_effect=fake_json), patch.object(product_api, "gigachat_configured", return_value=True), patch.object(product_api, "gigachat_explain_with_tools", side_effect=fake_agent) as model:
-            response = self.client_a.post("/api/v2/assistant/flight-advice", headers=self.headers, json={"question": "Лечу из еката в питер завтра, может быть задержка?"})
+            response = self.client_a.post("/api/v2/assistant/flight-advice", headers=self.headers, json={"external_ai_consent": True, "question": "Лечу из еката в питер завтра, может быть задержка?"})
         self.assertEqual(response.json()["mode"], "GIGACHAT")
         self.assertEqual([call["arguments"]["city"] for call in response.json()["tool_calls"]], ["Санкт-Петербург", "Екатеринбург"])
         self.assertEqual(len([item for item in response.json()["citations"] if item["rule_id"] == "WEATHER-FORECAST"]), 2)

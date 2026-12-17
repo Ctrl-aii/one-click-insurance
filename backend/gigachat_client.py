@@ -731,7 +731,8 @@ def stated_delay_duration_minutes(question: str) -> int | None:
         return int(match.group(1)) * 60 + int(match.group(2) or 0)
     word_match = re.search(r"\b(" + "|".join(number_words) + r")\s+час", text)
     if not word_match:
-        return None
+        only_minutes = re.search(r"\b(\d+)\s*мин(?:ут\w*)?\b", text)
+        return int(only_minutes.group(1)) if only_minutes else None
     minutes = number_words[word_match.group(1)] * 60
     minute_match = re.search(r"\b\d+\s*(?:час(?:а|ов)?|ч\.?)\s*(\d+)\s*(?:мин(?:ут(?:а|ы)?)?|м\.?)", text)
     return minutes + int(minute_match.group(1)) if minute_match else minutes

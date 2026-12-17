@@ -154,7 +154,7 @@ def current_product_context_facts(question: str, selected_product: str | None = 
 
 def mentioned_product_ids(question: str) -> list[str]:
     normalized = question.lower().replace("ё", "е")
-    return [product_id for product_id, pattern in (("ALFA-SR", r"аль?ф|классик\s*[cс]"), ("EVRO-SR", r"евро\s*инс")) if re.search(pattern, normalized)]
+    return [product_id for product_id, pattern in (("ALFA-SR", r"аль?ф|алф[ауые]|классик\s*[cс]"), ("EVRO-SR", r"евр[оа][ -]*инс")) if re.search(pattern, normalized)]
 
 
 def asks_product_price(question: str) -> bool:
@@ -172,6 +172,34 @@ def asks_price_comparison(question: str) -> bool:
 def product_question(question: str, history: list[dict] | None = None) -> str:
     """Inherit intent, not the previous card, across short user follow-ups."""
     current = question.strip()
+    if not mentioned_product_ids(current) and history:
+        previous = [str(t.get("content", "")) for t in history[-12:]]
+        topic = " ".join(previous)
+        if mentioned_product_ids(topic) or asks_for_product_catalog(topic):
+            cards = list(PRODUCTS)
+            ordinal = re.search(r"\b(перв|втор)\w*", current.lower())
+            chosen = None
+            if ordinal:
+                # The ordinal refers to the order shown, not the database order.
+                for turn in reversed(history):
+                    content = str(turn.get("content", ""))
+                    if turn.get("role") != "assistant" or len(mentioned_product_ids(content)) != 2:
+                        continue
+                    alfa = re.search(r"аль?ф|классик", content.lower())
+                    euro = re.search(r"евр[оа][ -]*инс", content.lower())
+                    if alfa and euro and euro.start() < alfa.start():
+                        cards = list(reversed(cards))
+                    break
+                chosen = cards[ordinal.group(1) == "втор"]
+            elif re.search(r"\b(?:у него|у нее|по нему|по ней|по этому|по этой)\b", current.lower().replace("ё","е")):
+                for turn in reversed(previous):
+                    ids = mentioned_product_ids(turn)
+                    if len(ids) == 1:
+                        chosen = ids[0]
+                    if ids:
+                        break
+            if chosen:
+                return current + " (" + PRODUCTS[chosen]["name"] + ")"
     if asks_price_comparison(current):
         return current
 
@@ -293,7 +321,18 @@ def local_product_answer(product_ids: list[str], question: str) -> str:
             choose = min if "дешевле" in normalized else max
             name = choose((PRODUCTS[pid] for pid in product_ids), key=lambda card: card["price_rub"])["name"]
             lead = f"В демо {'дешевле' if choose is min else 'дороже'} {name}. "
-        return lead + "Альфа (цена в демо 133,30 ₽): строго больше 240 минут, 1 250 ₽ за полный час начиная с четвёртого, максимум 15 000 ₽. Евроинс (цена в демо 428,66 ₽): от 240 минут включительно, фиксированные 50 €, общий лимит 50 €; применимость зависит от территории полиса."
+        lines = []
+        for pid in product_ids:
+            card = PRODUCTS[pid]
+            price = _money_text(card["price_rub"], "RUB")
+            symbol = "₽" if card["currency"] == "RUB" else "€"
+            threshold = ("от " if card["threshold_inclusive"] else "строго больше ") + str(card["threshold_minutes"]) + " минут"
+            if card["threshold_inclusive"]:
+                threshold += " включительно"
+            terms = (f"фиксированные {_money_text(card['fixed_amount'], card['currency'])} {symbol}, применимость зависит от территории полиса"
+                     if "fixed_amount" in card else f"{_money_text(card['rate'], card['currency'])} {symbol} за полный час начиная с четвёртого")
+            lines.append(f"{card['name']} (цена в демо {price} ₽): {threshold}, {terms}; общий лимит {_money_text(card['limit'],card['currency'])} {symbol}.")
+        return lead + " ".join(lines)
     product = PRODUCTS[product_ids[0]]
     if any(term in normalized for term in ("лимит", "максимум", "предел")):
         limit = _money_text(product["limit"], product["currency"])

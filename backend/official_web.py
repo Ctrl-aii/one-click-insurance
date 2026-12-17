@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 from html.parser import HTMLParser
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode, urlparse
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 
 SEARCH_URL = "https://searchgo.ru/api/v1/search/"
@@ -43,16 +43,34 @@ class PageText(HTMLParser):
 
 def official_host(host: str) -> bool:
     host = host.lower().rstrip(".")
-    return host.endswith(".gov.ru") or host.endswith(".aero") or host in OFFICIAL_HOSTS or any(host.endswith("." + domain) for domain in OFFICIAL_HOSTS)
+    return host.endswith(".gov.ru") or host in OFFICIAL_HOSTS or any(host.endswith("." + domain) for domain in OFFICIAL_HOSTS)
+
+
+def allowed_url(url, search_service=False):
+    try:
+        p = urlparse(url)
+        return bool(p.scheme == "https" and p.hostname and not p.username and not p.password
+                    and p.port in (None, 443) and (p.hostname == "searchgo.ru" if search_service else official_host(p.hostname)))
+    except (TypeError, ValueError):
+        return False
+
+
+class ApprovedRedirects(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not allowed_url(newurl, search_service=urlparse(req.full_url).hostname == "searchgo.ru"):
+            return None
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+open_allowed = build_opener(ApprovedRedirects()).open
 
 
 def fetch_page(url: str) -> str:
-    parsed = urlparse(url)
-    if parsed.scheme != "https" or not parsed.hostname or not official_host(parsed.hostname):
+    if not allowed_url(url):
         return ""
     request = Request(url, headers={"User-Agent": "ThanksTravelStudy/1.0", "Accept": "text/html"})
     try:
-        with urlopen(request, timeout=7) as response:
+        with open_allowed(request, timeout=7) as response:
             if not official_host(urlparse(response.geturl()).hostname or ""):
                 return ""
             content_type = response.headers.get_content_type()
@@ -72,17 +90,17 @@ def search_official(query: str, limit: int = 3) -> list[dict[str, str]]:
         return []
     request = Request(SEARCH_URL + "?" + urlencode({"q": safe_query, "page": 1}), headers={"Accept": "application/json", "User-Agent": "ThanksTravelStudy/1.0"})
     try:
-        with urlopen(request, timeout=7) as response:
-            payload = json.load(response)
+        with open_allowed(request, timeout=7) as response:
+            payload = json.loads(response.read(512_000))
     except (HTTPError, URLError, TimeoutError, OSError, ValueError):
         return []
     today = datetime.now(timezone.utc)
     accepted = []
     for row in payload.get("data", []):
         url = row.get("url", "")
-        host = urlparse(url).hostname or ""
-        if not official_host(host):
+        if not allowed_url(url):
             continue
+        host = urlparse(url).hostname
         indexed = row.get("indexed_at", "")
         try:
             indexed_date = datetime.fromisoformat(indexed.replace("Z", "+00:00"))

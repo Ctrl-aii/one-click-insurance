@@ -5,7 +5,7 @@ import sqlite3
 import subprocess
 import tempfile
 import unittest
-from contextlib import ExitStack
+from contextlib import ExitStack, closing
 from datetime import datetime, timezone
 from pathlib import Path
 from unittest.mock import patch
@@ -114,12 +114,12 @@ class AuditFixes(unittest.TestCase):
 
     def test_old_schema_prepared_without_reassigning_records(self):
         old=self.root/"old.sqlite3"
-        with sqlite3.connect(old) as db:
+        with closing(sqlite3.connect(old)) as db, db:
             db.execute("CREATE TABLE mvp_policies(policy_id TEXT PRIMARY KEY,booking_id TEXT UNIQUE,flight_id TEXT,departure_date TEXT,plan_id TEXT,premium_rub INTEGER,policy_version TEXT,created_at TEXT)")
             db.execute("INSERT INTO mvp_policies VALUES ('fixture','booking','demo','2026-12-01','basic',390,'old','2026-12-01')")
         with patch.object(server,"DATABASE",old):
             server.initialize_database();server.initialize_database()
-        with sqlite3.connect(old) as db:
+        with closing(sqlite3.connect(old)) as db, db:
             self.assertEqual(db.execute("SELECT policy_id,owner_key FROM mvp_policies").fetchall(),[("fixture",None)])
             self.assertEqual(db.execute("PRAGMA quick_check").fetchone()[0],"ok")
 

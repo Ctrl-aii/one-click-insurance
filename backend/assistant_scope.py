@@ -3,7 +3,7 @@ import re
 import unicodedata
 from datetime import date
 
-from backend.mvp_knowledge import asks_about_recommendation, conversational_answer, contextualize_question, normalize_query
+from backend.mvp_knowledge import asks_about_recommendation, asks_for_trip_specific_context, conversational_answer, contextualize_question, normalize_query
 
 SCOPE = ("Я помощник СпасибоТревел. Помогаю с авиабилетами, поездками и учебной страховкой. "
          "С посторонней задачей помочь не могу.")
@@ -85,6 +85,38 @@ def public_brief(question):
         tags.append("проверить причину по официальным данным")
     return "; ".join(dict.fromkeys(tags)) or "уточнить, какой вопрос о поездке нужно решить"
 
+def travel_guide(text):
+    """Practical intents are not product lookups. Keep specific claims/forecasts on their normal routes."""
+    chats = re.search(r"\b(?:чат|диалог)\w*", text)
+    own = re.search(r"\b(?:мо[ийеяю]|моих|сво[ийюе]|своих|предыдущ\w*|сохраненн\w*|прошл\w*)\b", text)
+    if chats and own and re.search(r"где|посмотр|откры|найти|переключ|истори|верну", text):
+        return ("Откройте ИИ-помощник и выберите нужный диалог в списке «Переключить чат» вверху. "
+                "История хранится в этом браузере; на другом устройстве её не будет.")
+    if "аэропорт" in text and re.search(r"добра|доех|доез|проех|проезд|трансфер|транспорт|аэроэкспресс|автобус", text):
+        return ("Между аэропортом и городом обычно ходят автобусы, также можно взять такси; в некоторых аэропортах есть поезд. "
+                "Проверьте раздел «Транспорт» на сайте своего аэропорта: там указаны остановки и часы работы. "
+                "Уточните аэропорт и куда в городе вам нужно: без этого нельзя назвать конкретный маршрут.")
+    general_calc = (re.search(r"калькулятор|учебн\w* расч[её]т", text)
+                    and re.search(r"как (?:он |это )?(?:работ|польз|устро)|что (?:делает|учитывает)|как пользоваться", text))
+    if general_calc and not re.search(r"\d|альф|евро.?инс", text):
+        return ("Калькулятор берёт условия выбранной учебной карточки и длительность задержки в минутах. "
+                "Укажите данные рейса и какие подтверждения есть. Сумму и статус считает программа, а не GigaChat. "
+                "Цена полиса и возможная выплата — разные вещи; расчёт не отправляет заявление и не подтверждает выплату.")
+    personal = re.search(r"\b(?:мой|моего|моей|моем|мо[её]|этот|этом|выбран\w*|сегодня|завтра|сейчас|показан\w*)\b", text)
+    if (not personal and re.search(r"видимост|туман", text)
+            and re.search(r"почему|как .{0,55}влия|чем .{0,35}опас", text)
+            and not re.search(r"выплат|страх|расчет", text)):
+        return ("При низкой видимости пилотам сложнее видеть полосу. Аэропорт может увеличить интервалы между рейсами "
+                "или ограничить посадку. Это погодный риск, а не подтверждение задержки или право на выплату. "
+                "Статус конкретного рейса смотрите у перевозчика.")
+    if (re.search(r"задерж", text) and re.search(r"что (?:мне |нам )?(?:делать|сделать)|как (?:мне )?поступить|мои действия", text)
+            and not re.search(r"альф|евро.?инс|\d|выплат|рассчит|багаж|отмен|причин", text)):
+        return ("Проверьте новое время вылета на табло или у авиакомпании и уточните, где ждать посадку. "
+                "Для обращения по страховке запросите подтверждение задержки у перевозчика и сохраните билет, посадочный талон и чеки. "
+                "Потом откройте свою карточку полиса: порог задержки и условия выплаты у продуктов разные.")
+    return None
+
+
 def local_reply(question, history=None, product_context=False):
     text = safe_text(question)
     if re.fullmatch(r"(?:как |где )?(?:сменить|поменять|восстановить|сбросить) (?:свой )?пароль[?!. ]*", text):
@@ -93,6 +125,9 @@ def local_reply(question, history=None, product_context=False):
         return PRIVATE
     if TECH.search(text):
         return SCOPE
+    guide = travel_guide(text)
+    if guide:
+        return guide
     if RAIL_TERMS.search(text):
         return RAIL
     if OWN_LIST.search(text):
@@ -102,7 +137,7 @@ def local_reply(question, history=None, product_context=False):
         return social
     # Short follow-ups may borrow a recognized topic, not arbitrary history.
     context = contextualize_question(question, history)
-    if asks_about_recommendation(question) or DOMAIN.search(text) or context != question.strip() and DOMAIN.search(safe_text(context)):
+    if asks_for_trip_specific_context(question, history) or asks_about_recommendation(question) or DOMAIN.search(text) or context != question.strip() and DOMAIN.search(safe_text(context)):
         return None
     if history and len(text.split()) <= 12 and re.search(r"(?:чем они|другие|вариант|у него|у моей|отлич|второй|стоимость|дешевле|дороже|на четыре)",text):
         if any(DOMAIN.search(safe_text(turn.get("content",""))) for turn in history[-12:] if turn.get("role")=="user"):

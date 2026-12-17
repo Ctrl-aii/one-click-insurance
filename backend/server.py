@@ -15,14 +15,15 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from backend.gigachat_client import GigaChatError, asks_for_live_flight_status, configured as gigachat_configured, explain as gigachat_explain, explain_general as gigachat_explain_general, explain_with_tools as gigachat_explain_with_tools, grounded_guard_fallback
+from backend.assistant_contract import History, public_trip, trip_fact
 from backend.assistant_scope import local_reply, local_packet, public_brief
 from backend.ai_budget import model_budget
 from backend.gigachat_config import GIGACHAT_RUNTIME_VERSION
 from backend.official_web import search_official
-from backend.mvp_knowledge import asks_for_trip_specific_context, contextual_plan, contextualize_question, conversational_answer, has_current_product_reference, is_contextual_follow_up, mentioned_plan, retrieve_clauses, retrieve_current_help_clauses
+from backend.mvp_knowledge import asks_for_trip_specific_context, contextual_plan, contextualize_question, conversational_answer, has_current_product_reference, is_contextual_follow_up, local_trip_answer, mentioned_plan, retrieve_clauses, retrieve_current_help_clauses
 from backend.mvp_rules import INSURANCE_RULES, delay_minutes_from_hours, evaluate_claim, format_claim_result, infer_claim_inputs
 from backend.mvp_weather import TIMEZONE as MVP_WEATHER_TIMEZONE, airport_weather
-from backend.product_api import chat_payout, chat_calculation_text, build_assistant_tools as build_product_assistant_tools, initialize_database as initialize_product_database, router as product_router, user_id as product_user_id
+from backend.product_api import chat_payout, chat_calculation_text, question_date, question_destination, build_assistant_tools as build_product_assistant_tools, initialize_database as initialize_product_database, router as product_router, user_id as product_user_id
 from backend.product_rules import product_question, mentioned_product_ids, asks_product_price, PRODUCTS, asks_for_insurance_benefit, asks_for_product_catalog, current_product_context_facts, local_product_answer, local_trip_benefit_answer
 
 
@@ -123,7 +124,7 @@ class AssistantTripContext(BaseModel):
 
 class MvpAssistantRequest(BaseModel):
     question: str = Field(min_length=2, max_length=500)
-    history: list[dict[str, str]] = Field(default_factory=list, max_length=20)
+    history: History = Field(default_factory=list)
     policy_id: str | None = Field(default=None, max_length=80)
     product_id: str | None = Field(default=None, pattern="^(ALFA-SR|EVRO-SR)$")
     trip_context: AssistantTripContext | None = None
@@ -520,8 +521,8 @@ def build_mvp_assistant_tools(question: str, history: list[dict[str, str]], poli
 
         def legacy_trip_context(_arguments):
             return {"status": "FOUND", "source_status": "SIMULATED", "trip": {
-                "flight_number": policy.get("flight_id"),
-                "departure_date": policy.get("departure_date"),
+                "flight_number": public_trip({"flight_number": policy.get("flight_id")})["flight_number"],
+                "departure_date": public_trip({"departure_date": policy.get("departure_date")})["departure_date"],
                 "selected_policy": {"plan_id": plan_id, "policy_version": policy.get("policy_version"), "premium_rub": policy.get("premium_rub"), "demo_only": True},
                 "flight_status": "Фактический статус рейса не проверен.",
             }}
@@ -586,6 +587,13 @@ def answer_mvp_question(request: MvpAssistantRequest, browser_request: Request =
         return {**local_packet(early), "policy_version": MVP_POLICY_VERSION,
                 "flight_data_status": "SIMULATED", "claim_result": None}
 
+    if use_preview_trip:
+        direct_trip = local_trip_answer(request.question, preview_trip, request.history)
+        if direct_trip:
+            return {**local_packet(direct_trip), "policy_version": MVP_POLICY_VERSION, "flight_data_status": "SIMULATED", "claim_result": None}
+    elif not policy and re.search(r"\b(?:куда|откуда)\s+я\s+лечу\b", request.question.casefold()):
+        return {**local_packet("Сначала выберите рейс в поиске или откройте нужную поездку в разделе «Мои поездки»."), "policy_version": MVP_POLICY_VERSION, "flight_data_status": "SIMULATED", "claim_result": None}
+
     topic = product_question(request.question, request.history)
     names = mentioned_product_ids(topic)
     selected = names[0] if len(names) == 1 else request.product_id
@@ -616,18 +624,11 @@ def answer_mvp_question(request: MvpAssistantRequest, browser_request: Request =
                 )
             context_facts = []
             if use_preview_trip:
-                context_facts.append({
-                    "rule_id": "SELECTED-TRIP-CONTEXT",
-                    "text": f"Открытая покупка: маршрут {preview_trip['origin']} — {preview_trip['destination']}, дата {preview_trip.get('departure_date') or 'не указана'}, рейс {preview_trip.get('flight_number') or 'не указан'}. Данные выбраны в интерфейсе, статус рейса и задержка не проверены.",
-                    "source_document": "current_selection", "source_version": "preview",
-                    "trip_origin": preview_trip["origin"],
-                    "trip_destination": preview_trip["destination"],
-                    "trip_flight_number": preview_trip.get("flight_number") or "",
-                })
+                context_facts.append(trip_fact(preview_trip, preview=True))
             elif policy_data and asks_for_trip_specific_context(request.question, request.history):
                 context_facts.append({
                     "rule_id": "TRIP-CONTEXT",
-                    "text": f"Выбранный учебный рейс {policy_data['flight_id']} на {policy_data['departure_date']}. Фактический статус рейса не проверен.",
+                    "text": trip_fact({"flight_number": policy_data["flight_id"], "departure_date": policy_data["departure_date"]})["text"],
                     "source_document": "user_trip",
                     "source_version": policy_data["policy_version"],
                 })
@@ -673,6 +674,32 @@ def answer_mvp_question(request: MvpAssistantRequest, browser_request: Request =
             "claim_result": guest_calc,
         }
 
+    # Resolve ordinary destination weather separately from insurance retrieval. The historical
+    # Yakutsk forecast is only for that airport, never a default for another city.
+    weather_question = request.question.casefold().replace("ё", "е")
+    wants_weather = re.search(r"погод|прогноз|видимост|температур|порыв|снегопад", weather_question)
+    mixed = re.search(r"страх|полис|выплат|расчет|покры|рекомендац|статус|почему.{0,30}задерж|причин", weather_question)
+    if wants_weather and not mixed and not request.event_type:
+        city = question_destination(request.question)
+        if not city and use_preview_trip:
+            city = public_trip(preview_trip)["destination"]
+        yakutsk = bool(city and city.lower().startswith("якутск")) or not city and policy and policy["flight_id"] == MVP_FLIGHT_ID
+        if yakutsk:
+            when = mvp_weather_date(request.question, request.history, policy["departure_date"] if policy else None)
+            weather = airport_weather(when)
+            text = f"{weather['signal']} {weather['recommendation']}"
+            status = weather["source_status"]
+            citations = [{"rule_id":"WEATHER-STATUS","text":text,"source_document":weather["source_url"],"source_version":weather["forecasted_at"]}]
+        else:
+            when = question_date(request.question) or (preview_trip.get("departure_date") if use_preview_trip else None)
+            handlers = build_mvp_assistant_tools(request.question, request.history, None)
+            weather = handlers["get_weather_forecast"]({"city":city or "", "date":str(when or "")})
+            text = weather["message"]
+            status = weather["source_status"]
+            citations = weather.get("citations", [])
+        return {**local_packet(text), "mode":"FALLBACK" if agent_failure else "LOCAL", "citations":citations,
+                "source_status":status, "policy_version":MVP_POLICY_VERSION, "flight_data_status":"SIMULATED", "claim_result":None}
+
     normalized_question = request.question.lower().replace("ё", "е")
     retrieval_question = contextualize_question(request.question, request.history)
     current_product_context = request.product_id in PRODUCTS or has_current_product_reference(request.question, request.history)
@@ -713,7 +740,7 @@ def answer_mvp_question(request: MvpAssistantRequest, browser_request: Request =
             "claim_result": None,
         }
     forecast = None
-    if any(word in normalized_question for word in ("погод", "прогноз", "мороз", "ветер", "туман")):
+    if (policy and policy["flight_id"] == MVP_FLIGHT_ID or "якутск" in normalized_question) and any(word in normalized_question for word in ("погод", "прогноз", "мороз", "ветер", "туман")):
         forecast = airport_weather(mvp_weather_date(request.question, request.history, policy["departure_date"] if policy else None))
         clauses.insert(0, {
             "rule_id": "WEATHER-STATUS",
@@ -843,7 +870,7 @@ def answer_mvp_question(request: MvpAssistantRequest, browser_request: Request =
         local_answer = "При задержке 3 часа порог ни одной из двух учебных карточек не достигнут, выплата по ним не рассчитывается."
     elif asks_for_insurance_benefit(request.question) and not legacy_context:
         local_answer = local_product_answer([request.product_id] if request.product_id in PRODUCTS else list(PRODUCTS), request.question)
-    elif forecast and any(word in normalized_question for word in ("защит", "страхов", "тариф")):
+    elif legacy_context and forecast and any(word in normalized_question for word in ("защит", "страхов", "тариф")):
         local_answer = f"{forecast['signal']} Оба учебных тарифа покрывают задержку от 4 часов. Расширенный также покрывает отмену по условиям; потеря багажа не покрывается."
     elif clauses:
         rule_ids = {item["rule_id"] for item in clauses}
@@ -861,11 +888,14 @@ def answer_mvp_question(request: MvpAssistantRequest, browser_request: Request =
             local_answer = "Оба учебных тарифа покрывают задержку от 4 часов. Расширенный также покрывает отмену рейса по условиям. Потеря багажа не покрывается."
         elif "документ" in normalized_question or "справк" in normalized_question:
             evidence = [item["text"] for item in clauses if item["rule_id"] in ("CARRIER-EVIDENCE", "EXPENSE-EVIDENCE")]
-            local_answer = " ".join(evidence) if evidence else clauses[0]["text"]
-        elif "HELP-DELAY-CAUSES" in rule_ids:
+            current_docs = [item["text"] for item in clauses if item["rule_id"].endswith("-DOCUMENTS")]
+            local_answer = " ".join(evidence or current_docs) or "Уточните, для какой карточки и какого события нужны документы."
+        elif legacy_context and "HELP-DELAY-CAUSES" in rule_ids:
             local_answer = "Учебные условия не перечисляют причины задержки. Оба тарифа покрывают подтверждённую перевозчиком задержку от 4 часов. При отмене только расширенный тариф покрывает подтверждённые невозвратные расходы; возврат билета зависит от авиакомпании и тарифа."
         else:
-            useful = next((c["text"] for c in clauses if not c["rule_id"].endswith("-PRODUCT")), None)
+            useful = next((c["text"] for c in clauses
+                           if not c["rule_id"].endswith(("-PRODUCT", "-PRICE")) and c["rule_id"] != "HELP-SCOPE"
+                           and not (not legacy_context and c["rule_id"] == "HELP-DELAY-CAUSES")), None)
             local_answer = useful or "В демо есть условия по задержке авиарейса. Вас интересует покрытие, стоимость или расчёт выплаты?"
     else:
         local_answer = "Не нашёл подходящий пункт в материалах проекта и не смог подтвердить ответ официальными источниками."

@@ -142,10 +142,20 @@ def asks_for_insurance_benefit(question: str) -> bool:
 
 
 def current_product_context_facts(question: str, selected_product: str | None = None) -> list[dict[str, str]]:
+    # Retrieval should answer the question, not advertise a premium whenever a trip
+    # or a generic product label appears. Keep both prices for an actual catalog/comparison.
+    insurance_intent = re.search(r"страх|полис|покры|тариф|карточк|альф|евро.?инс|выплат|компенсац|"
+                                 r"лимит|подтвержден|документ|задерж|отмен|багаж|территор|порог|расч[её]т|защит", question.casefold())
+    catalog = asks_for_product_catalog(question)
+    price = asks_product_price(question)
+    if not (insurance_intent or selected_product or catalog or price):
+        return []
     relevant = relevant_product_facts(question, selected_product)
     ids = {fact["rule_id"].rsplit("-", 1)[0] for fact in relevant}
     facts = [fact for fact in product_catalog_facts() if fact["rule_id"].rsplit("-", 1)[0] in ids]
     facts.extend(relevant)
+    if not (price or catalog or asks_price_comparison(question)):
+        facts = [fact for fact in facts if not fact["rule_id"].endswith("-PRICE")]
     unique = {}
     for fact in facts:
         unique.setdefault(fact.get("rule_id"), fact)

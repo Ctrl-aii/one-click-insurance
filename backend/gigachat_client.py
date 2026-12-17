@@ -2701,6 +2701,38 @@ def _agent_answer_error(question: str, content: str, history, citations, calcula
     return None
 
 
+def explain_confirmed_answer(topic: str, verified: str, *, plan: dict, repair: bool = False) -> str:
+    """Read-only composition request with no user text, conversation or tools."""
+    messages = [
+        {"role":"system","content":(
+            'Ты помощник СпасибоТревел. Твоя задача — собрать удобный ответ из проверенных фактов. '
+            'Выбери самый подходящий заголовок из предложенных (1, 2 или 3), группировку и формат: '
+            'steps для последовательных действий, paragraphs для короткого объяснения. '
+            'Выбери grouping: separate, чтобы каждый факт был отдельным шагом или абзацем, '
+            'либо paired, чтобы сгруппировать соседние факты. Все факты и их порядок приложение сохранит. '
+            'Не пиши сам текст фактов в JSON. Если факт только один, вместо JSON кратко переформулируй его '
+            'обычным русским текстом. Не меняй факты, названия, отрицания и условия. '
+            'При нескольких фактах верни только JSON, например: '
+            '{"heading":2,"layout":"steps","grouping":"separate"}.'
+        )},
+        {"role":"user","content":(
+            f"Тема: {topic}\nДанные для компоновки: " + json.dumps(plan,ensure_ascii=False)
+            + ("\nИсправь только формат: ровно три поля heading, layout, grouping." if repair else "")
+        )},
+    ]
+    token = access_token()
+    response = request_json(
+        CHAT_URL, json.dumps({"model":setting("GIGACHAT_MODEL","GigaChat-2"), "messages":messages,
+                              "temperature":0.05,"max_tokens":300},ensure_ascii=False).encode(),
+        {"Authorization":f"Bearer {token}","Accept":"application/json","Content-Type":"application/json"},
+    )
+    try:
+        message = response["choices"][0]["message"]
+        return message.get("content", "") if isinstance(message,dict) else ""
+    except (TypeError, KeyError, IndexError):
+        return ""
+
+
 def explain_with_tools(question: str, handlers: dict, history: list[dict[str, str]] | None = None, facts: list[dict[str, str]] | None = None, claim_result: dict | None = None, function_names: list[str] | None = None, max_tool_calls: int = MAX_TOOL_CALLS) -> dict:
     if not isinstance(question, str) or not question.strip():
         raise GigaChatError("Пустой вопрос.")

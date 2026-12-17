@@ -56,12 +56,25 @@ RAIL_TERMS = re.compile(r"\b(?:ж\s*[/.-]?\s*д|железнодорож\w*|рж
 OWN_LIST = re.compile(r"(?:мои|моих|сохраненные|все мои)\s+(?:поездк\w*|билет\w*|рейс\w*)|(?:какие|сколько)\s+у\s+меня\s+(?:поездк\w*|билет\w*|рейс\w*)")
 PRIVATE_DETAIL = re.compile(r"\b[\w.%+-]+@[\w.-]+\.[a-z]{2,}\b|\b(?:\d[ -]?){10,19}\b", re.I)
 
+AIR_TICKET = re.compile(r"\bавиа[- ]?билет\w*\b|\bбилет\w*\s+(?:на|для)\s+(?:самолет|авиарейс|рейс|перелет)\w*\b")
+TICKET_ACTION = re.compile(r"\b(?:куп\w*|покуп\w*|иск\w*|ищ\w*|поиск\w*|найт\w*|подоб\w*|забронирова\w*|оформ\w*)\b")
+POLICY_ACTION = re.compile(r"\b(?:куп\w*|покуп\w*|оформ\w*)\s+(?:(?:учебн\w*|страхов\w*)\s+)?(?:полис|страховк)\w*")
+NON_TRAVEL_TICKET = re.compile(r"\bбилет\w*\s+(?:в|на)\s+(?:кино|театр|кинозал|концерт|матч|фестиваль|музе|выставк)\w*")
+
+
 def safe_text(value):
     return normalize_query(unicodedata.normalize("NFKC", value).casefold())
 
 def public_brief(question):
     text = safe_text(question)
     tags = [label for pattern, label in CONCEPTS if re.search(pattern, text)]
+    # Do not collapse a recognized flight-ticket purchase into a generic
+    # insurance checkout task before the provider sees the request.
+    if AIR_TICKET.search(text) and TICKET_ACTION.search(text):
+        tags = [tag for tag in tags if tag != "оформление билета или полиса"]
+        tags.insert(0, "поиск и покупка авиабилета")
+        if POLICY_ACTION.search(text):
+            tags.insert(1, "оформление учебного страхового полиса")
     times = re.findall(r"(?<!\d)(\d{1,3})\s*(час\w*|мин\w*)\b", text)[:3]
     tags += [f"{n} {'ч' if unit.startswith('час') else 'мин'}" for n, unit in times]
     # Closed labels retain common route/time qualifiers; typed date values are
@@ -98,7 +111,9 @@ def navigation_reply(text, history=None):
         return "Откройте ИИ-помощник и нажмите кнопку «Новый чат» (+) вверху. Предыдущий диалог останется в списке «Переключить чат» в этом браузере."
     if chat and re.search(r"истори|стар\w*|предыдущ\w*|прошл\w*|переключ|сохраненн", text) and re.search(r"где|посмотр|найти|откры|переключ|верну", text):
         return "Откройте ИИ-помощник и выберите нужный диалог в списке «Переключить чат» вверху. История хранится в этом браузере; на другом устройстве её не будет."
-    if not NAV.search(text):
+    air_ticket_action = bool(AIR_TICKET.search(text) and TICKET_ACTION.search(text) and not POLICY_ACTION.search(text))
+    starts_here = re.search(r"\b(?:с чего начать|первый шаг|как начать|что сначала)\b",text)
+    if not NAV.search(text) and not (air_ticket_action and starts_here):
         return None
     if re.search(r"город\w*|вылет\w*.{0,15}прилет|откуда.{0,15}куда|направлен|пункт\w*.{0,30}(?:отправлен|назначен)", text) and re.search(r"местами|наоборот|перестав|обмен|помен|сменить", text):
         return "На главной в поиске «Авиа» нажмите кнопку со стрелками «Поменять города местами» рядом с полями маршрута."
@@ -112,7 +127,8 @@ def navigation_reply(text, history=None):
         return "Нажмите значок «Профиль» в верхнем меню и выберите «Вход». Для нового аккаунта рядом есть «Регистрация»."
     if re.search(r"дат\w*|календар", text) and re.search(r"вылет|рейс|поиск|билет|поездк", text) and re.search(r"выбр|помен|указ|ввод|найти|наж", text) and not re.search(r"расчис|перенес|подтверж", text):
         return "На главной в форме «Авиа» нажмите на поле даты. В окне «Даты поездки» выберите дату вылета и подтвердите."
-    if re.search(r"авиабилет|билет|рейс|перелет", text) and re.search(r"поиск|ищ|искать|найти|начать|шаг", text) and not re.search(r"\b(?:из|от)\s+[а-я-]+\s+(?:в|до)\s+|сегодня|завтра|ближайш|расписан|статус|подтверж", text):
+    search_help = re.search(r"авиабилет|билет|рейс|перелет", text) and re.search(r"поиск|ищ|искать|найти|начать|шаг", text)
+    if (air_ticket_action or search_help) and not re.search(r"\b(?:из|от)\s+[а-я-]+\s+(?:в|до)\s+|сегодня|завтра|ближайш|расписан|статус|подтверж", text):
         return "На главной выберите «Авиа», укажите города вылета и прилёта, дату и число пассажиров, затем нажмите «Найти билеты»."
     return None
 
@@ -134,10 +150,35 @@ def travel_guide(text):
         return ("Калькулятор берёт условия выбранной учебной карточки и длительность задержки в минутах. "
                 "Укажите данные рейса и какие подтверждения есть. Сумму и статус считает программа, а не GigaChat. "
                 "Цена полиса и возможная выплата — разные вещи; расчёт не отправляет заявление и не подтверждает выплату.")
-    personal = re.search(r"\b(?:мой|моего|моей|моем|мо[её]|этот|этом|выбран\w*|сегодня|завтра|сейчас|показан\w*)\b", text)
-    if (not personal and not asks_for_trip_specific_context(text) and re.search(r"видимост|туман", text)
-            and re.search(r"почему|как .{0,55}влия|чем .{0,35}опас", text)
-            and not re.search(r"выплат|страх|расчет", text)):
+    flight = re.search(r"рейс|вылет|самолет|аэропорт|авиакомпан|перевозчик",text)
+    disruption = re.search(r"задерж|отлож|перен[ео]с",text)
+    personal = re.search(r"\b(?:мой|моего|моей|моем|мо[её]|этот|этом|выбран\w*|сегодня|завтра|сейчас|показан\w*|карточк\w*|виджет\w*|[a-z]{2}[- ]?\d{2,4})\b", text)
+    weather = re.search(r"погод|прогноз|метеосвод|видимост|туман|ветр|метел|снег",text)
+    # A request for the official source is different from asking us to look up a
+    # named flight or interpret a private displayed-weather snapshot.
+    if (flight and re.search(r"где|как (?:мне |нам )?(?:узнать|проверить|посмотреть)",text)
+            and re.search(r"статус|фактич|на самом деле|что происходит|вылетел ли|состоялся ли",text)
+            and not re.search(r"выплат|полис|расчет",text)):
+        return ("Фактический статус проверьте на онлайн-табло аэропорта или в приложении авиакомпании. "
+                "Для поиска используйте номер рейса; не путайте подтверждённый статус с плановым расписанием или прогнозом.")
+    if (not personal and weather and re.search(r"значит|означа|подтвержда|доказыва|счита\w*|призна\w*",text)
+            and re.search(r"задерж|отмен",text) and not re.search(r"страх|полис|выплат|справк",text)):
+        return ("Нет. Прогноз показывает возможный погодный риск, а не подтверждает задержку или отмену. "
+                "Фактический статус конкретного рейса проверьте на табло аэропорта или у авиакомпании.")
+    document_list = re.search(r"документ|посадочн|маршрутн|чек",text) and re.search(r"сохран|собра|остав|взять|не потер",text)
+    event_proof = re.search(r"\bчем\b.{0,26}подтверд|каки\w*.{0,16}(?:доказательств|подтверждени)",text)
+    if flight and disruption and (document_list or event_proof):
+        return ("Сохраните билет или маршрутную квитанцию и посадочный талон. Запросите у авиакомпании "
+                "справку или другое официальное подтверждение задержки с номером рейса и временем. "
+                "Оповещение о задержке полезно сохранить, но оно не гарантирует выплату по полису.")
+    weather_explain = (not personal and not asks_for_trip_specific_context(text)
+                       and re.search(r"почему|как .{0,55}влия|чем .{0,35}опас|из-за чего",text)
+                       and not re.search(r"выплат|страх|расчет",text))
+    if weather_explain and re.search(r"боков\w*\s+вет[е]?р|вет[е]?р.{0,15}поперек",text):
+        return ("Сильный боковой ветер затрудняет удержание самолёта на линии полосы при взлёте и посадке. "
+                "Если условия выходят за допустимые для самолёта и полосы, экипаж может подождать улучшения погоды "
+                "или использовать другую полосу, если она доступна. Это возможная причина задержки, не подтверждение статуса рейса.")
+    if weather_explain and re.search(r"видимост|туман",text):
         return ("При низкой видимости пилотам сложнее видеть полосу. Аэропорт может увеличить интервалы между рейсами "
                 "или ограничить посадку. Это погодный риск, а не подтверждение задержки или право на выплату. "
                 "Статус конкретного рейса смотрите у перевозчика.")
@@ -147,7 +188,7 @@ def travel_guide(text):
             and re.search(r"(?:подтверждени|справк|отметк).{0,40}(?:задерж|перенос)|(?:задерж|перенос).{0,40}(?:подтверждени|справк|отметк)", text)
             and re.search(r"\b(?:где|как|у кого)\b", text) and re.search(r"взять|получить|запросить|попросить|найти", text)):
         return "Запросите подтверждение задержки у авиакомпании: на стойке перевозчика в аэропорту или через её официальный канал поддержки. Сохраните билет и посадочный талон."
-    if (re.search(r"задерж|(?:вылет|рейс).{0,25}(?:отлож|перенес)|(?:отлож|перенес).{0,25}(?:рейс|вылет)", text) and re.search(r"что (?:мне |нам )?(?:делать|сделать)|как (?:мне )?поступить|мои действия", text)
+    if (flight and disruption and re.search(r"что (?:мне |нам )?(?:делать|сделать)|как (?:мне |нам )?(?:поступить|действовать)|мои действия", text)
             and not re.search(r"альф|евро.?инс|\d|выплат|рассчит|багаж|отмен|причин", text)):
         return ("Проверьте новое время вылета на табло или у авиакомпании и уточните, где ждать посадку. "
                 "Для обращения по страховке запросите подтверждение задержки у перевозчика и сохраните билет, посадочный талон и чеки. "
@@ -156,43 +197,49 @@ def travel_guide(text):
 
 
 def local_reply(question, history=None, product_context=False):
+    return classified_local_reply(question, history, product_context)[0]
+
+
+def classified_local_reply(question, history=None, product_context=False):
+    """A supported public answer may be drafted by the model; hard scope never is."""
+
     text = safe_text(question)
     if re.fullmatch(r"(?:как |где )?(?:сменить|поменять|восстановить|сбросить) (?:свой )?пароль[?!. ]*", text):
-        return "В демо нет восстановления или смены пароля. Для нового учебного аккаунта откройте «Профиль» и выберите «Регистрация». Не отправляйте пароль в чат."
+        return "В демо нет восстановления или смены пароля. Для нового учебного аккаунта откройте «Профиль» и выберите «Регистрация». Не отправляйте пароль в чат.", None
     # The only exception is a static UI instruction about switching/creating a chat.
     # It never reads conversation content or bypasses any other private marker.
     restricted = list(RESTRICTED.finditer(text))
     if PRIVATE_DETAIL.search(text) or any(not m.group().startswith("переписк") for m in restricted):
-        return PRIVATE
-    if TECH.search(text):
-        return SCOPE
+        return PRIVATE, None
+    if TECH.search(text) or (NON_TRAVEL_TICKET.search(text) and not AIR_TICKET.search(text)):
+        return SCOPE, None
     nav = navigation_reply(text, history)
     if restricted and not (nav and CHAT.search(text) and NEW_CHAT.search(text)):
-        return PRIVATE
+        return PRIVATE, None
     if nav:
-        return nav
+        return nav, "navigation"
     guide = travel_guide(text)
     if guide:
-        return guide
+        return guide, "guidance"
     if RAIL_TERMS.search(text):
-        return RAIL
+        return RAIL, "guidance"
     if OWN_LIST.search(text):
-        return "Свои билеты и сохранённые поездки можно открыть в разделе «Мои поездки» после входа. Я не передаю список поездок внешней модели."
+        return "Свои билеты и сохранённые поездки можно открыть в разделе «Мои поездки» после входа. Я не передаю список поездок внешней модели.", None
     social = conversational_answer(question)
     if social:
-        return social
+        return social, None
     if payout_followup(question, history)[0]:
-        return None
+        return None, None
     # Short follow-ups may borrow a recognized topic, not arbitrary history.
     context = contextualize_question(question, history)
     if asks_for_trip_specific_context(question, history) or asks_about_recommendation(question) or DOMAIN.search(text) or context != question.strip() and DOMAIN.search(safe_text(context)):
-        return None
+        return None, None
     if history and len(text.split()) <= 12 and re.search(r"(?:чем они|другие|вариант|у него|у моей|отлич|второй|стоимость|дешевле|дороже|на четыре)",text):
         if any(DOMAIN.search(safe_text(turn.get("content",""))) for turn in history[-12:] if turn.get("role")=="user"):
-            return None
+            return None, None
     if product_context and re.fullmatch(r"(?:а )?(?:сколько|дешевле|дороже|подробнее|почему)[?!. ]*", text):
-        return None
-    return SCOPE
+        return None, None
+    return SCOPE, None
 
 def local_packet(answer):
     return {"answer":answer, "mode":"LOCAL", "mode_reason":"local_rule", "citations":[], "tool_calls":[], "tool_statuses":[],

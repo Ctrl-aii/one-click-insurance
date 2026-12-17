@@ -17,7 +17,8 @@ from pydantic import BaseModel, Field
 from backend.gigachat_client import GigaChatError, asks_for_live_flight_status, configured as gigachat_configured, explain as gigachat_explain, explain_general as gigachat_explain_general, explain_with_tools as gigachat_explain_with_tools, grounded_guard_fallback
 from backend.assistant_contract import History, public_trip, trip_fact
 from backend.assistant_answers import grounded_policy_reply
-from backend.assistant_scope import local_reply, local_packet, public_brief
+from backend.assistant_scope import classified_local_reply, local_packet, public_brief
+from backend.assistant_render import CALCULATION, POLICY, render_public_answer
 from backend.ai_budget import model_budget
 from backend.gigachat_config import GIGACHAT_RUNTIME_VERSION
 from backend.official_web import search_official
@@ -582,19 +583,26 @@ def answer_mvp_question(request: MvpAssistantRequest, browser_request: Request =
         if not policy:
             raise HTTPException(status_code=404, detail="Учебный полис не найден.")
 
-    # Resolve basic navigation, unsupported products and privacy before retrieval, model or web.
-    early = local_reply(request.question, request.history, bool(request.product_id or policy))
+    caller = "ip:" + (browser_request.client.host if browser_request and browser_request.client else "local")
+
+    def confirmed(packet, kind):
+        rendered = render_public_answer(packet, kind, consent=request.external_ai_consent,
+                                        configured=gigachat_configured, admit=model_budget.admit, caller=caller)
+        return {**rendered, "policy_version":MVP_POLICY_VERSION, "flight_data_status":"SIMULATED",
+                "claim_result":packet.get("calculation")}
+
+    # Refusals and private/account-sensitive requests are resolved before model use.
+    early, kind = classified_local_reply(request.question, request.history, bool(request.product_id or policy))
     if early:
-        return {**local_packet(early), "policy_version": MVP_POLICY_VERSION,
-                "flight_data_status": "SIMULATED", "claim_result": None}
+        return confirmed(local_packet(early), kind)
 
     if not policy and not contextual_plan(request.question, request.history):
         resolved = contextual_payout(request.question, request.history, request.product_id)
         if resolved:
-            return {**resolved, "policy_version": MVP_POLICY_VERSION, "flight_data_status":"SIMULATED", "claim_result":resolved["calculation"]}
+            return confirmed(resolved, CALCULATION)
         answer = grounded_policy_reply(request.question, request.history, request.product_id)
         if answer:
-            return {**local_packet(answer), "policy_version": MVP_POLICY_VERSION, "flight_data_status":"SIMULATED", "claim_result":None}
+            return confirmed(local_packet(answer), POLICY)
 
     if not policy and (widget_reference(request.question, request.history) or asks_about_recommendation(request.question)
                        or use_preview_trip and re.search(r"погод|прогноз|видимост|риск", request.question.casefold())):
@@ -616,12 +624,16 @@ def answer_mvp_question(request: MvpAssistantRequest, browser_request: Request =
     guest_calc = None
     if modern and (names or request.product_id or asks_for_product_catalog(topic)):
         tools = build_mvp_assistant_tools(request.question, request.history, None, selected_product_id=selected)
-        guest_calc = (chat_payout(request.question, request.history, tools, selected) or {}).get("calculation")
+        estimate = chat_payout(request.question, request.history, tools, selected) or {}
+        guest_calc = estimate.get("calculation")
+        if guest_calc:
+            return confirmed({**local_packet(chat_calculation_text(guest_calc)), "calculation":guest_calc,
+                              "citations":estimate.get("citations", []), "source_status":"SIMULATED"}, CALCULATION)
     agent_failure = False
     agent_error = ""
     if request.external_ai_consent and gigachat_configured():
         try:
-            if not model_budget.admit("ip:" + (browser_request.client.host if browser_request and browser_request.client else "local")):
+            if not model_budget.admit(caller):
                 raise GigaChatError("Достигнут лимит внешних ответов.")
             policy_data = dict(policy) if policy else None
             try:
@@ -662,9 +674,9 @@ def answer_mvp_question(request: MvpAssistantRequest, browser_request: Request =
                 facts=context_facts,
                 claim_result=claim_result,
             )
-            if result.get("mode") == "FALLBACK" and modern and (guest_calc or catalog or names and asks_product_price(topic)) and not use_preview_trip:
-                result["answer"] = chat_calculation_text(guest_calc) if guest_calc else local_product_answer(list(PRODUCTS) if catalog else names, topic)
-                result["calculation"] = guest_calc
+            if result.get("mode") == "FALLBACK" and modern and (catalog or names and asks_product_price(topic)) and not use_preview_trip:
+                result["answer"] = local_product_answer(list(PRODUCTS) if catalog else names, topic)
+                result["calculation"] = None
             return {
                 "answer": result["answer"], "mode": result.get("mode", "GIGACHAT"),
                 "citations": result.get("citations", []),
@@ -679,10 +691,10 @@ def answer_mvp_question(request: MvpAssistantRequest, browser_request: Request =
             agent_failure = True
             agent_error = str(error)
 
-    if modern and (guest_calc or catalog or names and asks_product_price(topic)) and not use_preview_trip:
+    if modern and (catalog or names and asks_product_price(topic)) and not use_preview_trip:
         chosen = list(PRODUCTS) if catalog else names or [selected]
         return {
-            "answer": chat_calculation_text(guest_calc) if guest_calc else local_product_answer(chosen, topic),
+            "answer": local_product_answer(chosen, topic),
             "mode": "FALLBACK" if agent_failure else "LOCAL", "citations": current_product_context_facts(topic, selected),
             "policy_version": MVP_POLICY_VERSION, "source_status": "SIMULATED", "flight_data_status": "SIMULATED",
             "claim_result": guest_calc,

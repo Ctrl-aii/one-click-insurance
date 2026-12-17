@@ -20,8 +20,9 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
 from pydantic import BaseModel, Field, model_validator
 
 from backend.assistant_contract import History, public_airport, public_city, public_trip, trip_fact
-from backend.assistant_answers import DURATION_TURN, PAYOUT, PICK_PRICE, SAME_CONDITIONS, grounded_policy_reply, other_conditions_met, payout_followup, prior_catalog, recent_user_questions, reports_used_limit
-from backend.assistant_scope import local_reply, local_packet, public_brief
+from backend.assistant_answers import PAYOUT, PICK_PRICE, SAME_CONDITIONS, grounded_policy_reply, other_conditions_met, payout_followup, prior_catalog, recent_user_questions, reports_used_limit, newer_duration_phrase, changed_evidence
+from backend.assistant_scope import classified_local_reply, local_packet, public_brief
+from backend.assistant_render import CALCULATION, POLICY, WEATHER, render_public_answer
 from backend.mvp_rules import delay_minutes_from_hours, evaluate_claim
 from backend.mvp_knowledge import previous_weather_widget, weather_followup_kind, widget_reference, airspace_refund_answer, asks_about_recommendation, asks_for_trip_specific_context, contextualize_question, conversational_answer, project_scope_reply, local_trip_answer, mentioned_plan, retrieve_clauses, retrieve_current_help_clauses
 from backend.gigachat_client import GigaChatError, asks_for_exact_payout, known_delay_minutes, stated_delay_duration_minutes, configured as gigachat_configured, explain as gigachat_explain, explain_general as gigachat_explain_general, explain_calculation as gigachat_explain_calculation, explain_weather as gigachat_explain_weather, explain_with_tools as gigachat_explain_with_tools
@@ -892,15 +893,17 @@ def contextual_payout(question, history, selected=None):
     explicit = mentioned_product_ids(question)
     prior, old_assumption = payout_followup(question, history)
     match_price = PICK_PRICE.search(text)
-    comparing = (
-        not explicit and (re.search(r"\b(?:по ним|по обеим|по обоим|по каждой|по каждому)\b", text)
+    latest_duration = newer_duration_phrase(text)
+    direct_comparison = re.search(r"\bпо (?:каждой|обеим) (?:карточк|страховк)\w*|\bпо (?:каждому|обоим) (?:полис|продукт|тариф)\w*", text)
+    comparing = not explicit and (
+        bool(direct_comparison) or bool(re.search(r"\b(?:по ним|по обеим|по обоим|по каждой|по каждому)\b", text)
         and prior_catalog(history))
     )
     if len(explicit) > 1 or (asks_product_price(text) and not (match_price or comparing)) or re.search(
-        r"возврат|отмен|билет|багаж|пересад|гарант|удво|увелич|гостиниц|отел|расход", text
+        r"возврат|отмен|билет|багаж|пересад|гарант|удво|гостиниц|отел|расход", text
     ):
         return None
-    if len(explicit) == 1 and prior and DURATION_TURN.search(text):
+    if len(explicit) == 1 and prior and latest_duration:
         ids = explicit
     elif explicit:
         return None
@@ -909,20 +912,20 @@ def contextual_payout(question, history, selected=None):
         ids = [pick(PRODUCTS, key=lambda pid: PRODUCTS[pid]["price_rub"])]
     elif comparing and (PAYOUT.search(text) or re.search(r"сколько|какая сумма", text)):
         ids = list(PRODUCTS)
-    elif prior and DURATION_TURN.search(text):
+    elif prior and latest_duration:
         ids = [prior]
-    elif selected in PRODUCTS and not list(recent_user_questions(history)) and DURATION_TURN.search(text) and PAYOUT.search(text):
+    elif selected in PRODUCTS and not list(recent_user_questions(history)) and latest_duration and PAYOUT.search(text):
         ids = [selected]
     else:
         return None
     # Do not recycle a duration or draft calculation from any earlier message.
-    minutes = stated_delay_duration_minutes(question)
+    minutes = stated_delay_duration_minutes(latest_duration or question)
     if minutes is None or not 0 <= minutes <= 4320:
         return None
-    new_evidence = re.search(r"справк|подтвержд|территор|чартер|уже|\bнет\b|\bбез\b|не выполн|не соблюд", text)
+    new_evidence = changed_evidence(text)
     same_card = prior and ids == [prior]
     assume = not new_evidence and (other_conditions_met(text) or bool(
-        same_card and old_assumption and (SAME_CONDITIONS.search(text) or DURATION_TURN.search(text))
+        same_card and old_assumption and (SAME_CONDITIONS.search(text) or latest_duration)
     ))
     calculation_prompt = "Учебная выплата за задержку."
     if assume:
@@ -1214,9 +1217,12 @@ def build_assistant_tools(account_id: str, trip: dict | None, policy: dict | Non
 
 @router.post("/assistant/flight-advice", dependencies=[Depends(require_browser_request)])
 def flight_advice(body: FlightAdviceInput, request: Request = None):
-    early = local_reply(body.question)
+    early, kind = classified_local_reply(body.question)
     if early:
-        return {**local_packet(early), "source": "", "city": None, "date": None}
+        packet = render_public_answer(local_packet(early), kind, consent=body.external_ai_consent,
+                                      configured=gigachat_configured, admit=model_budget.admit,
+                                      caller="ip:" + (request.client.host if request and request.client else "local"))
+        return {**packet, "source": "", "city": None, "date": None}
     city_name = question_destination(body.question)
     place = resolve_question_city(city_name) if city_name else resolve_place(body.destination_id) if body.destination_id else None
     origin_name = question_origin(body.question)
@@ -1288,9 +1294,13 @@ def assistant(body: AssistantInput, account_id: str = Depends(user_id)):
     # Narrow UI action: never turn arbitrary input into a contextual query.
     if body.entry_point == "widget_benefit" and question in {"Почему мне это полезно?", "Почему страховка полезна для моей поездки?"}:
         question = "Почему страховка полезна для моей поездки?"
-    early = local_reply(question, body.history, bool(body.product_id or policy))
+    def confirmed(packet, kind):
+        return render_public_answer(packet, kind, consent=body.external_ai_consent,
+                                    configured=gigachat_configured, admit=model_budget.admit, caller="user:" + account_id)
+
+    early, kind = classified_local_reply(question, body.history, bool(body.product_id or policy))
     if early:
-        return local_packet(early)
+        return confirmed(local_packet(early), kind)
     trip_data = dict(trip)
     policy_data = dict(policy) if policy else None
     selected_product_id = (policy_data or {}).get("product_id") if policy_data else body.product_id
@@ -1304,10 +1314,10 @@ def assistant(body: AssistantInput, account_id: str = Depends(user_id)):
     if not body.claim_request and (not policy_data or policy_data.get("product_id") in PRODUCTS):
         resolved = contextual_payout(question, body.history, selected_product_id)
         if resolved:
-            return resolved
+            return confirmed(resolved, CALCULATION)
         answer = grounded_policy_reply(question, body.history, selected_product_id)
         if answer:
-            return local_packet(answer)
+            return confirmed(local_packet(answer), POLICY)
     context_facts = []
     context_facts.append({
         "rule_id": "WEATHER-INSURANCE-BOUNDARY",
@@ -1345,7 +1355,7 @@ def assistant(body: AssistantInput, account_id: str = Depends(user_id)):
                 roles = list(dict.fromkeys(a.get("role") for a in displayed_weather.get("airports", []) if a.get("risk_factors") and a.get("role")))
                 lead = ("Погодный фактор отмечен на этапе «" + roles[0].lower() + "». " if len(roles) == 1 else "")
                 answer = lead + weather_fact["weather_evidence"] + " " + bounds
-            return {**local_packet(answer), "mode_reason":"displayed_weather_followup", "citations":[weather_fact]}
+            return confirmed({**local_packet(answer), "mode_reason":"displayed_weather_followup", "citations":[weather_fact]}, WEATHER)
         weather_fact["include_benefit"] = bool(
             re.search(r"страх|полис|выплат|компенсац", question.casefold())
             or re.fullmatch(r"(?:а )?(?:почему|зачем|чем) (?:мне )?это (?:полезно|нужно)[?!. ]*", question.casefold())
@@ -1393,6 +1403,9 @@ def assistant(body: AssistantInput, account_id: str = Depends(user_id)):
     handlers = build_assistant_tools(account_id, trip_data, policy_data, question, body.claim_request.model_dump(exclude_none=True) if body.claim_request else None, calculation, selected_product_id, body.history, displayed_weather)
     estimate = chat_payout(question, body.history, handlers, selected_product_id, use_history=not body.claim_request)
     question_calculation = (estimate or {}).get("calculation")
+    if question_calculation and not body.claim_request and not weather_fact:
+        return confirmed({**local_packet(chat_calculation_text(question_calculation)), "calculation":question_calculation,
+                          "citations":(estimate or {}).get("citations", []), "source_status":"SIMULATED"}, CALCULATION)
     if question_calculation and (question_calculation.get("hypothetical") or question_calculation.get("status") == "COMPARISON" and all(c.get("hypothetical") for c in question_calculation.get("calculations", []))):
         calculation = question_calculation
         context_facts = [f for f in context_facts if f.get("rule_id") != "PROGRAM-CALCULATION"] + estimate["citations"]
@@ -1407,6 +1420,10 @@ def assistant(body: AssistantInput, account_id: str = Depends(user_id)):
             allowed = {"get_weather_forecast"}
             context_facts = [f for f in context_facts if f["rule_id"] in {"SELECTED-FLIGHT-WEATHER","SELECTED-TRIP-CONTEXT"}]
         handlers = {k:v for k,v in handlers.items() if k in allowed}
+    if calculation:
+        # A previously computed result is immutable during its explanation.
+        handlers = {name: handler for name,handler in handlers.items()
+                    if name not in {"calculate_demo_claim","compare_demo_claims"}}
     if body.external_ai_consent and configured:
         mode, reason = "FALLBACK", "provider_unavailable"
         try:
@@ -1416,7 +1433,7 @@ def assistant(body: AssistantInput, account_id: str = Depends(user_id)):
             result = gigachat_explain_with_tools(question, handlers, history=body.history, facts=context_facts, claim_result=calculation)
             if weather_fact and displayed_weather.get("checked_at") and displayed_weather["checked_at"] not in result["answer"]:
                 result["answer"] += " Снимок получен: " + displayed_weather["checked_at"] + "."
-            return {"mode": result.get("mode", "GIGACHAT"), "mode_reason": {"GIGACHAT":"provider_answer", "FALLBACK":"validation", "LOCAL":"local_rule"}.get(result.get("mode","GIGACHAT")), "answer": result["answer"], "citations": result.get("citations", []), "calculation": result.get("calculation") or calculation, "tool_calls": result.get("tool_calls", []), "tool_statuses": result.get("tool_statuses", [])}
+            return {"mode": result.get("mode", "GIGACHAT"), "mode_reason": {"GIGACHAT":"provider_answer", "FALLBACK":"validation", "LOCAL":"local_rule"}.get(result.get("mode","GIGACHAT")), "answer": result["answer"], "citations": result.get("citations", []), "calculation": calculation or result.get("calculation"), "tool_calls": result.get("tool_calls", []), "tool_statuses": result.get("tool_statuses", [])}
         except GigaChatError:
             pass
     calculation = question_calculation or calculation

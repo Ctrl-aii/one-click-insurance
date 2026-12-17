@@ -10,11 +10,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 from unittest.mock import patch
 
-from backend import product_api, server
+from backend import assistant_render, product_api, server
 from backend.ai_budget import TurnBudget
 from backend.gigachat_client import GigaChatError
 from backend.ticket_pdf import ticket_pdf
 from tests.asgi_client import ASGITestClient
+from tests.test_travel_assistant_contract import confirmed_plan
 
 
 class AuditFixes(unittest.TestCase):
@@ -29,6 +30,7 @@ class AuditFixes(unittest.TestCase):
         self.c=stack.enter_context(ASGITestClient(server.app))
         stack.enter_context(patch.object(server,"search_official",return_value=[]))
         stack.enter_context(patch.object(server,"model_budget",TurnBudget()))
+        stack.enter_context(patch.object(product_api,"model_budget",TurnBudget()))
 
     def ask(self,question,history=(),consent=False,**extra):
         r=self.c.post("/api/mvp/assistant",json={"question":question,"history":list(history),"external_ai_consent":consent,**extra})
@@ -36,7 +38,7 @@ class AuditFixes(unittest.TestCase):
 
     def test_guest_calculator_and_catalog_modes(self):
         for configured in (False,True):
-            with self.subTest(configured), patch.object(server,"gigachat_configured",return_value=configured), patch.object(server,"gigachat_explain_with_tools",side_effect=GigaChatError("offline")) as transport:
+            with self.subTest(configured), patch.object(server,"gigachat_configured",return_value=configured), patch.object(server,"gigachat_explain_with_tools",side_effect=GigaChatError("offline")) as transport, patch.object(assistant_render,"explain_confirmed_answer",side_effect=GigaChatError("offline")) as draft:
                 history=[]
                 for q, expected in [
                     ("Какие есть страховки?",("Классик","Евроинс")),("А ещё варианты?",("Альфа","Евроинс")),
@@ -58,14 +60,14 @@ class AuditFixes(unittest.TestCase):
                 previous=[{"role":"user","content":last},{"role":"assistant","content":"Альфа: 3 750 ₽ по условиям примера."}]
                 r=self.ask("А сколько стоит Евроинс?",previous,consent=True)
                 self.assertIsNone(r.get("claim_result")); self.assertIn("428,66",r["answer"])
-                self.assertEqual(transport.call_count,10 if configured else 0)
+                self.assertEqual(transport.call_count,5 if configured else 0)
+                self.assertEqual(draft.call_count,5 if configured else 0)
 
     def test_consent_defaults_off_and_program_facts_reach_model(self):
-        def fake(question, handlers, **kwargs):
-            result=kwargs["claim_result"]
-            self.assertEqual(result["amount"],50)
-            return {"answer":"Тестовый ответ", "citations":[]}
-        with patch.object(server,"gigachat_configured",return_value=True), patch.object(server,"gigachat_explain_with_tools",side_effect=fake) as transport:
+        def fake(_kind,text,*,plan,**kwargs):
+            self.assertIn("50 €",text)
+            return confirmed_plan(_kind,text,plan=plan,**kwargs)
+        with patch.object(server,"gigachat_configured",return_value=True), patch.object(assistant_render,"explain_confirmed_answer",side_effect=fake) as transport:
             self.assertEqual(self.ask("Какие есть страховки?")["mode"],"LOCAL")
             transport.assert_not_called()
             self.assertEqual(self.ask("По Евроинсу сколько выплатят при 4 часах, если все условия выполнены?",consent=True)["mode"],"GIGACHAT")
@@ -78,7 +80,7 @@ class AuditFixes(unittest.TestCase):
         place=lambda i:{"id":i,"name":str(i),"latitude":50.+i,"longitude":49.,"country_code":"RU"}
         with patch.object(product_api,"resolve_place",side_effect=place):
             trip=client.post("/api/v2/trips",headers=headers,json={"origin_id":1,"destination_id":2,"flight_number":"SU123","departure_date":product_api.calendar_today("UTC").isoformat()}).json()
-        with patch.object(product_api,"gigachat_configured",return_value=True),patch.object(product_api,"gigachat_explain_with_tools",side_effect=GigaChatError("offline")) as provider:
+        with patch.object(product_api,"gigachat_configured",return_value=True),patch.object(assistant_render,"explain_confirmed_answer",side_effect=GigaChatError("offline")) as provider:
             common={"trip_id":trip["id"], "question":"Сколько выплатят по Альфе при задержке 6 часов, если остальные условия выполнены?"}
             for consent in (False,True):
                 body={**common,"external_ai_consent":True} if consent else common

@@ -60,25 +60,25 @@ class ProviderReliability(unittest.TestCase):
             return io.BytesIO(json.dumps({"segments":[direct,mixed] if data == 'mixed' else [direct]}).encode())
         opener=Mock(); opener.open.side_effect=read
         with patch.object(rasp,"build_opener",return_value=opener), patch.object(rasp,"setting",return_value="fixture"), rasp.search_window():
-            result=rasp.search_itineraries({"latitude":1,"longitude":3},{"latitude":2,"longitude":4},day)
+            result=rasp.search({"latitude":1,"longitude":3},{"latitude":2,"longitude":4},day)
         return events,result
 
-    def test_retry_same_mixed_query_then_get_both_types(self):
-        events,(flights,connections,complete)=self.schedule(iter([failure(502),'mixed']))
-        self.assertEqual((len(flights),len(connections),complete), (1,1,True))
-        self.assertEqual(events,['city','city','true','true'])
+    def test_retry_same_direct_query_filters_unexpected_transfer_rows(self):
+        events, flights = self.schedule(iter([failure(502), 'mixed']))
+        self.assertEqual(len(flights), 1)
+        self.assertEqual(events, ['city','city','false','false'])
 
-    def test_repeated_outage_keeps_direct_only_without_requerying_city(self):
-        events,(flights,connections,complete)=self.schedule(iter([failure(503),failure(503),'direct']))
-        self.assertEqual((len(flights),connections,complete), (1,[],False))
-        self.assertEqual(events,['city','city','true','true','false'])
+    def test_repeated_outage_does_not_send_a_second_query_type(self):
+        with self.assertRaises(HTTPError) as error:
+            self.schedule(iter([failure(503), failure(503), 'direct']))
+        self.assertEqual(error.exception.code, 503)
 
     def test_settlement_errors_not_empty_or_cached(self):
         place={"latitude":1,"longitude":3}
         for data in ({}, {"error":{}}, {"type":"settlement"}, {"type":"settlement","code":[]}, {"type":"station","code":"s123"}):
             with patch.object(rasp,"request_json",return_value=data) as source:
                 with self.assertRaises(rasp.SettlementUnavailable):
-                    rasp.search_itineraries(place, place, date.today())
+                    rasp.search(place, place, date.today())
                 source.assert_called_once()
         with patch.object(rasp,"request_json",side_effect=failure(404)):
             with self.assertRaises(rasp.SettlementNotFound): rasp.city_code(place)

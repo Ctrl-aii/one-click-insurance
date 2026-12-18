@@ -111,7 +111,6 @@ def main():
         rasp.has_airport = rasp.configured = lambda *a:True
         rasp.airport_coordinates = lambda name,lat,lon:{"latitude":lat,"longitude":lon}
         rasp.search = lambda *a: rows
-        rasp.search_itineraries = lambda *a:(rows,[],True)
         api.gigachat_configured = server.gigachat_configured = lambda:False
         with socket.socket() as sock:
             sock.bind(("127.0.0.1",0))

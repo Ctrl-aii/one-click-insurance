@@ -276,7 +276,6 @@ def main():
         rasp.configured = lambda: True
         rasp.airport_coordinates = lambda name, lat, lon: {"latitude": lat, "longitude": lon}
         rasp.search = lambda *args: FLIGHTS
-        rasp.search_itineraries = lambda *args: (rasp.search(*args), [], True)
         with socket.socket() as sock:
             sock.bind(("127.0.0.1", 0))
             base = "http://127.0.0.1:" + str(sock.getsockname()[1])

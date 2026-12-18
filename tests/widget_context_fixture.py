@@ -1,6 +1,5 @@
 """Synthetic provider boundaries; the real windowing, scoring and database paths still run."""
 from datetime import datetime, timedelta, timezone
-from tests.test_connections import sample
 from urllib.parse import parse_qs, urlsplit
 from unittest.mock import patch
 
@@ -11,14 +10,19 @@ TOWNS = [
 ]
 
 
+def direct_schedule_row(day, number, origin_airport="Шереметьево", destination_airport="Казань"):
+    """Provider-shaped row for HTTP tests unrelated to schedule lookup itself."""
+    return dict(number=number, carrier="Учебный перевозчик", origin_airport=origin_airport,
+                destination_airport=destination_airport,
+                departure=f"{day}T10:00:00+03:00", arrival=f"{day}T12:00:00+03:00")
+
+
 def setup_sources(stack, api, server):
     original = api.flight_weather_advice
     def schedule(origin, destination, day):
         return [dict(number="SU123" if destination["id"]==2 else "SU456", carrier="Учебный перевозчик",
                      origin_airport="Шереметьево", destination_airport="Хибины" if destination["id"]==2 else "Казань",
                      departure=day.isoformat()+"T10:00:00+03:00", arrival=day.isoformat()+"T15:00:00+03:00")]
-    def connections(origin, destination, day):
-        return api.rasp._connections([sample(day)], day) if destination["id"] == 2 else []
     def data(url):
         q=parse_qs(urlsplit(url).query)
         if "geocoding" in url:
@@ -33,7 +37,7 @@ def setup_sources(stack, api, server):
         return {**result,"demo":True, "source":"Демо-сценарий", "status":"SIMULATED"}
     for owner, key, value in [
         (api,"resolve_place",lambda i:TOWNS[i-1]), (api.rasp,"configured",lambda:True),
-        (api.rasp,"search",schedule),(api.rasp,"search_connections",connections),(api.rasp,"search_itineraries",lambda *a:(schedule(*a), connections(*a), True)),(api.rasp,"has_airport",lambda *a:True),
+        (api.rasp,"search",schedule),(api.rasp,"has_airport",lambda *a:True),
         (api.rasp,"airport_coordinates",lambda _,lat,lon:{"latitude":lat,"longitude":lon}),
         (api,"fetch_json",data),(api,"flight_weather_advice",forecast),
         (api,"gigachat_configured",lambda:False),(server,"gigachat_configured",lambda:False),

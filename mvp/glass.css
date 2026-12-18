@@ -2,26 +2,39 @@
 :root {
   --ink: #171d20;
   --muted: #50615e;
-  --action: #087545;
-  --line: rgba(67, 117, 111, .20);
-  --field: rgba(241, 242, 247, .88);
-  --surface: rgba(255,255,255,.85);
-  --surface-solid: #fcfefd;
-  --green-glass: linear-gradient(126deg,rgba(244,251,238,.92),rgba(223,244,241,.90));
-  --brand: radial-gradient(ellipse at 8% 0%,#76d8af7a,transparent 36%),
-    linear-gradient(144deg,#15825d,#00735a 58%,#008467);
-  --action-gradient: linear-gradient(174deg,#0c825f 0%,#007453 46%,#006346 88%,#087957);
-  --date-selected: linear-gradient(135deg,#08835f,#007954);
-  --insurance-jade: linear-gradient(140deg,#70c98b,#36aa72 48%,#168451);
-  --action-soft: linear-gradient(135deg,#f7fcf9,#e2f3ea);
-  --support-soft: linear-gradient(115deg,#e1f5ec,#bce4d5);
-  --assistant-orb: radial-gradient(ellipse at 27% 14%,#c3f7e3 -5%,#60cfa7 13%,transparent 47%),
-    radial-gradient(ellipse at 80% 94%,#4ae0b0,transparent 28%),
-    linear-gradient(145deg,#18a97e,#008454 56%,#006b52);
+  --action: #00684f;
+  --line: #198a701f;
+  --mint-line: #72baa6;
+  --field: linear-gradient(150deg,#f3f8f9,#eaf5f3);
+  --surface: linear-gradient(145deg,#fffffff5,#f4fbf9f0);
+  --surface-solid: #fbfefc;
+  --pearl-inset: linear-gradient(140deg,#ffffff,#f0faf6);
+  --pearl-panel: radial-gradient(ellipse at 108% -12%,#b4efdf75,transparent 58%),
+    linear-gradient(135deg,#fffffff7,#effbf7f0 63%,#e0f7f0f0);
+  --green-glass: var(--pearl-panel);
+  --brand: radial-gradient(ellipse at 16% -16%,#c9ffea95,transparent 49%),
+    radial-gradient(ellipse at 90% 111%,#2ddca985,transparent 46%),
+    linear-gradient(175deg,#009b73,#008265 43%,#006750 82%,#007c61);
+  --action-gradient: radial-gradient(ellipse at 16% -17%,#20b990bc,transparent 51%),
+    linear-gradient(180deg,#009b73 0%,#008366 24%,#007f60 56%,#006e55 89%,#00876a 100%);
+  --action-hover: radial-gradient(ellipse at 18% -15%,#35cea6aa,transparent 51%),
+    linear-gradient(180deg,#00a479,#00866b 24%,#007e60 60%,#006c54 90%,#008e70);
+  --date-selected: radial-gradient(ellipse at 16% -20%,#42d9abaf,transparent 58%),
+    linear-gradient(156deg,#009b73 -4%,#008468 34%,#007f60 71%,#008e6e);
+  --insurance-jade: radial-gradient(ellipse at 18% 0%,#dcffe9a8,transparent 52%),
+    linear-gradient(145deg,#7bd6a0 0%,#3db680 40%,#158757 76%,#0e7047 100%);
+  --action-soft: linear-gradient(162deg,#ffffff 3%,#f0fcf8 53%,#dcf4ea 100%);
+  --support-soft: linear-gradient(166deg,#e9fff7 0%,#c3f4e4 54%,#a1e5d1 100%);
+  --assistant-orb: radial-gradient(ellipse at 25% 12%,#e3fff4 -8%,#91edce 12%,#3ac9a08c 28%,transparent 53%),
+    radial-gradient(ellipse at 79% 100%,#4dedb9d1,transparent 41%),
+    linear-gradient(142deg,#19b889,#008363 55%,#005d49 83%,#008468 100%);
   --dark-button: linear-gradient(118deg,#2c3030,#262929);
-  --edge-glow: inset 0 1px 0 rgba(255,255,255,.85);
-  --shadow-card: var(--edge-glow),0 3px 14px rgba(34,80,76,.09);
-  --shadow-float: var(--edge-glow),0 10px 38px rgba(26,69,67,.16);
+  --edge-glow: inset 0 1px 0 #ffffffea;
+  --shadow-card: var(--edge-glow),0 6px 19px #286e6520;
+  --shadow-float: var(--edge-glow),0 12px 38px #1d645735;
+  --shadow-action: inset 0 1px 0 #b6ffe18a,inset 0 -1px 0 #59dfb573,0 4px 11px #007f602d;
+  --shadow-soft: var(--edge-glow),0 3px 8px #08685015;
+  --focus-ring: #248a73;
   --r-control: 18px; --r-card: 26px; --r-panel: 30px;
   --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 20px; --sp-6: 24px; --sp-8: 32px;
   --font-ui: Arial, "Helvetica Neue", sans-serif;
@@ -30,22 +43,22 @@
   --ease: 160ms cubic-bezier(.2,.8,.2,1);
   --shell: clamp(920px,71vw,1360px);
 }
-body.glass {background:#eef5fa;color:var(--ink);font:var(--type-body)/1.44 var(--font-ui);isolation:isolate}
+body.glass {background:#edf9f6;color:var(--ink);font:var(--type-body)/1.44 var(--font-ui);isolation:isolate}
 .glass .atmosphere {
   position:fixed;inset:0;pointer-events:none;z-index:-1;
-  background: url("sky.svg") no-repeat center / 100% 100%,
-    radial-gradient(ellipse at 87% -10%,#b1e5d7 0,transparent 30%),
-    radial-gradient(ellipse at 6% 96%,#c7eaf0 0,transparent 38%),
-    linear-gradient(125deg,#f3faf9 5%,#edf4fc 39%,#f4f6fc 59%,#e0f4ee);
+  background: url("sky.svg?v=20261218emerald2") no-repeat center / 100% 100%,
+    radial-gradient(ellipse at 87% -10%,#99dfcf 0,transparent 38%),
+    radial-gradient(ellipse at 6% 96%,#bdece1 0,transparent 42%),
+    linear-gradient(126deg,#f5fcfa 5%,#edf7f8 38%,#f3faf9 59%,#dff6ee);
 }
 .glass main {min-height:100vh;min-height:100dvh;background:transparent;padding:0 0 40px;position:relative;z-index:auto}
 .glass main:has(.homeSearchRow) {width:min(calc(100% - 48px),var(--shell))!important;max-width:none!important}
 .glass header {width:100%;display:flex;align-items:center;justify-content:flex-start;flex-wrap:nowrap;gap:clamp(22px,3vw,54px);margin:0;padding:clamp(22px,2.15vw,40px) 0 0;border:0;background:transparent;}
-.glass header .brand {display:inline-flex;align-items:center;flex:none;width:auto;height:clamp(54px,3.8vw,72px);gap:12px;padding:0 clamp(16px,1.3vw,24px);background:var(--brand);border-radius:999px;color:#fff;box-shadow:inset 0 1px 1px #d9fff0b0,inset 0 -1px 1px #49c99d80,0 3px 9px #195e4814;font:700 clamp(21px,1.65vw,31px)/1 var(--font-ui);letter-spacing:-.7px;text-decoration:none}
-.glass header .thanksIcon {width:clamp(33px,2.45vw,45px);height:auto;aspect-ratio:1;border-radius:50%;background:linear-gradient(140deg,#5dc697,#0d8c62 60%,#087452);box-shadow:inset 0 1px 2px #ffffff57}
+.glass header .brand {display:inline-flex;align-items:center;flex:none;width:auto;height:clamp(54px,3.8vw,72px);gap:12px;padding:0 clamp(16px,1.3vw,24px);background:var(--brand);border-radius:999px;color:#fff;box-shadow:var(--shadow-action);font:700 clamp(21px,1.65vw,31px)/1 var(--font-ui);letter-spacing:-.7px;text-decoration:none}
+.glass header .thanksIcon {width:clamp(33px,2.45vw,45px);height:auto;aspect-ratio:1;border-radius:50%;background:radial-gradient(ellipse at 22% 12%,#8eefc9,transparent 53%),linear-gradient(145deg,#17a97d,#007e61);box-shadow:inset 0 1px 2px #ffffff57}
 .glass .headerLinks {display:flex;align-items:center;justify-content:flex-start;gap:clamp(8px,1.2vw,24px);order:0;flex:0 1 auto;margin:0;font:700 clamp(15px,1.10vw,21px)/1 var(--font-ui);letter-spacing:-.2px}
 .glass .headerLinks a {display:grid;place-items:center;min-height:44px;padding:clamp(13px,1.08vw,21px) clamp(13px,1.25vw,24px);text-decoration:none;color:#262d2c;border-radius:21px;white-space:nowrap;transition:background var(--ease),color var(--ease)}
-.glass .headerLinks a.active {color:#116414;background:rgba(222,244,232,.88);box-shadow:0 5px 15px #294b4120,inset 0 1px 0 #ffffffbf}
+.glass .headerLinks a.active {color:var(--action);background:var(--action-soft);box-shadow:var(--shadow-soft)}
 .glass .headerRight {margin-left:auto;display:flex;flex:none}
 .glass .profileIcon {display:grid;place-items:center;width:clamp(46px,3.1vw,58px);height:auto;aspect-ratio:1;padding:clamp(11px,.85vw,15px);border:1px solid #fff9;border-radius:50%;background:#fff;color:var(--ink);min-height:44px}
 .glass #app {margin-top:clamp(20px,3vw,48px)}
@@ -53,8 +66,8 @@ body.glass {background:#eef5fa;color:var(--ink);font:var(--type-body)/1.44 var(-
 .glass #app .homeheading {margin:clamp(43px,4.35vw,78px) 0 12px;padding:0;text-align:center;max-width:none;font:700 var(--type-title)/1.12 var(--font-ui);color:#101518;letter-spacing:-1.6px}
 .glass #app .categories {display:flex;justify-content:center;align-items:start;gap:clamp(16px,2.44vw,43px);margin:0 auto;padding:0;width:100%;max-width:none}
 .glass .modeTile {padding:0;margin:0;width:auto;min-width:0;background:none;color:#292e31;border-radius:var(--r-control);font:700 clamp(15px,1.14vw,20px)/1.24 var(--font-ui);box-shadow:none;text-align:center}
-.glass .modeTile i {display:grid;place-items:center;width:clamp(66px,5.25vw,96px);height:auto;aspect-ratio:1;margin:7px auto 8px;border-radius:28%;background:rgba(255,255,255,.91);color:#51585d;box-shadow:var(--edge-glow);transition:transform var(--ease),background var(--ease)}
-.glass .modeTile.selected i {transform:scale(1.11);background:var(--dark-button);color:white}
+.glass .modeTile i {display:grid;place-items:center;width:clamp(66px,5.25vw,96px);height:auto;aspect-ratio:1;margin:7px auto 8px;border-radius:28%;background:var(--surface);color:#51585d;box-shadow:var(--shadow-soft);transition:transform var(--ease),background var(--ease)}
+.glass .modeTile.selected i {transform:scale(1.11);background:var(--dark-button);color:white;box-shadow:var(--edge-glow)}
 .glass .modeTile svg {display:block;width:40%;height:40%}
 .glass .modeTile:hover,.glass .modeTile:active {background:none;box-shadow:none;filter:none;transform:none}
 .glass .homeSearchRow {display:grid;grid-template-columns:minmax(0,1.43fr) minmax(0,1fr);align-items:stretch;gap:clamp(14px,1vw,18px);width:min(100%,clamp(710px,51.8vw,970px));max-width:none;margin:clamp(34px,2.93vw,56px) auto 0}
@@ -69,50 +82,50 @@ body.glass {background:#eef5fa;color:var(--ink);font:var(--type-body)/1.44 var(-
 .glass .homeSearchRow .pair button {margin:0;min-height:clamp(58px,4.12vw,76px);padding:8px;background:var(--field);color:#171b20;border-radius:21px;font:700 clamp(16px,1.1vw,20px)/1.2 var(--font-ui)}
 .glass .homeSearchRow .pair small {display:block;color:#434f52;font:400 clamp(12px,.9vw,16px)/1.2 var(--font-ui)}
 .glass .homeSearchRow button.black {margin:0;min-height:clamp(50px,3.37vw,64px);padding:12px;background:var(--dark-button);color:white;border-radius:20px;font-size:clamp(16px,1.12vw,21px)}
-.glass .homeSearchRow .assistantBanner {background:radial-gradient(ellipse at 106% 0%,#d4f4e78c,transparent 54%),linear-gradient(125deg,#ffffffed 20%,#edf7f9e8 70%,#f3fcf8e6)!important;border-color:#9fd8c6}
+.glass .homeSearchRow .assistantBanner {background:var(--pearl-panel)!important;border-color:#99d5c6}
 .glass .assistantBannerContent {display:flex;flex-direction:column;flex-wrap:nowrap;align-items:flex-start;justify-content:center;gap:14px;padding:clamp(20px,1.6vw,32px)}
-.glass .assistantBannerIcon {width:clamp(44px,3.35vw,62px);height:auto;aspect-ratio:1;background:var(--assistant-orb);box-shadow:0 5px 12px #00795820}
+.glass .assistantBannerIcon {width:clamp(44px,3.35vw,62px);height:auto;aspect-ratio:1;background:var(--assistant-orb);box-shadow:inset 0 1px 1px #c5ffeb8c,0 5px 12px #00795828}
 .glass .assistantBannerIcon svg{width:53%;height:53%}
 .glass .assistantBannerText {flex:none}
 .glass .assistantBannerText h2 {margin:0 0 6px;font:700 clamp(19px,1.36vw,26px)/1.16 var(--font-ui);letter-spacing:-.65px;color:var(--ink)}
 .glass .assistantBannerText p {margin:0;max-width:28ch;color:#495754;font:400 clamp(15px,.99vw,18px)/1.42 var(--font-ui)}
-.glass .assistantBannerBtn {background:var(--action-gradient)!important;border-radius:999px!important;width:auto!important;min-height:clamp(44px,2.85vw,52px);padding:10px 21px!important;font:700 clamp(15px,.95vw,18px)/1.2 var(--font-ui);box-shadow:none}
+.glass .assistantBannerBtn {background:var(--action-gradient)!important;border-radius:999px!important;width:auto!important;min-height:clamp(44px,2.85vw,52px);padding:10px 21px!important;font:700 clamp(15px,.95vw,18px)/1.2 var(--font-ui);box-shadow:var(--shadow-action)}
 @media (min-width:768px) {
   .glass .assistantBannerBtn {
     align-self:stretch; width:100%!important; min-height:clamp(46px,3.3vw,62px);
-    box-shadow:inset 0 1px 1px #7bd6af91,inset 0 -1px 1px #1ca68285;
+    box-shadow:var(--shadow-action);
   }
 }
-.glass #app .hotbg {display:block;width:calc(100% - 24px);max-width:none;margin:clamp(25px,2vw,40px) auto 0;padding:clamp(20px,1.7vw,32px);border:1.5px solid #fff;border-radius:var(--r-panel);background:linear-gradient(140deg,#e1e9ffcf,#e9eaffbd);box-shadow:var(--edge-glow)}
+.glass #app .hotbg {display:block;width:calc(100% - 24px);max-width:none;margin:clamp(25px,2vw,40px) auto 0;padding:clamp(20px,1.7vw,32px);border:1.5px solid #fff;border-radius:var(--r-panel);background:linear-gradient(140deg,#f1fbffde,#e3f6f3e8 66%,#e9faf3ef);box-shadow:var(--shadow-card)}
 .glass .hotbg h2 {margin:0 0 13px;font-size:clamp(19px,1.35vw,26px);color:var(--ink);letter-spacing:-.6px}
 .glass .hotbg .carousel {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-4);overflow:visible}
-.glass .hotbg .hot {min-width:0;margin:0;padding:20px;border:1px solid #fff;border-radius:20px;background:#ffffffec;box-shadow:var(--shadow-card);color:#25322d}
+.glass .hotbg .hot {min-width:0;margin:0;padding:20px;border:1px solid #fff;border-radius:20px;background:var(--surface);box-shadow:var(--shadow-card);color:#25322d}
 .glass .hotbg .hot h2 {margin:6px 0;color:var(--action)!important}
-.glass .floatingAI {display:grid;place-items:center;width:clamp(56px,4.6vw,84px);height:auto;aspect-ratio:1;right:clamp(20px,1.9vw,42px);bottom:clamp(20px,1.9vw,38px);padding:0;margin:0;border:1px solid #ffffff3b;background:var(--assistant-orb);box-shadow:0 8px 22px #17795628;color:#fff;font-size:clamp(27px,2.2vw,42px)}
+.glass .floatingAI {display:grid;place-items:center;width:clamp(56px,4.6vw,84px);height:auto;aspect-ratio:1;right:clamp(20px,1.9vw,42px);bottom:clamp(20px,1.9vw,38px);padding:0;margin:0;border:1px solid #ffffff3b;background:var(--assistant-orb);box-shadow:inset 0 1px 1px #caffee99,0 8px 22px #006a5035;color:#fff;font-size:clamp(27px,2.2vw,42px)}
 /* Legacy unclassed primary buttons inherit the accessible action gradient.
    Existing component styles still win for neutral and icon-only controls. */
 :where(body.glass) button {background:var(--action-gradient)}
 /* Shared surfaces retain the original layout and meaning of each workflow. */
 .glass #app :is(.flightCard,.passengerCard,.savedTripCard,.productCompareOption,.payoutPanel,.contact,.checkoutSummary,.tripPay,.ticketInsurance,.tripHelp,.ticketCalculatorCard,.confirmInsurance,.bookingCheckout,.sheet,.floatingChat) {border:1px solid var(--line);border-radius:var(--r-card);background:var(--surface);box-shadow:var(--shadow-card)}
 .glass #app :is(.compactInsurance,.ticketBenefits,.confirmBanner) {background:var(--green-glass);border-color:#a6d9cd}
-.glass #app :is(.tripPolicyOption,.productTermNotice,.payoutCondition,.payoutProof,.ticketEstimate) {background:#f4faf7;border:1px solid #d5e7df;border-radius:var(--r-control)}
-.glass #app .tripPolicyOption.isSelected {background:#e5f7ea;border-color:#279868}
+.glass #app :is(.tripPolicyOption,.productTermNotice,.payoutCondition,.payoutProof,.ticketEstimate) {background:var(--pearl-inset);border:1px solid var(--line);border-radius:var(--r-control)}
+.glass #app .tripPolicyOption.isSelected {background:linear-gradient(145deg,#f2fff9,#dcf8eb);border-color:#249977}
 .glass #app :is(.tag,.direct,.payoutBadge,.ticketProductCompactFacts small) {font-family:var(--font-ui)}
-.glass #app :is(.tag,.direct,.payoutBadge){color:#116641;background:#e4f5ea}
+.glass #app :is(.tag,.direct,.payoutBadge){color:var(--action);background:var(--action-soft)}
 .glass #app :is(.weatherAdvice,.payoutOutcome) {box-shadow:var(--edge-glow);border-radius:var(--r-control)}
 .glass #app :is(.payoutAmount,.productComparePrice,.tripPolicyHead b) {color:var(--action)}
-.glass #app :is(.ticketCalculatorAction,.insuranceAction,.outlineInsurance,.authModeSwitch) {border-color:#a3cdbc;color:#096542;background:#f7fcf9}
-.glass #app :is(.productCompareOption button,.payoutCalculate,.tripPay button,.confirmActions button:first-child,.savedTripCard>button,#demoCheckoutSubmit,#flight-auth-form button[type=submit]) {color:white;background:var(--action-gradient);border-radius:var(--r-control)}
-.glass #app :is(input,textarea,select):not([type=checkbox]):not([type=radio]):not(#from):not(#to):not(:where(.chatinput input)) {border-color:var(--line);background:#f6faf8;color:var(--ink);font-family:var(--font-ui)}
-.glass :is(input[type=checkbox],input[type=radio]) {accent-color:#078652}
+.glass #app :is(.ticketCalculatorAction,.insuranceAction,.outlineInsurance,.authModeSwitch) {border-color:var(--mint-line);color:var(--action);background:var(--action-soft);box-shadow:var(--shadow-soft)}
+.glass #app :is(.productCompareOption button,.payoutCalculate,.tripPay button,.confirmActions button:first-child,.savedTripCard>button,#demoCheckoutSubmit,#flight-auth-form button[type=submit]) {color:white;background:var(--action-gradient);border-radius:var(--r-control);box-shadow:var(--shadow-action)}
+.glass #app :is(input,textarea,select):not([type=checkbox]):not([type=radio]):not(#from):not(#to):not(:where(.chatinput input)) {border-color:var(--line);background:var(--pearl-inset);color:var(--ink);font-family:var(--font-ui)}
+.glass :is(input[type=checkbox],input[type=radio]) {accent-color:var(--action)}
 .glass .overlay {background:rgba(22,49,47,.28);z-index:140}
 .glass #app .sheet {background:var(--surface-solid);box-shadow:var(--shadow-float)}
-.glass #app .floatingChat {background:linear-gradient(165deg,#fbfffc,#fff 70%,#edf7f3);box-shadow:var(--shadow-float)}
-.glass .floatingChat .supportComposer {background:#e8f4ee;border:1px solid var(--line);border-radius:19px}
-.glass .floatingChat .chatinput button {background:var(--dark-button)}
-.glass .floatingChat .supportQuickQuestions button {background:#fff;color:#294c40;border-color:#c8ddd3}
+.glass #app .floatingChat {background:linear-gradient(165deg,#fafffd,#ffffff 63%,#eaf9f4);box-shadow:var(--shadow-float)}
+.glass .floatingChat .supportComposer {background:var(--pearl-panel);border:1px solid var(--line);border-radius:19px}
+.glass .floatingChat .chatinput button {background:var(--action-gradient);box-shadow:var(--shadow-action)}
+.glass .floatingChat .supportQuickQuestions button {background:var(--pearl-inset);color:#214f3f;border-color:#b9e1d4;box-shadow:var(--shadow-soft)}
 .glass .floatingChat .answerMode {color:#486959}
-.glass .authTabs {background:#e5efea}
+.glass .authTabs {background:var(--action-soft)}
 .glass .authTabs button.isActive {color:var(--action)}
 .glass .loading {color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card)}
 .glass :is(button,input,select,summary,a,textarea):focus-visible {outline:3px solid #087758!important;outline-offset:3px}
@@ -199,22 +212,22 @@ body.glass {background:#eef5fa;color:var(--ink);font:var(--type-body)/1.44 var(-
 
 /* Related controls use distinct emerald, jade and milk-mint surfaces. */
 .glass .days button.chosen:not(:disabled) {
-  color:#fff; background:var(--date-selected);
+  color:#fff; background:var(--date-selected);box-shadow:inset 0 1px 0 #aeffe179,0 2px 6px #007f601e;
 }
 .glass .days button.chosen:not(:disabled):hover { filter:none; }
 .glass :is(.shield,.confirmShield) { background:var(--insurance-jade); }
-.glass .airline { background:#347c62; }
+.glass .airline { background:linear-gradient(145deg,#1d9a74,#087459); }
 .glass .floatingChat .orb,.glass .floatingChat .bubble.ai::before { background:var(--assistant-orb); }
-.glass .ticketBenefitIcon { color:#26845b; background:#e8f5ed; }
-.glass .successMark { background:linear-gradient(135deg,#4ca77c,#17734f); }
+.glass :is(.ticketBenefitIcon,.confirmBenefit i) { color:var(--action); background:var(--action-soft); }
+.glass .successMark { background:var(--insurance-jade); }
 .glass #app .confirmActions > button {
   min-height:56px; border-radius:var(--r-control);
 }
 .glass #app :is(.confirmActions,.confirmBanner) .confirmOutline {
-  background:var(--action-soft); color:#14694e; border:1px solid #a2cdbb;
+  background:var(--action-soft); color:var(--action); border:1px solid var(--mint-line);box-shadow:var(--shadow-soft);
 }
 .glass #app .tripHelp button.alt {
-  background:var(--support-soft); box-shadow:inset 0 0 0 1px #94c9b5; color:#14694e;
+  background:var(--support-soft); box-shadow:inset 0 0 0 1px #65baa2,0 4px 10px #0f997a25; color:#005942;
 }
 @media (hover:hover) {
   .glass #app :is(.confirmActions,.confirmBanner) .confirmOutline:hover,
@@ -225,22 +238,62 @@ body.glass {background:#eef5fa;color:var(--ink);font:var(--type-body)/1.44 var(-
 
 /* Only the message and send control share the focus ring, not the quick replies. */
 .glass .floatingChat .supportComposer .chatinput {
-  gap:0; border:1px solid #adcec0; border-radius:24px; background:#fbfefc;
+  gap:0; border:1px solid #a5cebf; border-radius:24px; background:var(--pearl-inset);
 }
 .glass .floatingChat .chatinput input {
   flex:1 1 0; min-width:0; border:0; border-radius:inherit; background:transparent;
 }
 .glass .floatingChat .chatinput:focus-within {
-  border-color:#087758; outline:1px solid #087758; outline-offset:0;
+  border-color:var(--focus-ring); outline:1px solid var(--focus-ring); outline-offset:0;
 }
 .glass .floatingChat .chatinput :is(input,button):focus-visible { outline:none!important; }
 .glass .floatingChat .chatinput button:focus-visible {
   /* Identify the send control on Tab without drawing a second border. */
-  background:#00664e; color:#fff;
+  background:var(--action-hover); color:#fff;
+  box-shadow:inset 0 0 0 2px #cffff0cf,var(--shadow-action);
 }
 @media (forced-colors:active) {
   .glass .floatingChat .chatinput:focus-within { border-color:Highlight; outline:2px solid Highlight; outline-offset:-1px; }
   .glass .floatingChat .chatinput button:focus-visible {
     forced-color-adjust:none; background:Highlight; color:HighlightText;
+  }
+}
+
+
+/* Component finishes: no spacing, sizes, radii or interaction changes. */
+.glass #app .compactInsurance .tripPolicyOption button:not(.tripPolicyClear) {
+  color:white;background:var(--action-gradient);box-shadow:var(--shadow-action);
+}
+.glass #app .compactInsurance .insuranceLinks .insuranceAction,
+.glass #app :is(.payoutExamples button,.payoutBack) {
+  color:var(--action);background:var(--action-soft);border-color:var(--mint-line);box-shadow:var(--shadow-soft);
+}
+.glass #app .compactInsurance .tripPolicyClear {color:var(--action)!important}
+.glass #app :is(.productCompareNotice,.policyBenefits,.payoutIdle,.weatherAdvice[data-risk="low"],.weatherAdvice[data-risk="unavailable"]) {
+  background:var(--pearl-inset);
+}
+.glass #app .flightFooter span {background:var(--action-soft)}
+.glass .floatingChat #chatLog .bubble.user {background:var(--pearl-inset)!important;border-color:#cce8df!important}
+#authLayer .authSheet :is(.authModeSwitch,.authTabs button.isActive) {
+  color:var(--action);background:var(--action-soft);border-color:var(--mint-line);
+}
+#authLayer #flight-auth-form button[type=submit] {
+  color:white;background:var(--action-gradient);box-shadow:var(--shadow-action);
+}
+@media (hover:hover) {
+  .glass #app :is(.productCompareOption button,.payoutCalculate,.tripPay button,
+    .confirmActions button:first-child,.savedTripCard>button,#demoCheckoutSubmit,
+    .compactInsurance .tripPolicyOption button:not(.tripPolicyClear),.floatingChat .chatinput button):not(:disabled):hover,
+  #authLayer #flight-auth-form button[type=submit]:not(:disabled):hover {
+    background:var(--action-hover);box-shadow:var(--shadow-action);filter:none;
+  }
+  .glass #app .assistantBannerBtn:hover {background:var(--action-hover)!important;box-shadow:var(--shadow-action);filter:none}
+  .glass #app :is(.insuranceLinks .insuranceAction,.ticketCalculatorAction,.payoutExamples button):hover {
+    border-color:#569d89;filter:none;box-shadow:var(--shadow-soft);
+  }
+}
+@media (forced-colors:active) {
+  .glass #app .floatingChat .chatinput button:focus-visible {
+    forced-color-adjust:none;background:Highlight;color:HighlightText;
   }
 }

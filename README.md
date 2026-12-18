@@ -46,7 +46,7 @@
     if ($LASTEXITCODE -ne 0 -or $branch -cne 'Design-Diana') {
         throw "В папке $dir не открыта ветка Design-Diana. Запуск остановлен."
     }
-    if (-not (Select-String -LiteralPath 'mvp/index.html' -SimpleMatch 'glass.css?v=20261218diana1' -Quiet)) {
+    if (-not (Select-String -LiteralPath 'mvp/glass.css' -SimpleMatch '--insurance-jade:' -Quiet)) {
         throw 'В этой копии не найдено оформление Design-Diana. Запуск остановлен.'
     }
 

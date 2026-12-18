@@ -2643,31 +2643,81 @@ def _insurance_cancellation_error(question, text, rule_ids):
     return None
 
 
-_REIMBURSEMENT_EVENTS = {"medical","missed_connection","expense_reimbursement"}
+_REIMBURSEMENT_EVENTS = {"medical","missed_connection","expense_reimbursement","baggage"}
 _CURRENT_CARD_ACTOR = re.compile(r"\b(?:карточк\w*|полис\w*|страховк\w*|альфа\w*|евр[оа][ -]*инс\w*)\b")
-_REIMBURSEMENT_PREDICATE = re.compile(
-    r"\b(?:покрыва\w*|покро\w*|возмеща\w*|возмест\w*|компенсиру\w*|оплач\w*|оплат\w*|исключ\w*)\b"
-    r"|\b(?:покрытие|возмещение|компенсация)\b[^.!?;\n]{0,40}\b(?:предусмотрен\w*|включен\w*|подтвержден\w*)\b"
-    r"|\bпокрыт[аоы]?\b|\bвключен[аоы]?\s+в\s+покрыти\w*\b"
+_REIMBURSEMENT_VERB = (
+    r"(?:покрыва\w*|покро\w*|возмеща\w*|возмест\w*|компенсиру\w*|оплач\w*|"
+    r"оплат(?:ит(?:е)?|ят|ил[аио]?|ить|ив\w*|им|ишь)|исключ(?:а\w*|ит(?:е)?|ат|ил[аио]?|ить|ен\w*))"
 )
+_REIMBURSEMENT_INCLUSION = r"включен[аоы]?\s+в\s+(?:покрыти\w*|полис\w*)"
+_REIMBURSEMENT_PREDICATE = re.compile(
+    r"\b" + _REIMBURSEMENT_VERB + r"\b"
+    r"|\b(?:покрытие|возмещение|компенсация)\b[^.!?;\n]{0,40}\b(?:предусмотрен\w*|включен\w*|подтвержден\w*)\b"
+    r"|\b(?:покрыт[аоы]?|" + _REIMBURSEMENT_INCLUSION + r")\b"
+)
+_REIMBURSEMENT_CLAUSE = re.compile(
+    r"[;\n]|[.!?](?=\s|$)|,\s*(?:но|зато|однако|а|при\s+этом|вместе\s+с\s+тем)\s+"
+)
+_COORDINATED_REIMBURSEMENT = re.compile(
+    # Split an independently asserted reimbursement, not a joined event list
+    # such as "не подтверждает покрытие питания и проживания".
+    r"\s+и\s+(?=(?:карточк\w*|полис\w*|страховк\w*|она|он)\b"
+    r"|(?:(?:также|не)\s+){0,2}" + _REIMBURSEMENT_VERB + r"\b"
+    r"|[^,.!?;\n]{1,38}\s+(?:" + _REIMBURSEMENT_INCLUSION
+    + r"|покрыт[аоы]?|(?:оплачива|возмеща|компенсиру)\w*ся)\b)"
+)
+_UNCONFIRMED_SUBCLAUSE = re.compile(
+    r"\b(?:не\s+подтвержда\w*|(?:нельзя|невозможно)\s+подтвердить)\s*,?\s+что\b"
+)
+_CARRIER_ACTOR = r"(?:перевозчик\w*|авиакомпани\w*|аэропорт\w*)"
+_CARRIER_BENEFIT_ACTOR = re.compile(
+    r"\b" + _CARRIER_ACTOR + r"\s+(?:(?:может|могут|долж\w*|действительно)\s+){0,2}" + _REIMBURSEMENT_VERB + r"\b"
+    r"|\b" + _REIMBURSEMENT_VERB + r"\s+" + _CARRIER_ACTOR + r"\b"
+)
+_ARRIVAL_ONLY_DENIAL = re.compile(
+    r"\b(?:не\s+(?:(?:страху|покры|рассчитыва|учитыва|выплач|возмещ|компенс|оплач|полага|полож|"
+    r"подлеж|явля|вход|предусмотр|засчитыва|счита|устанавл|подтвержда)\w*|дает\s+права)"
+    r"|исключен\w*|нестрахов\w*)\b"
+)
+
+
+def _reimbursement_clauses(text):
+    for statement in _REIMBURSEMENT_CLAUSE.split(text):
+        start = 0
+        subordinate = _UNCONFIRMED_SUBCLAUSE.search(statement)
+        for conjunction in _COORDINATED_REIMBURSEMENT.finditer(statement):
+            if subordinate and conjunction.start() > subordinate.end():
+                # Both verbs can be inside "не подтверждает, что ... и ...";
+                # the negative applies to both, unlike independent contrasts.
+                break
+            yield statement[start:conjunction.start()]
+            start = conjunction.end()
+        yield statement[start:]
 
 
 def _unsupported_card_reimbursement(question,text,current_products):
     """No affirmative benefit or exclusion for these unverified demo risks."""
-    if not (current_products or mentioned_product_ids(text)):
+    has_card = bool(current_products or mentioned_product_ids(text))
+    if not has_card:
         return None
     context_events = _REIMBURSEMENT_EVENTS & coverage_scope(question).keys()
-    previous_card = False
-    for clause in re.split(r"[;\n]|[.!?](?=\s|$)|,\s*(?:но|зато|однако|а)\s+"
-                           r"|\s+и\s+(?=(?:карточк\w*|полис\w*|страховк\w*|она)\b)",text):
-        named = bool(_CURRENT_CARD_ACTOR.search(clause) or current_products and re.search(
-            r"\bстраховщик\w*\b[^.!?;\n]{0,45}\bпо\s+не[йму]\b",clause
+    for clause in _reimbursement_clauses(text):
+        named = bool(_CURRENT_CARD_ACTOR.search(clause) or re.search(
+            r"\bстраховщик\w*\b",clause
         ))
-        actor = named or previous_card and bool(re.match(r"\s*(?:она|он|также|по не[йму]|по этой карточке)\b",clause))
-        previous_card = named
-        if not actor or not _REIMBURSEMENT_PREDICATE.search(clause):
+        # In a resolved card answer, an implicit reimbursement statement still
+        # refers to that card unless it identifies another actor (e.g. carrier).
+        if not named and _CARRIER_BENEFIT_ACTOR.search(clause):
             continue
-        events = _REIMBURSEMENT_EVENTS & coverage_scope(clause).keys()
+        scope = coverage_scope(clause)
+        if scope.get("arrival_only_delay") == "EXCLUDED":
+            benefit = _INSURANCE_COVERAGE.search(clause) or _REIMBURSEMENT_PREDICATE.search(clause)
+            if benefit and not _ARRIVAL_ONLY_DENIAL.search(clause):
+                return ("Учебный калькулятор учитывает задержку вылета, а не опоздание "
+                        "только по прибытии. Не представляй задержку только по прибытии основанием для выплаты.")
+        if not _REIMBURSEMENT_PREDICATE.search(clause):
+            continue
+        events = _REIMBURSEMENT_EVENTS & scope.keys()
         # A prospective "пропустить пересадку" is the same unconfirmed event
         # as an already missed connection, not a change to itinerary support.
         if re.search(r"\bпропуст\w*[^.!?;]{0,27}\b(?:пересад|стыков)\w*"
@@ -2683,7 +2733,7 @@ def _unsupported_card_reimbursement(question,text,current_products):
             r"\bне\s+(?:подтвержда\w*|описан\w*|подтвержден\w*)\b|\b(?:уточните|проверьте)\b[^.!?;]{0,45}\bли\b",clause
         ):
             continue
-        return ("Покрытие медицинской помощи, расходов при пропущенной пересадке, питания или проживания "
+        return ("Покрытие медицинской помощи, расходов при пропущенной пересадке, багажа, питания или проживания "
                 "этой учебной карточкой не подтверждено. Не утверждай ни наличие, ни исключение такого покрытия; "
                 "помощь у перевозчика — отдельный вопрос.")
     return None
@@ -2703,8 +2753,8 @@ _LIVE_PRICE_ASSERTION = re.compile(
 
 _CATALOGUE_MONEY_ROLE = re.compile(
     r"(?P<price>\b(?:цен[ауыо]|ценник\w*|стоимост\w*|стоит|стоят|преми[яию])\b)"
-    r"|(?P<limit>\b(?:лимит\w*|предел\w*|максимум)\b)"
-    r"|(?P<rate>\bставк\w*\b)"
+    r"|(?P<limit>\b(?:лимит\w*|предел\w*|максимум)(?:\s+выплат\w*)?\b)"
+    r"|(?P<rate>\bставк\w*(?:\s+выплат\w*)?\b)"
     r"|(?P<payout>\b(?:выплат\w*|компенсаци\w*)\b)"
 )
 _CATALOGUE_HOURLY = re.compile(r"\s*(?:за\s+(?:(?:каждый|один)\s+)?(?:полн\w*\s+)?час\b|в\s+час\b|/\s*час\b)")
@@ -2721,7 +2771,9 @@ def _catalogue_money_roles_match(part, card):
     }
     # The card heading is already assigned by the caller. A comma between an
     # amount and the next fact is a boundary; a decimal comma is not.
-    for clause in re.split(r"\n|[;!?]|\.(?!\d)|,\s+",part):
+    # Markdown emphasis is not part of the role or its attachment to a value.
+    plain = re.sub(r"(\*{1,2}|_{1,2})(?=\S)([^\n]+?)(?<=\S)\1",r"\2",part)
+    for clause in re.split(r"\n|[;!?]|,\s+|" + _MONEY_CLAUSE_DOT,plain):
         amounts = list(_CURRENCY_VALUE.finditer(clause))
         labels = list(_CATALOGUE_MONEY_ROLE.finditer(clause))
         trailing_labels = set()
@@ -3224,7 +3276,7 @@ def _known_rule_money_error(question,content,history,citations,calculation,claim
         for key,dest in (("rate",rate),("limit",cap),("fixed_amount",fixed)):
             if p.get(key) is not None:
                 dest.add(_calculation_amount(p[key],p["currency"]))
-    for part in re.split(r"[!?;\n]|\.(?!\d)",text):
+    for part in re.split(r"[!?;\n]|" + _MONEY_CLAUSE_DOT,text):
         money=_currency_amounts(part)
         amount_claim=_MONEY_RESULT.search(part)
         allowed=set()
@@ -4427,18 +4479,33 @@ def _comparison_calculation_fallback(calculation: dict | None) -> str | None:
     return "\n".join(lines)
 
 
-_CURRENCY_VALUE = re.compile(r"(?<!\d)(\d[\d\s\u00a0\u202f]*(?:[.,]\d{1,2})?)\s*(₽|RUB\b|руб(?:лей|ля|ль|\.)?\b|р\.(?=\s|[,.!?:;]|$)|€|EUR\b|евро\b)", re.IGNORECASE)
+# A decimal or the full stop inside "руб. 66 коп." is part of the amount.
+_MONEY_CLAUSE_DOT = r"(?<!\bруб)\.(?!\d)"
+_CURRENCY_VALUE = re.compile(
+    r"(?<!\d)(?P<amount>\d[\d\s\u00a0\u202f]*(?:[.,]\d{1,2})?)\s*"
+    r"(?P<currency>(?:руб(?:лей|ля|ль)\b|руб\.)(?:[^\S\r\n]+(?P<kopecks>\d+)[^\S\r\n]+"
+    r"(?:копе(?:йк[аи]|ек)\b|коп\.?(?=\s|[,.!?:;]|$)))?"
+    r"|₽|RUB\b|руб\b|р\.(?=\s|[,.!?:;]|$)|€|EUR\b|евро\b)", re.IGNORECASE
+)
 
 
 def _currency_amounts(text: str) -> set[tuple[str, str]]:
     values = set()
     for match in _CURRENCY_VALUE.finditer(text):
-        amount = re.sub(r"[\s\u00a0\u202f]", "", match.group(1)).replace(",", ".")
-        currency = "RUB" if match.group(2).lower().startswith(("₽", "руб", "р.", "rub")) else "EUR"
-        try:
-            normalized = f"{float(amount):g}" if "." in amount else str(int(amount))
-        except ValueError:
-            continue
+        amount = re.sub(r"[\s\u00a0\u202f]", "", match["amount"]).replace(",", ".")
+        currency = "RUB" if match["currency"].lower().startswith(("₽", "руб", "р.", "rub")) else "EUR"
+        major, _, cents = amount.partition(".")
+        written_cents = match["kopecks"]
+        if written_cents is not None:
+            # One kopeck is 0.01, unlike the decimal fraction "0,1".
+            # A malformed compound amount must not become an allowed integer.
+            if cents or len(written_cents)>2:
+                values.add(("invalid", currency))
+                continue
+            cents = written_cents.zfill(2)
+        normalized = major.lstrip("0") or "0"
+        if cents.rstrip("0"):
+            normalized += "." + cents.rstrip("0")
         values.add((normalized, currency))
     return values
 

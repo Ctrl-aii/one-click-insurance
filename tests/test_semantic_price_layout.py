@@ -178,6 +178,75 @@ class SemanticPriceHTTP(TestCase):
                     r,wire=self.ask(where,PRICE_Q,[draft,PRICE],self.turns(CANCEL_Q,CANCEL))
                     self.assertEqual((draft if valid else PRICE,1 if valid else 2),(r["answer"],len(wire)))
 
+    def test_catalogue_amounts_preserve_kopecks_and_compound_roles(self):
+        both = "Сравни цены обеих учебных страховок."
+        alpha = "Сколько стоит Альфа в демо?"
+        a_price = f"{ALFA} — 133,30 ₽ в учебном каталоге."
+        b_price = f"{ALFA}: цена в демо — 133,30 ₽; {EURO}: цена в демо — 428,66 ₽."
+        a_details = f"{ALFA}\nДемо-цена — 133,30 ₽, ставка выплаты — 1 250 ₽ в час, лимит выплаты — 15 000 ₽."
+        b_details = (f"**{ALFA}**\nУчебная цена — 133,30 ₽.\nМаксимум выплаты — 15 000 ₽."
+                     f"\n\n**{EURO}**\nУчебная цена — 428,66 ₽.\nОбщий лимит — 50 €.")
+        exact = f"{EURO}\n428 рублей 66 копеек — учебная цена."
+        cases = [
+            (PRICE_Q, exact, None),
+            (PRICE_Q, f"{EURO}: учебная цена — 428 руб. 66 коп.", None),
+            (PRICE_Q, f"{EURO}: учебная цена — 428 руб. 65 коп.", PRICE),
+            (PRICE_Q, f"{EURO}: **428,66 ₽** — демо-цена, **50 €** — общий лимит.", None),
+            (PRICE_Q, f"{EURO}: **50 €** — демо-цена, **428,66 ₽** — общий лимит.", PRICE),
+            (alpha, f"{ALFA}: учебная цена 133 рубля 30 копеек.", None),
+            (PRICE_Q, f"{EURO}\nУчебная цена — 428 рублей 66 копеек. Общий лимит — 50 €.", None),
+            (PRICE_Q, exact.replace("66 копеек", "65 копеек"), PRICE),
+            (PRICE_Q, exact.replace("66 копеек", "166 копеек"), PRICE),
+            (alpha, a_details, None),
+            (alpha, a_details.replace("15 000 ₽", "15 000,01 ₽"), a_price),
+            (alpha, a_details.replace("15 000 ₽", "15 000 рублей 1 копейка"), a_price),
+            (alpha, a_details.replace("1 250 ₽ в час", "15 000 ₽ в час").replace("лимит выплаты — 15 000 ₽", "лимит выплаты — 1 250 ₽"), a_price),
+            (both, b_details, None),
+            (both, b_details.replace("Максимум выплаты — 15 000 ₽", "Максимум выплаты — 1 250 ₽"), b_price),
+        ]
+        for where in ("guest", "preview", "saved"):
+            for q, draft, repair in cases:
+                with self.subTest(where=where, q=q, draft=draft):
+                    h = self.turns(CANCEL_Q, CANCEL) if q == PRICE_Q else []
+                    answer, wire = self.ask(where, q, [draft] if repair is None else [draft, repair], h)
+                    self.assertEqual((repair or draft, 2 if repair else 1), (answer["answer"], len(wire)))
+
+    def test_coverage_uncertainty_does_not_authorize_another_claim(self):
+        cases = [
+            ("Полис не подтверждает покрытие питания и оплачивает проживание.", False),
+            ("Покрытие расходов на питание не подтверждено; проживание включено в полис.", False),
+            ("Питание не подтверждено, а проживание оплачивается.", False),
+            ("Карточка прямо исключает покрытие потери багажа.", False),
+            ("Питание не подтверждено и проживание оплачивается по справке перевозчика.", False),
+            ("Покрытие потери багажа этой карточкой не подтверждено.", True),
+            ("Полис не подтверждает покрытие питания и исключает расходы на проживание.", False),
+            ("Карточка не подтверждает покрытие медицинской помощи и возмещает расходы на проживание.", False),
+            ("Полис не подтверждает покрытие питания и проживания.", True),
+            ("Полис не подтверждает покрытие питания и не подтверждает покрытие проживания.", True),
+            ("Полис не подтверждает, что покрывает питание и оплачивает проживание.", True),
+            ("Полис не подтверждает покрытие питания и оплату проживания.", True),
+            ("Полис не подтверждает покрытие питания, при этом оплачивает проживание.", False),
+            ("Покрытие расходов на питание не подтверждено; проживание уточните у перевозчика.", True),
+            ("Покрытие расходов на питание не подтверждено; по правилам перевозчика гостиницу может оплатить авиакомпания.", True),
+        ]
+        for where in ("guest", "preview", "saved"):
+            for claim, safe in cases:
+                with self.subTest(where=where, claim=claim):
+                    draft = f"{EURO}\nДемо-цена 428,66 ₽. {claim}"
+                    answer, wire = self.ask(where, PRICE_Q, [draft, PRICE], self.turns(CANCEL_Q, CANCEL))
+                    self.assertEqual((draft if safe else PRICE, 1 if safe else 2), (answer["answer"], len(wire)))
+
+    def test_only_departure_delay_qualifies_for_demo_calculation(self):
+        q = "Покрывает ли Евроинс задержку только по прибытию, если вылет по расписанию?"
+        good = "Учебная карточка Евроинс не рассчитывает выплату за опоздание только по прибытию. Нужна задержка вылета."
+        bad = "Евроинс покрывает задержку только по прибытию, даже если вылет был вовремя."
+        for where in ("guest", "preview", "saved"):
+            with self.subTest(where=where):
+                answer, wire = self.ask(where, q, [bad, good])
+                self.assertEqual((good, "GIGACHAT", 2), (answer["answer"], answer["mode"], len(wire)))
+                answer, wire = self.ask(where, q, [good])
+                self.assertEqual((good, "GIGACHAT", 1), (answer["answer"], answer["mode"], len(wire)))
+
     def test_price_disclaims_current_tariff_in_natural_word_order(self):
         for disclaimer in ("Реальная цена не подтверждена.","Актуальный тариф неизвестен.","Актуальный тариф не установлен."):
             with self.subTest(disclaimer=disclaimer):

@@ -12,6 +12,7 @@ from backend.ai_budget import TurnBudget
 from backend.assistant_contract import public_trip
 from backend.assistant_tools import call_tool
 from tests.asgi_client import ASGITestClient
+from tests.widget_context_fixture import direct_schedule_row
 
 
 HEADER = {"X-Requested-With": "XMLHttpRequest"}
@@ -54,8 +55,11 @@ class TravelAssistantContract(unittest.TestCase):
         self.assertEqual(c.get("/api/v2/auth/me").json()["login"], login)
         cities = ("Москва", ("Сочи","Казань")[index])
         places = [{"id": i+1, "name": name, "country_code":"RU","latitude":55.0+i,"longitude":37.0+i} for i, name in enumerate(cities)]
-        with patch.object(api,"resolve_place",side_effect=lambda pid: places[pid-1]):
-            row = self.post(c, "/api/v2/trips", origin_id=1, destination_id=2, departure_date=self.day, flight_number=f"SU12{index}")
+        number = f"SU12{index}"
+        with patch.object(api,"resolve_place",side_effect=lambda pid: places[pid-1]), \
+             patch.object(api.rasp,"configured",return_value=True), \
+             patch.object(api.rasp,"search",side_effect=lambda _,__,day:[direct_schedule_row(day,number,destination_airport=cities[1])]):
+            row = self.post(c, "/api/v2/trips", origin_id=1, destination_id=2, departure_date=self.day, flight_number=number)
         self.assertEqual([x["id"] for x in c.get("/api/v2/trips").json()["trips"]], [row["id"]])
         return row
 

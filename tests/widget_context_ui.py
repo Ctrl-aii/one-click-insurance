@@ -1,15 +1,16 @@
 """Playwright through the served MVP and two ordinary browser tabs; no external network."""
 from contextlib import ExitStack
 from datetime import date, timedelta
-import os, secrets, socket, tempfile, threading, time
+import json, os, secrets, socket, tempfile, threading, time
 from pathlib import Path
 from unittest.mock import patch
 import uvicorn
 from playwright.sync_api import sync_playwright
 from tests.widget_context_fixture import setup_sources, future_day
+from tests.test_connections import sample
 
 
-def check_saved_trip_search(page, url, post):
+def check_saved_trip_search(page, url, post, seed_archived_trip):
     """Viewing a saved ticket is not a search, even after reload or browser history."""
     ticket_day = future_day()
     draft_day = (date.fromisoformat(ticket_day) + timedelta(days=1)).isoformat()
@@ -92,40 +93,33 @@ def check_saved_trip_search(page, url, post):
     assert (data["origin"], data["destination"], data["passenger_count"], data["flight_class"]) == ("Москва", "Апатиты", 2, "Первый")
     assert data["departure_date"] == draft_day
 
-    # Select the actual connection from the results and save it without insurance.
+    # New results and Back never present a connecting flight for selection.
     page.go_back()
-    card = page.locator(".scheduleResultsGrid .connectionCard")
-    card.wait_for()
-    assert "85 мин" in card.inner_text() and "Смена аэропорта" in card.inner_text()
-    assert card.locator(".connectionLeg").evaluate_all("""legs => {
+    page.locator(".scheduleResultsGrid button").first.wait_for()
+    assert page.locator(".scheduleResultsGrid .connectionCard").count() == 0
+
+    # Existing trips from before the product change are still readable.
+    archived = seed_archived_trip(draft_day)
+    page.goto(url + "/mvp/#/trips/" + archived)
+    detail=page.locator(".ticketsGrid .connectionCard")
+    detail.wait_for()
+    page.reload()
+    detail.wait_for()
+    assert "SU 101" in detail.inner_text() and "S7 202" in detail.inner_text() and "85 мин" in detail.inner_text()
+    assert "Смена аэропорта" in detail.inner_text()
+    assert page.get_by_role("button", name="Перейти к оформлению").count()==0
+    assert "Без пересадок" not in page.locator("#app").inner_text()
+    assert detail.locator(".connectionLeg").evaluate_all("""legs => {
         if (legs.length !== 2 || legs[0].getBoundingClientRect().bottom >= legs[1].getBoundingClientRect().top) return false;
         return legs.every(leg => {
             const rows = [...leg.querySelectorAll("strong, small")].map(row => row.getBoundingClientRect());
             return rows.length === 3 && rows.every((r,i) => !i || r.top > rows[i-1].bottom);
         });
     }""")
-    with page.expect_response(lambda r:r.url.endswith("/trips") and r.request.method=="POST") as created:
-        card.get_by_role("button", name="Выбрать рейс").click()
-    transfer = created.value.json()
-    assert transfer["flight_source"] == "YANDEX_RASP_CONNECTION"
-    assert (transfer["passenger_count"], transfer["flight_class"]) == (2,"Первый")
-    page.locator(".tripGrid .connectionCard").wait_for()
-    assert page.locator(".tripPolicyOption").count()==0 and "Без пересадок" not in page.locator("#app").inner_text()
-    page.get_by_role("button",name="Перейти к оформлению").click()
-    page.fill("#checkoutEmail","fixture@example.org")
-    page.fill("#checkoutPhone","+7 900 000 00 00")
-    page.locator("#demoCheckoutSubmit").click()
-    page.get_by_role("button", name="Перейти в мои поездки").click()
-    page.locator(".savedTripCard",has_text="SU 101 + S7 202").get_by_role("button").click()
-    page.reload()
-    detail=page.locator(".ticketsGrid .connectionCard")
-    detail.wait_for()
-    assert "SU 101" in detail.inner_text() and "S7 202" in detail.inner_text() and "85 мин" in detail.inner_text()
-    assert "Без пересадок" not in page.locator("#app").inner_text()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
 
 
-def exercise(browser, url, width):
+def exercise(browser, url, width, seed_archived_trip):
     context=browser.new_context(viewport={"width":width,"height":844},locale="ru-RU")
     context.route("**/*",lambda r:r.continue_() if r.request.url.startswith(url+"/") else r.abort())
     context.set_default_timeout(6000)
@@ -161,7 +155,7 @@ def exercise(browser, url, width):
         return data,r.request.post_data_json
     user="qa-"+secrets.token_hex(4)
     post("/auth/register",login=user,password="demo-only-password",agreement_accepted=True)
-    check_saved_trip_search(p, url, post)
+    check_saved_trip_search(p, url, post, lambda day: seed_archived_trip(user, day))
     high=trip(2); low=trip(3)
     open_trip(p,high)
     assert "Хибины" in p.locator(".weatherAdvice").inner_text() and "0,38 км" in p.locator(".weatherAdvice").inner_text()
@@ -241,6 +235,21 @@ def main():
         from backend import product_api as api, server
         assert api.DATABASE==d/"p.sqlite3" and server.DATABASE==d/"l.sqlite3"
         setup_sources(stack,api,server)
+
+        def seed_archived_trip(login, day):
+            query_day = date.fromisoformat(day)
+            itinerary, = api.rasp._connections([sample(query_day)],query_day)
+            trip_id = secrets.token_hex(16)
+            with api.database() as db:
+                owner = db.execute("SELECT id FROM users WHERE login=?", (login,)).fetchone()[0]
+                db.execute("""INSERT INTO trips
+                    (id,user_id,origin,destination,destination_lat,destination_lon,departure_date,flight_number,
+                     created_at,flight_source,checkout_completed,itinerary_json)
+                    VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
+                    (trip_id,owner,"Москва","Апатиты",67.56,33.4,day,"SU 101 + S7 202",day,
+                     "YANDEX_RASP_CONNECTION",1,json.dumps(itinerary,ensure_ascii=False)))
+            return trip_id
+
         sock=stack.enter_context(socket.socket());sock.bind(("127.0.0.1",0))
         url="http://127.0.0.1:"+str(sock.getsockname()[1])
         service=uvicorn.Server(uvicorn.Config(server.app,log_level="error",access_log=False))
@@ -252,7 +261,7 @@ def main():
             assert service.started
             with sync_playwright() as pw:
                 b=pw.chromium.launch(headless=True,executable_path=os.environ.get("CHROMIUM_PATH"))
-                for width in (1440,390):exercise(b,url,width)
+                for width in (1440,390):exercise(b,url,width,seed_archived_trip)
                 b.close()
         finally:
             service.should_exit=True;t.join(8)

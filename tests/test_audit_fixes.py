@@ -16,6 +16,7 @@ from backend.gigachat_client import GigaChatError
 from backend.ticket_pdf import ticket_pdf
 from tests.asgi_client import ASGITestClient
 from tests.test_travel_assistant_contract import confirmed_plan
+from tests.widget_context_fixture import direct_schedule_row
 
 
 class AuditFixes(unittest.TestCase):
@@ -83,7 +84,9 @@ class AuditFixes(unittest.TestCase):
         headers={"X-Requested-With":"XMLHttpRequest"}
         client.post("/api/v2/auth/register",headers=headers,json={"login":"demo-reg","password":"testing-only-strong","agreement_accepted":True})
         place=lambda i:{"id":i,"name":str(i),"latitude":50.+i,"longitude":49.,"country_code":"RU"}
-        with patch.object(product_api,"resolve_place",side_effect=place):
+        with patch.object(product_api,"resolve_place",side_effect=place), \
+             patch.object(product_api.rasp,"configured",return_value=True), \
+             patch.object(product_api.rasp,"search",side_effect=lambda _,__,day:[direct_schedule_row(day,"SU123")]):
             trip=client.post("/api/v2/trips",headers=headers,json={"origin_id":1,"destination_id":2,"flight_number":"SU123","departure_date":product_api.calendar_today("UTC").isoformat()}).json()
         with patch.object(product_api,"gigachat_configured",return_value=True),patch.object(product_api,"gigachat_explain_with_tools",side_effect=GigaChatError("offline")) as provider:
             common={"trip_id":trip["id"], "question":"Сколько выплатят по Альфе при задержке 6 часов, если остальные условия выполнены?"}

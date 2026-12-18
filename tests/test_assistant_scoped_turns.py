@@ -63,6 +63,32 @@ class ScopedAssistantTurns(TestCase):
             ans=self.post(path,question=q,external_ai_consent=True,**body)
         return ans,outgoing
 
+    def test_product_offers_only_direct_flights_on_three_routes(self):
+        q = "Как найти билет на самолёт на сайте?"
+        base = ("На главной выберите «Авиа», укажите города вылета и прилёта, дату и число пассажиров, "
+                "затем нажмите «Найти билеты».")
+        cases = (
+            ("На сайте можно выбрать рейс с пересадкой.", False),
+            ("Выберите рейс с пересадкой, затем нажмите «Перейти к оформлению».", False),
+            ("В приложении доступен выбор рейсов с пересадкой.", False),
+            ("У нас только прямые рейсы и вы можете выбрать рейс с пересадкой.", False),
+            ("Поиск с пересадкой в приложении недоступен, но оформить такой билет здесь можно.", False),
+            ("У нас только прямые рейсы, а варианты с пересадкой уточните у перевозчика.", True),
+            ("Если нужен перелёт с пересадкой, уточните варианты у перевозчика.", True),
+            ("На сайте только прямые рейсы; поиск перелётов с пересадкой недоступен.", True),
+        )
+        for path in self.paths:
+            for suffix, allowed in cases:
+                with self.subTest(path=path,suffix=suffix):
+                    answer, wire = self.ask(path,q,[base+" "+suffix,base])
+                    self.assertIn("«Найти билеты»",answer["answer"])
+                    self.assertEqual(allowed,suffix in answer["answer"])
+                    self.assertEqual(1 if allowed else 2,len(wire))
+            with self.subTest(path=path,query="connecting"):
+                answer, wire = self.ask(path,"Как найти рейс с пересадкой в этом приложении?",[base])
+                self.assertEqual(("LOCAL",[]),(answer["mode"],wire))
+                self.assertIn("только прямые рейсы",answer["answer"])
+
     def test_exact_payout_on_three_routes_with_no_acceptance_of_wrong_value(self):
         for path in self.paths:
             for q in (A,B):

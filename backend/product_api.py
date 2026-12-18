@@ -19,11 +19,12 @@ from typing import Literal
 from urllib.request import HTTPSHandler, ProxyHandler, Request as UrlRequest, build_opener
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, model_validator
 
 from backend.assistant_contract import History, public_airport, public_city, public_trip, trip_fact
 from backend.assistant_answers import PAYOUT, PICK_PRICE, SAME_CONDITIONS, grounded_policy_reply, other_conditions_met, payout_followup, prior_catalog, recent_user_questions, reports_used_limit, newer_duration_phrase, changed_evidence, claim_turn, positive_choice_text, catalogue_payout_clarification, explicitly_missing_carrier_proof
-from backend.assistant_scope import PRIVATE, SCOPE, classified_local_reply, local_packet, public_brief, ui_subject
+from backend.assistant_scope import CONNECTIONS_DISABLED, PRIVATE, SCOPE, classified_local_reply, local_packet, public_brief, ui_subject
 from backend.assistant_authorship import audited_turn, author_fact, record
 from backend.assistant_render import author_public, CALCULATION, POLICY, WEATHER, render_public_answer
 from backend.mvp_rules import delay_minutes_from_hours, evaluate_claim
@@ -43,7 +44,7 @@ from backend.flight_weather import flight_weather_advice
 DATABASE = product_database_path()
 router = APIRouter(prefix="/api/v2")
 LOGIN_PATTERN = re.compile(r"^[a-z0-9._-]{3,30}$")
-FLIGHT_PATTERN = re.compile(r"^[A-Z0-9А-ЯЁ-]{2,12}$")
+FLIGHT_PATTERN = rasp.FLIGHT_NUMBER
 PLANS = {"basic": 390, "extended": 790}
 SESSION_AGE = 7 * 24 * 3600
 TERMS_VERSION = "2026-12-14-v1"
@@ -362,6 +363,13 @@ class TripInput(BaseModel):
     passenger_count: int = Field(default=1, ge=1, le=9)
     flight_class: str = Field(default="Эконом", pattern="^(Эконом|Бизнес|Первый)$")
 
+    @model_validator(mode="before")
+    @classmethod
+    def reject_multi_leg_fields(cls, value):
+        if isinstance(value, dict) and rasp.has_route_parts(value):
+            raise HTTPException(409, CONNECTIONS_DISABLED)
+        return value
+
 
 def direct_option_id(option, origin_id, destination_id):
     """Fingerprint a provider row, never use client-supplied times to create a trip."""
@@ -384,44 +392,62 @@ def match_direct_option(options, body, flight_number):
     return next(iter(matches.values()), None)
 
 
+NO_DIRECT_FLIGHTS = "Прямых рейсов на эту дату не найдено. Измените дату или маршрут. Поиск перелётов с пересадками недоступен."
+SCHEDULE_UNAVAILABLE = "Расписание временно недоступно. Попробуйте позже."
+
+
+def search_direct_flights(origin, destination, day):
+    # Recheck the normalized boundary before exposing or selecting any rows.
+    return rasp.direct_options(rasp.search(origin, destination, day), day)
+
+
 @router.get("/flights")
 def flights(origin_id: int, destination_id: int, departure_date: date, calendar_zone: str | None = None):
     if origin_id == destination_id:
         raise HTTPException(422, "Город вылета и прилёта должны различаться.")
     check_calendar_date(departure_date, calendar_zone)
+    unavailable = {"status": "UNAVAILABLE", "flights": [], "connections": [],
+                   "message": SCHEDULE_UNAVAILABLE}
     if not rasp.configured():
-        return {"status": "UNAVAILABLE", "flights": [], "connections": [], "message": "Поиск рейсов пока недоступен. Попробуйте позже."}
-    with rasp.search_window():
-        origin = resolve_place(origin_id)
-        destination = resolve_place(destination_id)
-        ticket_price = estimate_ticket_price_rub(origin, destination)
-        try:
-            options, connections, transfers_available = rasp.search_itineraries(origin, destination, departure_date)
-        except rasp.SettlementNotFound as error:
-            raise HTTPException(422, "Не удалось сопоставить город с расписанием. Выберите другой город.") from error
-        except (OSError, ValueError, KeyError) as error:
-            raise HTTPException(503, "Расписание временно недоступно. Попробуйте позже.") from error
-    options = [dict(flight, price_estimate_rub=ticket_price, direct_id=direct_option_id(flight, origin_id, destination_id))
-               for flight in options]
-    for connection in connections:
-        connection["price_estimate_rub"] = ticket_price
+        return unavailable
+    try:
+        with rasp.search_window():
+            origin = resolve_place(origin_id)
+            destination = resolve_place(destination_id)
+            options = search_direct_flights(origin, destination, departure_date)
+    except rasp.SettlementNotFound as error:
+        raise HTTPException(422, "Не удалось сопоставить город с расписанием. Выберите другой город.") from error
+    except HTTPException as error:
+        if error.status_code != 503:
+            raise
+        return JSONResponse({**unavailable, "message": error.detail, "detail": error.detail}, status_code=503)
+    except (OSError, ValueError, KeyError, TypeError):
+        return JSONResponse({**unavailable, "detail": SCHEDULE_UNAVAILABLE}, status_code=503)
+    ticket_price = estimate_ticket_price_rub(origin, destination)
     return {
         "status": "LIVE",
-        "flights": options,
-        "connections": connections,
-        "transfers_available": transfers_available,
+        "outcome": "DIRECT_FLIGHTS" if options else "EMPTY",
+        "flights": [dict(row, price_estimate_rub=ticket_price,
+                         direct_id=direct_option_id(row, origin_id, destination_id)) for row in options],
+        "connections": [],
         "price_estimate": {
             "amount_rub": ticket_price,
             "kind": "DEMO_ESTIMATE",
             "per_passenger": True,
             "message": "Ориентир рассчитан по расстоянию между городами и не является ценой авиакомпании.",
         },
-        "message": "Расписание предоставлено сервисом Яндекс.Расписания. Цены билетов сервис не передаёт; показан ориентир для демо.",
+        "message": ("Расписание предоставлено сервисом Яндекс.Расписания. Цены билетов сервис не передаёт; "
+                    "показан ориентир для демо.") if options else NO_DIRECT_FLIGHTS,
     }
 
 
-CONNECTION_INSURANCE_NOTICE = "Для маршрута с пересадкой в этом демо нельзя оформить страховку или рассчитать выплату. Саму поездку можно сохранить без полиса."
+CONNECTION_INSURANCE_NOTICE = "Для маршрута с пересадкой в этом демо нельзя оформить страховку или рассчитать выплату."
 CONNECTION_WEATHER_NOTICE = "Комплексный прогноз по участкам и аэропортам пересадки пока не рассчитывается."
+
+
+def historical_connection(row):
+    row = dict(row)
+    return bool(row.get("itinerary_json") or row.get("itinerary") or row.get("flight_source") == "YANDEX_RASP_CONNECTION")
 
 
 def unpack_itinerary(row):
@@ -443,6 +469,8 @@ def previous_trip(connection, account_id, operation_id, request_hash):
     ).fetchone()
     if not row:
         return None
+    if historical_connection(row):
+        raise HTTPException(409, CONNECTIONS_DISABLED)
     trip = unpack_itinerary(row)
     if trip.pop("request_hash") != request_hash:
         raise HTTPException(409, "Для изменённого рейса начните новый выбор.")
@@ -452,8 +480,10 @@ def previous_trip(connection, account_id, operation_id, request_hash):
 
 @router.post("/trips", dependencies=[Depends(require_browser_request)])
 def create_trip(body: TripInput, account_id: str = Depends(user_id)):
-    if body.direct_id and (not body.schedule_selected or body.connection_id):
-        raise HTTPException(422, "Выберите один вариант маршрута из расписания.")
+    if body.connection_id is not None:
+        raise HTTPException(409, CONNECTIONS_DISABLED)
+    if body.direct_id and not body.schedule_selected:
+        raise HTTPException(422, "Выберите прямой рейс из расписания.")
     if body.operation_id:
         excluded = {"operation_id"}
         if not body.direct_id:
@@ -468,43 +498,31 @@ def create_trip(body: TripInput, account_id: str = Depends(user_id)):
     if body.origin_id == body.destination_id:
         raise HTTPException(422, "Город вылета и прилёта должны различаться.")
     check_calendar_date(body.departure_date, body.calendar_zone)
-    if body.connection_id and (body.flight_number or not body.schedule_selected):
-        raise HTTPException(422, "Выберите один вариант маршрута из расписания.")
     flight_number = re.sub(r"\s+", "", body.flight_number or "").upper()
-    if not body.connection_id and not FLIGHT_PATTERN.fullmatch(flight_number):
-        raise HTTPException(422, "Проверьте номер рейса.")
-    origin = resolve_place(body.origin_id)
-    destination = resolve_place(body.destination_id)
-    flight_source = "MANUAL"
-    selected_flight = None
-    itinerary = None
-    if body.schedule_selected:
-        if not rasp.configured():
-            raise HTTPException(503, "Расписание сейчас недоступно.")
-        try:
-            if body.connection_id:
-                connections = rasp.search_connections(origin, destination, body.departure_date)
-                itinerary = next((c for c in connections if c["connection_id"] == body.connection_id), None)
-                if itinerary:
-                    legs = itinerary["legs"]
-                    flight_number = " + ".join(leg["number"] for leg in legs)
-                    selected_flight = {"departure": legs[0]["departure"], "arrival": legs[-1]["arrival"],
-                                       "origin_airport": legs[0]["origin_airport"], "destination_airport": legs[-1]["destination_airport"],
-                                       "carrier": " / ".join(dict.fromkeys(l["carrier"] for l in legs if l["carrier"]))}
-            else:
-                options = rasp.search(origin, destination, body.departure_date)
-                selected_flight = match_direct_option(options, body, flight_number)
-        except (OSError, ValueError, KeyError) as error:
-            raise HTTPException(503, "Не удалось проверить выбранный рейс. Попробуйте позже.") from error
-        if not selected_flight:
-            raise HTTPException(422, "Выбранного варианта уже нет в расписании. Обновите поиск.")
-        flight_source = "YANDEX_RASP_CONNECTION" if itinerary else "YANDEX_RASP"
+    if not FLIGHT_PATTERN.fullmatch(flight_number):
+        raise HTTPException(422, "Проверьте номер рейса и выберите прямой рейс из расписания.")
+    # Even old clients supplying just a flight number must match a fresh,
+    # unambiguous direct schedule row. A client flag is never proof.
+    if not rasp.configured():
+        raise HTTPException(503, SCHEDULE_UNAVAILABLE)
+    try:
+        with rasp.search_window():
+            origin = resolve_place(body.origin_id)
+            destination = resolve_place(body.destination_id)
+            options = search_direct_flights(origin, destination, body.departure_date)
+    except rasp.SettlementNotFound as error:
+        raise HTTPException(422, "Не удалось сопоставить город с расписанием. Выберите другой город.") from error
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        raise HTTPException(503, "Не удалось проверить выбранный рейс. Попробуйте позже.") from error
+    selected_flight = match_direct_option(options, body, flight_number)
+    if not selected_flight:
+        raise HTTPException(422, "Выбранного прямого рейса нет в расписании. Обновите поиск.")
     trip_id = secrets.token_hex(16)
     ticket_price = estimate_ticket_price_rub(origin, destination)
     trip = {
         "id": trip_id, "origin": origin["name"], "destination": destination["name"],
         "departure_date": body.departure_date.isoformat(), "flight_number": flight_number,
-        "flight_source": flight_source, "checkout_completed": False,
+        "flight_source": "YANDEX_RASP", "checkout_completed": False,
         "origin_lat": origin["latitude"], "origin_lon": origin["longitude"],
         "carrier": selected_flight.get("carrier", "") if selected_flight else "",
         "departure_at": selected_flight.get("departure", "") if selected_flight else "",
@@ -524,12 +542,10 @@ def create_trip(body: TripInput, account_id: str = Depends(user_id)):
                 return replay
         connection.execute(
             "INSERT INTO trips (id,user_id,origin,destination,destination_lat,destination_lon,departure_date,flight_number,created_at,flight_source,origin_lat,origin_lon,carrier,departure_at,arrival_at,origin_airport,destination_airport,ticket_price_estimate_rub,passenger_count,flight_class,itinerary_json) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-            (trip_id, account_id, trip["origin"], trip["destination"], destination["latitude"], destination["longitude"], trip["departure_date"], flight_number, datetime.now(timezone.utc).isoformat(), flight_source, trip["origin_lat"], trip["origin_lon"], trip["carrier"], trip["departure_at"], trip["arrival_at"], trip["origin_airport"], trip["destination_airport"], ticket_price, body.passenger_count, body.flight_class, json.dumps(itinerary, ensure_ascii=False) if itinerary else None),
+            (trip_id, account_id, trip["origin"], trip["destination"], destination["latitude"], destination["longitude"], trip["departure_date"], flight_number, datetime.now(timezone.utc).isoformat(), trip["flight_source"], trip["origin_lat"], trip["origin_lon"], trip["carrier"], trip["departure_at"], trip["arrival_at"], trip["origin_airport"], trip["destination_airport"], ticket_price, body.passenger_count, body.flight_class, None),
         )
         if body.operation_id:
             connection.execute("INSERT INTO trip_operations VALUES (?,?,?,?)", (account_id, body.operation_id, request_hash, trip_id))
-    if itinerary:
-        trip["itinerary"] = itinerary
     return trip
 
 
@@ -568,10 +584,13 @@ def download_ticket(trip_id: str, account_id: str = Depends(user_id)):
 @router.post("/trips/{trip_id}/complete", dependencies=[Depends(require_browser_request)])
 def complete_trip(trip_id: str, account_id: str = Depends(user_id)):
     with database() as connection:
-        trip = connection.execute("SELECT id,checkout_completed,itinerary_json FROM trips WHERE id=? AND user_id=?", (trip_id, account_id)).fetchone()
+        trip = connection.execute("SELECT id,checkout_completed,itinerary_json,flight_source FROM trips WHERE id=? AND user_id=?", (trip_id, account_id)).fetchone()
         if not trip:
             raise HTTPException(404, "Поездка не найдена.")
-        connection.execute("UPDATE trips SET checkout_completed=1 WHERE id=? AND user_id=?", (trip_id, account_id))
+        if historical_connection(trip) and not trip["checkout_completed"]:
+            raise HTTPException(409, CONNECTIONS_DISABLED)
+        if not trip["checkout_completed"]:
+            connection.execute("UPDATE trips SET checkout_completed=1 WHERE id=? AND user_id=?", (trip_id, account_id))
     return {"id": trip_id, "checkout_completed": True}
 
 
@@ -678,7 +697,7 @@ def trip_weather(trip_id: str, account_id: str = Depends(user_id), scenario: Lit
         trip = connection.execute("SELECT * FROM trips WHERE id=? AND user_id=?", (trip_id, account_id)).fetchone()
     if not trip:
         raise HTTPException(404, "Поездка не найдена.")
-    if dict(trip).get("itinerary_json"):
+    if historical_connection(trip):
         return {"status": "UNAVAILABLE", "title": "Погода по маршруту", "message": CONNECTION_WEATHER_NOTICE, "recommendation": "Проверьте прогноз для каждого участка отдельно.", "airports": [], "complete": False}
     return selected_flight_weather(account_id, dict(trip), scenario, refresh=True)
 
@@ -702,13 +721,15 @@ class CheckoutInput(BaseModel):
 def checkout_trip(trip_id: str, body: CheckoutInput, account_id: str = Depends(user_id)):
     with database() as connection:
         connection.execute("BEGIN IMMEDIATE")
-        trip = connection.execute("SELECT id,checkout_completed,itinerary_json FROM trips WHERE id=? AND user_id=?", (trip_id, account_id)).fetchone()
+        trip = connection.execute("SELECT id,checkout_completed,itinerary_json,flight_source FROM trips WHERE id=? AND user_id=?", (trip_id, account_id)).fetchone()
         if not trip:
             raise HTTPException(404, "Поездка не найдена.")
-        if trip["itinerary_json"] and body.product_id:
-            raise HTTPException(409, CONNECTION_INSURANCE_NOTICE)
         policy = connection.execute("SELECT * FROM product_policies WHERE trip_id=? AND user_id=?", (trip_id, account_id)).fetchone()
         current_product = (policy["product_id"] or policy["plan_id"]) if policy else None
+        if historical_connection(trip):
+            if trip["checkout_completed"] and current_product == body.product_id:
+                return {"id": trip_id, "checkout_completed": True, "policy": dict(policy) if policy else None}
+            raise HTTPException(409, CONNECTIONS_DISABLED)
         if trip["checkout_completed"] and current_product != body.product_id:
             raise HTTPException(409, "Оформление уже завершено. Изменить страховку нельзя.")
         if current_product != body.product_id and policy:
@@ -733,10 +754,10 @@ def create_policy(trip_id: str, body: PolicyInput, account_id: str = Depends(use
     selected_plan = body.product_id or body.plan_id
     price = float(product["price_rub"]) if product else PLANS[body.plan_id]
     with database() as connection:
-        trip = connection.execute("SELECT id,checkout_completed,itinerary_json FROM trips WHERE id=? AND user_id=?", (trip_id, account_id)).fetchone()
+        trip = connection.execute("SELECT id,checkout_completed,itinerary_json,flight_source FROM trips WHERE id=? AND user_id=?", (trip_id, account_id)).fetchone()
         if not trip:
             raise HTTPException(404, "Поездка не найдена.")
-        if trip["itinerary_json"]:
+        if historical_connection(trip):
             raise HTTPException(409, CONNECTION_INSURANCE_NOTICE)
         if trip["checkout_completed"] and not connection.execute("SELECT 1 FROM product_policies WHERE trip_id=? AND plan_id=?", (trip_id, selected_plan)).fetchone():
             raise HTTPException(409, "Страховку можно добавить только при оформлении поездки.")
@@ -1284,11 +1305,15 @@ def build_assistant_tools(account_id: str, trip: dict | None, policy: dict | Non
             airports = (rasp.has_airport(round(origin["latitude"], 4), round(origin["longitude"], 4)), rasp.has_airport(round(destination["latitude"], 4), round(destination["longitude"], 4)))
             if not all(airports):
                 return {"status": "NO_AIRPORT", "source_status": "UNAVAILABLE", "message": "Для одного из городов не найден аэропорт."}
-            options, connections, _ = rasp.search_itineraries(origin, destination, target)
+            with rasp.search_window():
+                options = search_direct_flights(origin, destination, target)
         except (OSError, ValueError, KeyError, TypeError):
             return {"status": "UNAVAILABLE", "source_status": "UNAVAILABLE", "message": "Не удалось получить расписание."}
         citation = {"rule_id": "FLIGHT-SCHEDULE", "text": f"Расписание получено из Яндекс.Расписаний на {target.isoformat()}. Это не фактический статус рейса и не наличие билетов.", "source_document": "Яндекс.Расписания", "source_version": target.isoformat()}
-        return {"status": "LIVE", "source_status": "LIVE", "source": "Яндекс.Расписания", "origin": origin["name"], "destination": destination["name"], "date": target.isoformat(), "flights": options[:5], "connections": connections[:5], "ticket_availability": "UNKNOWN", "citations": [citation]}
+        return {"status": "LIVE" if options else "EMPTY", "source_status": "LIVE", "source": "Яндекс.Расписания",
+                "origin": origin["name"], "destination": destination["name"], "date": target.isoformat(),
+                "flights": options[:5], "connections": [], "ticket_availability": "UNKNOWN",
+                "message": CONNECTIONS_DISABLED if options else NO_DIRECT_FLIGHTS, "citations": [citation]}
 
     def search_official_sources(_arguments):
         # The model cannot make the external search provider see unrestricted text.
@@ -1467,9 +1492,7 @@ def flight_advice(body: FlightAdviceInput, request: Request = None):
         schedule = handlers["search_flight_schedule"]({"origin": trip.get("origin") or "", "destination": trip.get("destination") or "", "date": trip.get("departure_date") or ""})
         flights = [f for f in schedule.get("flights", []) if f.get("number")]
         if flights:
-            answer = "В расписании: " + "; ".join(f"{f['number']} · {f.get('departure', '')}" for f in flights[:5]) + ". Это не проверка фактического статуса или наличия билетов."
-        elif schedule.get("connections"):
-            answer = "В расписании есть варианты с пересадкой. Откройте поиск билетов и проверьте время каждого сегмента."
+            answer = "Прямые рейсы в расписании: " + "; ".join(f"{f['number']} · {f.get('departure', '')}" for f in flights[:5]) + ". Это не проверка фактического статуса или наличия билетов."
         else:
             answer = schedule.get("message") or "На указанный маршрут и дату в расписании не найдено вариантов."
         return {"answer": answer, "mode": mode, "source_status": schedule["source_status"], "source": schedule.get("source",""), "city": trip.get("destination"), "date": trip.get("departure_date"), "citations": schedule.get("citations", [])}
@@ -1505,6 +1528,8 @@ def assistant(body: AssistantInput, account_id: str = Depends(user_id)):
             facts=facts,provider=gigachat_explain_with_tools)
 
     early, kind = classified_local_reply(question, body.history, bool(body.product_id or policy))
+    if early == CONNECTIONS_DISABLED:
+        return {**local_packet(early), "mode_reason": "direct_only"}
     visible_widget = body.weather_visible is True and bool(body.weather_snapshot_id)
     anchored_widget = widget_reference(question,body.history) or bool(visible_widget and
         (weather_followup_kind(question) or re.fullmatch(r"(?:а )?почему (?:рекомендуете|советуете|предлагаете)[?.! ]*",question.casefold())))
@@ -1558,6 +1583,8 @@ def assistant(body: AssistantInput, account_id: str = Depends(user_id)):
         return connected("Для этого маршрута могу показать рейсы, аэропорты и время пересадки. " + CONNECTION_INSURANCE_NOTICE)
     if early:
         return confirmed(local_packet(early), kind)
+    if historical_connection(trip):
+        return {**local_packet(CONNECTIONS_DISABLED), "mode_reason": "connection_record"}
     asks_duration=catalogue_payout_clarification(question,body.history)
     if asks_duration and not body.claim_request:
         return confirmed(local_packet(asks_duration),"payout_missing_duration",

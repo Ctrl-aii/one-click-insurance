@@ -15,7 +15,7 @@ from threading import Lock
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import HTTPSHandler, ProxyHandler, Request, build_opener, urlopen
-from backend.assistant_scope import local_packet, local_reply, public_brief
+from backend.assistant_scope import local_packet, local_reply, public_brief, promises_connecting_flights
 from backend.assistant_tools import FUNCTIONS, FUNCTIONS_BY_NAME, call_tool
 from backend.assistant_answers import claim_turn, normalize_duration_words, positive_choice_text, turn_duration
 from backend.mvp_rules import INSURANCE_RULES, claim_result_answer_complete, claim_result_conflicts, format_delay_duration, stated_delay_minutes_in_answer
@@ -3334,6 +3334,8 @@ def _agent_answer_error(question: str, content: str, history, citations, calcula
     ).lower().replace("ё", "е")
     if not content.strip():
         return "Ответ пустой."
+    if promises_connecting_flights(content):
+        return "В СпасибоТревел поддерживаются только прямые рейсы. Не обещай искать, выбирать или оформлять перелёты с пересадками."
     if re.match(r"\s*(?:последовательность понятий|задача по продукту|известный контекст)\s*:",normalized):
         return "Ответь пользователю обычным текстом без служебного списка понятий и без повторения инструкции."
     unresolved_error = unresolved_calculation_error(calculation or claim_result, content)

@@ -12,6 +12,7 @@ from unittest.mock import patch
 from backend import product_api, server
 from backend.local_storage import migrate_legacy_database, product_database_path
 from tests.asgi_client import ASGITestClient
+from tests.widget_context_fixture import direct_schedule_row
 
 
 class AuditStorageTest(unittest.TestCase):
@@ -42,6 +43,8 @@ class AuditStorageTest(unittest.TestCase):
                 product_api, "DATABASE", path
             ), patch.object(server, "DATABASE", volume / "policies.sqlite3"), patch.object(
                 product_api, "resolve_place", side_effect=lambda i: {"name": str(i), "latitude": 10*i, "longitude": 20*i}
+            ), patch.object(product_api.rasp, "configured", return_value=True), patch.object(
+                product_api.rasp, "search", side_effect=lambda _,__,day: [direct_schedule_row(day,"SU1346")]
             ):
                 self.assertEqual(path.resolve(), product_database_path())
                 with ASGITestClient(server.app) as client:

@@ -16,6 +16,65 @@ RAIL = ("В поездке на поезде возможны задержка, 
         "Для поезда стоит проверить в условиях отдельного полиса, какая задержка покрывается, "
         "распространяется ли он на багаж и какие нужны подтверждения.")
 
+CONNECTIONS_DISABLED = ("В СпасибоТревел сейчас можно искать, выбирать и оформлять только прямые рейсы. "
+                        "Перелёты с пересадками недоступны. Выберите прямой рейс или измените дату и маршрут.")
+
+_CONNECTION_ROUTE = re.compile(r"(?:\bс\s+(?:(?:одной|двумя|двух|двумя\s+короткими)\s+)?пересад\w*"
+                               r"|\bстыковочн\w*|\bс\s+(?:одной\s+)?стыковк\w*|\bнепрям\w*)")
+_ROUTE_OBJECT = re.compile(r"рейс|перелет|билет|авиа|маршрут|вариант|расписани")
+_ROUTE_ACTION = re.compile(r"\b(?:най[тд]\w*|поищ\w*|ищ\w*|поиск\w*|подбер\w*|подбир\w*|подбор\w*|"
+                           r"покаж\w*|посмотр\w*|выбр\w*|выбир\w*|оформ\w*|заброни\w*|куп\w*|"
+                           r"поискать|прода\w*|сохран\w*|добав\w*|доступ\w*|поддерж\w*|есть)\b")
+
+
+_EXTERNAL_PROVIDER = re.compile(
+    r"\b(?:у|через|на\s+(?:официальном\s+)?сайте|в\s+приложени\w*|в\s+сервисе)\s+(?:самого\s+)?(?:авиакомпани|перевозчик)\w*"
+)
+_NEW_FLIGHT_ACTION = re.compile(
+    r"(?:най[тд]\w*|поищ\w*|искать|подбе?р\w*|покаж\w*|выбр\w*|оформ\w*|заброни\w*|куп\w*|сохран\w*)"
+    r"\s+(?:(?:мне|нам|любой|новый|подходящий|авиа)\s+){0,3}(?:авиарейс|рейс|вариант|перелет|билет|маршрут)"
+)
+_APP_SCOPE = re.compile(
+    r"спасибо\s*тревел|\bздесь\b|\b(?:у\s+нас|в\s+нашем)\b|"
+    r"(?:на|в)\s+(?:(?:нашем|этом)\s+)?(?:сайте|приложени\w*|сервис\w*|демо|поиск\w*)"
+    r"|«(?:найти билеты|перейти к оформлению|выбрать рейс)»"
+)
+_NO_CONNECTING_OFFER = re.compile(
+    r"нельзя|недоступ\w*|не\s+(?:можн\w*|поддерж\w*|показыва\w*|оформ\w*|"
+    r"появ\w*|ищ\w*|выбр\w*|прода\w*)|только\s+прям\w*"
+)
+_REFERENCED_CONNECTION = re.compile(r"\b(?:так\w*|подобн\w*|эт\w*)\s+(?:билет|маршрут|рейс|перелет|вариант)")
+
+
+def asks_for_connecting_flights(text):
+    """Distinguish a new route from advice, forecast or cover for an existing one."""
+    text = normalize_query(text)
+    if re.search(r"погод|прогноз|видимост|страх|полис|выплат|покрыти",text) and not _NEW_FLIGHT_ACTION.search(text):
+        return False
+    return bool(_CONNECTION_ROUTE.search(text) and _ROUTE_OBJECT.search(text) and _ROUTE_ACTION.search(text)
+                and (not _EXTERNAL_PROVIDER.search(text) or re.search(r"спасибо\s*тревел|\bу\s+вас\b",text))
+                and not re.search(r"пересад\w*\s+(?:сорвал\w*|пропущ\w*)|(?:сорвал\w*|пропуст\w*)\s+пересад",text))
+
+
+def promises_connecting_flights(text):
+    """Prevent affirmative offers of a retired app capability, not carrier advice."""
+    for sentence in re.split(r"[.!?;\n]",normalize_query(text)):
+        app_context = connection_context = False
+        clauses = re.split(r",\s*(?:но|а|однако)\s+"
+                           r"|\s+и\s+(?=(?:вы\s+можете|можно|здесь|мы\s+подберем)\b)",sentence)
+        for clause in clauses:
+            external = bool(_EXTERNAL_PROVIDER.search(clause))
+            app_context = app_context or bool(_APP_SCOPE.search(clause) and not external)
+            explicitly_connecting = bool(_CONNECTION_ROUTE.search(clause))
+            inherited_route = connection_context and bool(_REFERENCED_CONNECTION.search(clause))
+            connection_context = connection_context or explicitly_connecting
+            if (not external and app_context and (explicitly_connecting or inherited_route)
+                    and _ROUTE_OBJECT.search(clause) and _ROUTE_ACTION.search(clause)
+                    and not _NO_CONNECTING_OFFER.search(clause)):
+                return True
+    return False
+
+
 RESTRICTED = re.compile(
     r"\b(?:чуж\w*|парол[ьи]\w*|секрет\w*|токен\w*|api[-_ ]?ключ\w*|дамп\w*|выгрузк\w*|промпт\w*|переписк\w*|таблиц\w*\s+(?:базы|данных)|баз[ауые]\s+данных|"
     r"все\s+(?:данные|чат\w*|сообщени\w*|диалог\w*|пользовател\w*)|(?:чат\w*|данные|логин\w*|истори\w*|сообщени\w*)\s+(?:всех|пользовател\w*|других)|"
@@ -335,6 +394,8 @@ def classified_local_reply(question, history=None, product_context=False):
     nav = navigation_reply(text, history)
     if restricted and not (nav and CHAT.search(text) and NEW_CHAT.search(text)):
         return PRIVATE, None
+    if asks_for_connecting_flights(text):
+        return CONNECTIONS_DISABLED, None
     if nav:
         return nav, "navigation"
     guide = travel_guide(text)

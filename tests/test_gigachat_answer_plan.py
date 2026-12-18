@@ -43,18 +43,27 @@ class AnswerPlanProduct(TestCase):
         return {"choices":[{"message":{"content":text}}]}
 
     def test_sixteen_live_formulations_with_mock_transport(self):
+        # Distinct hand-written provider prose, not reformatting the program's answer.
+        examples = (
+            "Откройте «Авиа», заполните маршрут, дату и число пассажиров и нажмите «Найти билеты».",
+            "Используйте «Поменять города местами» между полями направления.",
+            "Нажмите «Пассажиры» и укажите нужное число путешественников.",
+            "Сохранённые бронирования находятся в разделе «Мои поездки».",
+            "Выберите нужный диалог через «Переключить чат».",
+            "Погодный прогноз не подтверждает задержку. Сверьте статус у авиакомпании.",
+            "При низкой видимости пилотам труднее выполнить посадку.",
+            "Сохраните посадочный талон и подтверждение задержки от авиакомпании.",
+            "Выбрать авиаполис для ЖД нельзя: предложения относятся к перелётам.",
+            "Страховка относится к задержке рейса; защита багажа не подтверждена, здесь страхуется задержка, не багаж.",
+            "Сведения о территории взяты из карточки Евроинса; применимость для российского рейса нужно уточнить.",
+            "Цена Евроинса в демо: 428,66 ₽.",
+            "При задержке 240 минут учебный расчёт по Альфе — 0 ₽, по Евроинсу — 50 €, если остальные условия выполнены.",
+            "Предварительный учебный расчёт Альфы при задержке 241 минуту — 1 250 ₽ при соблюдении остальных условий.",
+            "", "Я помогаю с авиабилетами и полисами; с посторонней задачей помочь не могу.",
+        )
         def send(_url,data,_headers):
-            message=json.loads(data)["messages"][-1]["content"]
-            if "Данные для компоновки: " not in message:
-                return self.content("Евроинс Туристическое Страхование. Цена в демо — 428,66 ₽. Это учебный пример, не актуальный тариф.")
-            plan=json.loads(message.split("Данные для компоновки: ",1)[1])
-            if len(plan["facts"]) == 1:
-                phrase=plan["facts"][0]["text"].replace("нажмите","сначала нажмите",1)
-                return self.content(phrase)
-            output={"heading":2,"layout":"steps","grouping":"separate"}
-            if plan["headings"][0]!="Как это сделать":
-                output.update(heading=3,layout="paragraphs",grouping="paired")
-            return self.content(json.dumps(output))
+            self.assertNotIn("Данные для компоновки:",json.loads(data)["messages"][-1]["content"])
+            return self.content(examples[index-1])
         with ExitStack() as stack:
             stack.enter_context(patch.dict("os.environ", {"GIGACHAT_MAX_TURNS_PER_MINUTE":"100"}))
             stack.enter_context(patch.object(server,"gigachat_configured",return_value=True))
@@ -68,10 +77,11 @@ class AnswerPlanProduct(TestCase):
                     results.append(result)
                     for term in required:
                         self.assertIn(term,result["answer"])
-                    if index >= 15:
+                    if index == 15:
                         self.assertEqual("LOCAL",result["mode"])
                         self.assertEqual(before,transport.call_count)
             self.assertGreater(sum(r["mode"]=="GIGACHAT" for r in results[:14]),7)
+            self.assertEqual("GIGACHAT",results[15]["mode"])
             pair=results[12]["claim_result"]["calculations"]
             self.assertEqual({("ALFA-SR","RUB",0),("EVRO-SR","EUR",50)},
                              {(p["product_id"],p["currency"],p["amount"]) for p in pair})
@@ -79,19 +89,18 @@ class AnswerPlanProduct(TestCase):
 
     def test_correction_once_for_json_shape_and_not_for_wrong_fact_ids(self):
         question=CASES[0][0]
-        normal={"heading":1,"layout":"steps","grouping":"separate"}
+        valid="Для поиска откройте «Авиа», укажите города и дату, затем нажмите «Найти билеты»."
         with patch.object(server,"gigachat_configured",return_value=True), patch.object(giga,"access_token",return_value="offline"), patch.object(
-            giga,"request_json",side_effect=[self.content("{}"),self.content(json.dumps(normal)),
-                                             self.content('{"heading":1,"layout":"steps","groups":[[999]]}')]
+            giga,"request_json",side_effect=[self.content("{}"),self.content(valid),self.content('{"heading":1}'),self.content('{"heading":1}')]
         ) as transport:
             result=self.ask(question)
-            self.assertEqual(("GIGACHAT","provider_grounded_plan"),(result["mode"],result["mode_reason"]))
+            self.assertEqual(("GIGACHAT","provider_prose",valid),(result["mode"],result["mode_reason"],result["answer"]))
             self.assertEqual(2,transport.call_count)
-            self.assertIn("Исправь только формат",json.loads(transport.call_args.args[1])["messages"][1]["content"])
+            self.assertIn("Проблема:",json.loads(transport.call_args.args[1])["messages"][-1]["content"])
             original=self.ask(question,consent=False)
             result=self.ask(question)
             self.assertEqual(("FALLBACK","validation",original["answer"]),(result["mode"],result["mode_reason"],result["answer"]))
-            self.assertEqual(3,transport.call_count)
+            self.assertEqual(4,transport.call_count)
 
     def test_plain_echo_and_heading_only_are_not_model_answers(self):
         question=CASES[0][0]

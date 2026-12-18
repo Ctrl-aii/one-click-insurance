@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import re
 from decimal import Decimal, ROUND_HALF_UP
+from backend.mvp_knowledge import normalize_query
 
 
 PRODUCTS = {
@@ -125,12 +126,35 @@ def product_catalog_facts() -> list[dict[str, str]]:
 
 
 def asks_for_product_catalog(question: str) -> bool:
-    normalized = question.lower().replace("ё", "е")
+    normalized = normalize_query(question)
+    product_words = r"(?:страхов\w*|полис\w*|тариф\w*|вариант\w*|карточк\w*|продукт\w*|опци\w*)"
+    names = r"(?:названи\w*|называ\w*|наименовани\w*|перечень|перечисл\w*)"
     return bool(re.search(
-        r"(?:какие|какой|а\s+еще|еще|другие|есть\s+ли).{0,35}(?:страхов\w*|полис\w*|тариф\w*|вариант\w*|карточк\w*|продукт\w*|опци\w*)|"
-        r"(?:вариант\w*|опци\w*|продукт\w*|карточк\w*|тариф\w*).{0,30}(?:страхов\w*|еще|друг\w*|есть|доступ\w*)",
+        rf"(?:какие|какой|а\s+еще|еще|другие|есть\s+ли|{names}).{{0,42}}{product_words}|"
+        rf"(?:вариант\w*|опци\w*|продукт\w*|карточк\w*|тариф\w*).{{0,32}}(?:страхов\w*|еще|друг\w*|есть|доступ\w*|{names})|"
+        rf"{product_words}.{{0,42}}{names}",
         normalized,
     ))
+
+
+
+def asks_about_card_cancellation(question: str) -> bool:
+    text=normalize_query(question)
+    return bool(re.search(r"\bотмен\w*\b",text)
+                and re.search(r"страхов|полис|покры|карточк|альф|евр[оа][ -]*инс|(?:учебн\w*|демо).{0,30}выплат",text)
+                and not re.search(r"базов|расширенн",text))
+
+
+def asks_for_insurance_checkout(question: str) -> bool:
+    """Buying/applying is not the same as locating or naming catalogue entries."""
+    text=normalize_query(question)
+    insurance=r"(?:страхов\w*|полис\w*|защит\w*)"
+    action=r"(?:оформ\w*|куп\w*|оплат\w*|подключ\w*|добав\w*)"
+    # Ask for authoritative procedure for an actual user action, even when
+    # a request also asks what cards exist. Mere existence/name lookups do not.
+    return bool(re.search(r"\bкак\b.{0,45}\bзастрах\w*\b",text)
+                or re.search(rf"\b{action}\b.{{0,45}}\b{insurance}\b|\b{insurance}\b.{{0,45}}\b{action}\b",text))
+
 
 
 def asks_for_insurance_benefit(question: str) -> bool:
@@ -139,6 +163,53 @@ def asks_for_insurance_benefit(question: str) -> bool:
         re.search(r"страхов\w*|полис\w*|страховани\w*", normalized)
         and re.search(r"полез\w*|польз[аыуеой]\w*|зачем|для чего|смысл|чем.{0,25}помо\w*|что.{0,25}да[её]т", normalized)
     )
+
+
+
+# Scope of the engineering demo, not a statement about a real insurer's policy.
+_DEMO_EVENT_SUPPORT = {
+    "departure_delay": "SUPPORTED",
+    "arrival_only_delay": "EXCLUDED",
+    "cancellation": "UNCONFIRMED",
+    "baggage": "UNCONFIRMED",
+    "missed_connection": "UNCONFIRMED",
+    "expense_reimbursement": "UNCONFIRMED",
+    "medical": "UNCONFIRMED",
+}
+
+
+def coverage_scope(question):
+    text=normalize_query(question)
+    kinds=(
+        ("arrival_only_delay",r"(?:только|лишь).{0,14}(?:прилет|прибыти)|(?:прилет|прибыти).{0,14}(?:только|лишь)"),
+        ("cancellation",r"\bотмен\w*\b"),
+        ("baggage",r"багаж|чемодан"),
+        ("missed_connection",r"(?:пропущ\w*|пропуск\w*|сорв\w*|срыв\w*|потер\w*).{0,27}(?:стыков|пересад)|(?:стыков|пересад).{0,27}(?:сорв\w*|срыв\w*|пропущ\w*)"),
+        ("expense_reimbursement",r"гостиниц|ночлег|ночев|питани|такси|трансфер"),
+        ("medical",r"медицинск\w*|лечени\w*|болезн\w*|травм\w*"),
+        ("departure_delay",r"задерж\w*"),
+    )
+    scoped={event:_DEMO_EVENT_SUPPORT[event] for event,pattern in kinds if re.search(pattern,text)}
+    if "arrival_only_delay" in scoped and not re.search(r"вылет",text):
+        scoped.pop("departure_delay",None)
+    return scoped
+
+
+def asks_unconfirmed_non_delay_coverage(question):
+    text=normalize_query(question)
+    return {event:state for event,state in coverage_scope(text).items()
+            if event in {"missed_connection","medical"} and state=="UNCONFIRMED"
+            and re.search(r"страхов|полис|покры|возмещ|компенс|выплат|карточк",text)}
+
+
+def ambiguous_card_reference(question, history):
+    text=normalize_query(question)
+    if not history or mentioned_product_ids(text) or catalog_reference(question,history):
+        return False
+    pronoun=bool(re.search(r"\b(?:она|ее|у нее|у него|по ней|по нему|другой|другая)\b",text))
+    insurance_action=bool(asks_product_price(text) or re.search(r"страх|карточк|выплат|лимит|порог|^\s*(?:а |и )?(?:она|другая|другой)[?!.\s]*$",text))
+    return pronoun and insurance_action and any(t.get("role")=="user" and asks_for_product_catalog(str(t.get("content","")))
+                                               for t in (history or [])[-6:])
 
 
 def current_product_context_facts(question: str, selected_product: str | None = None) -> list[dict[str, str]]:
@@ -156,6 +227,14 @@ def current_product_context_facts(question: str, selected_product: str | None = 
     facts.extend(relevant)
     if not (price or catalog or asks_price_comparison(question)):
         facts = [fact for fact in facts if not fact["rule_id"].endswith("-PRICE")]
+    scoped=coverage_scope(question)
+    if any(k!="departure_delay" for k in scoped) and re.search(r"страх|покры|полис|компенс|выплат|карточк|расч",normalize_query(question)):
+        # Hint from the current product documents, never a quote from prior prose.
+        facts.append({"rule_id":"DEMO-EVENT-SCOPE","source_document":"product_documentation","source_version":"demo",
+                      "coverage_scope":scoped,"text":"Демо оценивает задержку вылета (SUPPORTED при проверке условий). "
+                          "Задержка только по прилёте не рассчитывается (EXCLUDED из расчёта). "
+                          "При отсутствии источника об ином событии скажи «не подтверждено» (UNCONFIRMED), "
+                          "не делай вывод о реальном договоре."})
     unique = {}
     for fact in facts:
         unique.setdefault(fact.get("rule_id"), fact)
@@ -163,12 +242,15 @@ def current_product_context_facts(question: str, selected_product: str | None = 
 
 
 def mentioned_product_ids(question: str) -> list[str]:
-    normalized = question.lower().replace("ё", "е")
+    normalized = normalize_query(question)
     return [product_id for product_id, pattern in (("ALFA-SR", r"аль?ф|алф[ауые]|классик\s*[cс]"), ("EVRO-SR", r"евр[оа][ -]*инс")) if re.search(pattern, normalized)]
 
 
 def asks_product_price(question: str) -> bool:
-    text = question.lower().replace("ё", "е")
+    text = normalize_query(question)
+    # "Стоит сравнить" is a recommendation, not a quoted premium.
+    text = re.sub(r"\bстоит\s+(?:ли\s+)?(?:(?:мне|нам|вообще)\s+)?(?:сравн\w*|выбр\w*|посмотр\w*|откры\w*|покуп\w*|провер\w*|брат\w*)",
+                  "",text)
     return not re.search(r"билет|возврат|вернут", text) and bool(re.search(
         r"\b(?:цен[аыуеой]?|ценник\w*|стоимост\w*|стоить|сто[ия]т(?!\s+ли\b)|преми[яию]|почем|дешевле|дороже)\b",
         text,
@@ -179,51 +261,78 @@ def asks_price_comparison(question: str) -> bool:
     return bool(re.search(r"\b(?:обе|обоих|обеих|сколько\s+стоят|дешевле|дороже|сравн\w*|сопостав\w*)\b", question.lower()))
 
 
+def catalog_position(question):
+    """Ordinal reference to a UI card, not to an arbitrary output list."""
+    match=re.fullmatch(
+        r"(?:а\s+|и\s+)?(?:(?:что\s+за|какая|какой|назови|покажи|расскажи\s+(?:о|про))\s+)?"
+        r"(перв\w*|втор\w*)(?:\s+(?:учебн\w*\s+)?(?:карточк\w*|страховк\w*|вариант\w*))?[?!.\s]*",
+        normalize_query(question).strip(),
+    )
+    if match:
+        return match[1][:4]
+    # "Сколько стоит второй?" selects an ordinal for a price, not a duration.
+    price_ordinal=re.search(r"\b(перв|втор)\w*\b",question) if asks_product_price(question) else None
+    return price_ordinal[1] if price_ordinal else None
+
+
+def catalog_reference(question, history):
+    """Resolve a bounded chain using only user intent and stable UI card order."""
+    current=normalize_query(question).strip()
+    if not history or mentioned_product_ids(current) or len(current.split())>12 or asks_price_comparison(current):
+        return None
+    if re.search(r"билет|отмен|багаж|пересад|погод",current):
+        return None
+    position=catalog_position(current)
+    other=re.fullmatch(r"(?:а |и )?(?:(?:что за|как насчет|про|по)\s+)?друг(?:ая|ой|ую)(?:\s+(?:карточк\w*|страховк\w*|вариант\w*))?[?!. ]*",current)
+    reference=bool(position or other or re.search(r"\b(?:перв\w*|втор\w*|у него|у нее|по нему|по ней|по этому|по этой)\b",current)
+                   or asks_product_price(current) or re.search(r"выплат|компенсац|порог|лимит",current))
+    if not reference:
+        return None
+    for turn in reversed((history or [])[-12:]):
+        if turn.get("role")!="user":
+            continue
+        prev=normalize_query(str(turn.get("content") or "")).strip()
+        names=mentioned_product_ids(prev)
+        old_position=catalog_position(prev)
+        other_topic=re.search(r"билет|отмен|багаж|пересад|погод",prev)
+        same_card_price=asks_product_price(current) and asks_about_card_cancellation(prev)
+        if not position and len(names)==1 and (not other_topic or same_card_price):
+            picked=names[0]
+            return next(pid for pid in PRODUCTS if pid!=picked) if other else picked
+        if other_topic:
+            break
+        if not position:
+            position=old_position
+        if asks_for_product_catalog(prev) or len(names)==2 or (
+                re.search(r"\bвариант\w*|страхов\w*",prev) and re.search(r"\bкакие|покажи|перечисл|сравни",prev)):
+            return list(PRODUCTS)[int(position=="втор") ^ bool(other)] if position else None
+        known_price_turn=asks_product_price(prev) and len(prev.split())<=20
+        if not (old_position or known_price_turn or len(prev.split())<=7 and
+                re.search(r"выплат|компенсац|т[ао]к|по нему|по ней|услови|чем они отлич",prev)):
+            break
+    return None
+
+
 def product_question(question: str, history: list[dict] | None = None) -> str:
-    """Inherit intent, not the previous card, across short user follow-ups."""
-    current = question.strip()
-    if not mentioned_product_ids(current) and history:
-        previous = [str(t.get("content", "")) for t in history[-12:]]
-        topic = " ".join(previous)
-        if mentioned_product_ids(topic) or asks_for_product_catalog(topic):
-            cards = list(PRODUCTS)
-            ordinal = re.search(r"\b(перв|втор)\w*", current.lower())
-            chosen = None
-            if ordinal:
-                # The ordinal refers to the order shown, not the database order.
-                for turn in reversed(history):
-                    content = str(turn.get("content", ""))
-                    if turn.get("role") != "assistant" or len(mentioned_product_ids(content)) != 2:
-                        continue
-                    alfa = re.search(r"аль?ф|классик", content.lower())
-                    euro = re.search(r"евр[оа][ -]*инс", content.lower())
-                    if alfa and euro and euro.start() < alfa.start():
-                        cards = list(reversed(cards))
-                    break
-                chosen = cards[ordinal.group(1) == "втор"]
-            elif re.search(r"\b(?:у него|у нее|по нему|по ней|по этому|по этой)\b", current.lower().replace("ё","е")):
-                for turn in reversed(previous):
-                    ids = mentioned_product_ids(turn)
-                    if len(ids) == 1:
-                        chosen = ids[0]
-                    if ids:
-                        break
-            if chosen:
-                return current + " (" + PRODUCTS[chosen]["name"] + ")"
+    """Inherit intent from checked public user turns, never provider-generated prose."""
+    current=question.strip()
+    chosen=catalog_reference(current,history)
+    if chosen:
+        return current+" ("+PRODUCTS[chosen]["name"]+")"
     if asks_price_comparison(current):
         return current
 
     def short_switch(text):
         words = re.findall(r"\w+", text.lower().replace("ё", "е"))
         return 0 < len(words) <= 7 and all(re.fullmatch(
-            r"а|и|если|по|у|для|тогда|насчет|что|же|мо[еийя]\w*|сво\w*|карточк\w*|полис\w*|страховк\w*|аль?ф\w*|евро|инс\w*|евроинс\w*", word
+            r"а|и|если|по|у|для|тогда|теперь|давай|переключ\w*|на|сколько|я|про|насчет|что|же|мо[еийя]\w*|сво\w*|карточк\w*|полис\w*|страховк\w*|аль?ф\w*|евро|инс\w*|евроинс\w*", word
         ) for word in words) and bool(mentioned_product_ids(text) or re.search(r"\b(?:мо[еёийя]|сво)", text.lower()))
 
     switch = short_switch(current)
     bare_price = asks_product_price(current) and not mentioned_product_ids(current) and not re.search(r"мо[еёийя]|сво|оформлен|выбран", current.lower())
     if not switch and not bare_price:
         return current
-    for turn in reversed(history or []):
+    for turn in reversed((history or [])[-12:]):
         if turn.get("role") != "user":
             continue
         previous = str(turn.get("content") or "")

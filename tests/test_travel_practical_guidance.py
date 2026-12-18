@@ -30,18 +30,25 @@ class TravelPracticalGuidance(TestCase):
             ("В погодном виджете указан риск. Где узнать, что происходит с рейсом на самом деле?",
                 ("онлайн-табло","авиакомпании","плановым расписанием или прогнозом"),("страховое событие",)),
         )
+        responses=(
+            "Уточните новое время вылета на табло и спросите у авиакомпании, где ждать посадку.",
+            "Сохраните маршрутную квитанцию, посадочный талон и подтверждение задержки от авиакомпании.",
+            "Метеосводка не подтверждает задержку или отмену. Посмотрите табло аэропорта.",
+            "Сильный боковой ветер осложняет управление при взлёте и посадке; это погодный фактор риска.",
+            "Откройте онлайн-табло аэропорта или приложение авиакомпании: фактический статус нельзя подменять плановым расписанием или прогнозом.",
+        )
         def transport(_url,data,_headers):
             payload=json.loads(data)
-            self.assertNotIn("functions",payload)
-            self.assertIn("практические шаги по поездке",payload["messages"][1]["content"])
-            return {"choices":[{"message":{"content":'{"heading":2,"layout":"paragraphs","grouping":"separate"}'}}]}
+            self.assertNotIn("get_trip_context",{f["name"] for f in payload.get("functions",[])})
+            self.assertIn("guidance",payload["messages"][1]["content"])
+            return {"choices":[{"message":{"content":responses[n-1]}}]}
         with patch.object(server,"gigachat_configured",return_value=True),patch.object(giga,"access_token",return_value="mock"),patch.object(
             giga,"request_json",side_effect=transport
         ) as model:
             for n,(q,must,avoid) in enumerate(cases,1):
                 with self.subTest(case=n):
                     answer=self.ask(q)
-                    self.assertEqual("provider_grounded_plan",answer["mode_reason"])
+                    self.assertEqual("provider_prose",answer["mode_reason"])
                     for term in must:
                         self.assertIn(term,answer["answer"].lower())
                     for term in avoid:

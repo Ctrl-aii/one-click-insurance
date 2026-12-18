@@ -41,26 +41,27 @@ class GigaChatFirstProduct(TestCase):
             assert not payload.get("functions")
             assert question not in str(payload)
             assert "сиреневую" not in str(payload)
-            plan = json.loads(payload["messages"][1]["content"].split("Данные для компоновки: ",1)[1])
-            self.assertGreaterEqual(len(plan["facts"]),2)
-            return self.content(json.dumps({"heading":2,"layout":"steps","grouping":"separate"}))
+            self.assertIn("Найти билеты",payload["messages"][1]["content"])
+            self.assertNotIn("Данные для компоновки",str(payload))
+            return self.content("На главной задайте маршрут и дату; для поиска нажмите «Найти билеты».")
         provider = self.model(send)
         local = self.guest(question,consent=False,history=previous)
         provider.assert_not_called()
         result = self.guest(question,history=previous)
-        self.assertEqual(("GIGACHAT","provider_grounded_plan"), (result["mode"],result["mode_reason"]))
-        self.assertIn("1. На главной",result["answer"])
+        self.assertEqual(("GIGACHAT","provider_prose"), (result["mode"],result["mode_reason"]))
+        self.assertIn("задайте маршрут",result["answer"])
         self.assertNotEqual(local["answer"], result["answer"])
         self.assertIn("Найти билеты",result["answer"])
         provider.assert_called_once()
         self.assertEqual(2,len(captured[0]["messages"]))
 
     def test_consent_and_plain_off_topic_do_not_call_provider(self):
-        provider = self.model(lambda *_: self.content("Не ожидается вызова."))
+        provider = self.model(lambda *_: self.content("Я помогаю с авиапоездками и страховкой. Могу подсказать, как найти рейс."))
         self.assertEqual("LOCAL",self.guest("Как найти билет?",consent=False)["mode"])
-        self.assertEqual("LOCAL",self.guest("Как приготовить кашу?")["mode"])
+        self.assertEqual("GIGACHAT",self.guest("Как приготовить кашу?")["mode"])
+        self.assertNotIn("кашу", str(provider.call_args))
         self.assertIn("не отправляйте пароль",self.guest("Как восстановить свой пароль?")["answer"].lower())
-        provider.assert_not_called()
+        provider.assert_called_once()
 
     def test_wrong_answer_timeout_and_limit_fall_back_to_verified_guidance(self):
         q = "Как поменять города вылета и прилёта местами?"
@@ -70,25 +71,23 @@ class GigaChatFirstProduct(TestCase):
         self.assertEqual(("FALLBACK","validation",answer),(result["mode"],result["mode_reason"],result["answer"]))
         mock.side_effect = TimeoutError("mocked timeout")
         result = self.guest(q)
-        self.assertEqual(("FALLBACK","provider_unavailable",answer),(result["mode"],result["mode_reason"],result["answer"]))
+        self.assertEqual(("FALLBACK","provider_timeout",answer),(result["mode"],result["mode_reason"],result["answer"]))
         with patch.object(server.model_budget,"admit",return_value=False):
             result = self.guest(q)
         self.assertEqual(("FALLBACK","budget_limit",answer),(result["mode"],result["mode_reason"],result["answer"]))
-        self.assertEqual(2,mock.call_count)
+        self.assertEqual(3,mock.call_count)
 
     def test_provider_cannot_substitute_new_amount_on_guest_or_owned_trip(self):
         q="Сколько выплатит Альфа за 360 минут задержки рейса, если все прочие условия выполнены?"
         trip=self.qa.own_trip(0)
         def send(_url,data,_headers):
             payload=json.loads(data)
-            self.assertIn("3 750 ₽",str(payload["messages"]))
+            self.assertIn("3750",str(payload["messages"]))
             self.assertNotIn(trip["id"],str(payload))
             self.assertNotIn("qa-travel-0",str(payload))
             self.assertNotIn("Москва",str(payload))
-            self.assertNotIn("functions",payload)
-            plan=json.loads(payload["messages"][1]["content"].split("Данные для компоновки: ",1)[1])
-            source=" ".join(fact["text"] for fact in plan["facts"])
-            return self.content(source.replace("3 750 ₽","4 750 ₽",1))
+            self.assertNotIn("calculate_demo_claim",[f["name"] for f in payload.get("functions",[])])
+            return self.content("При задержке 360 минут по Альфе условный учебный результат составляет 4 750 ₽.")
         mock=self.model(send)
         first=self.guest(q)
         owned=self.qa.post(self.qa.clients[0],"/api/v2/assistant",question=q,trip_id=trip["id"],external_ai_consent=True)
@@ -96,7 +95,7 @@ class GigaChatFirstProduct(TestCase):
             calc=result[calckey]
             self.assertEqual(("FALLBACK","validation",3750,"RUB"),(result["mode"],result["mode_reason"],calc["amount"],calc["currency"]))
             self.assertNotIn("4 750",result["answer"])
-        self.assertEqual(2,mock.call_count)
+        self.assertEqual(4,mock.call_count)
 
     def test_without_provider_configuration_no_call(self):
         provider=self.model(lambda *_:self.content("Не ожидается вызова."),configured=False)

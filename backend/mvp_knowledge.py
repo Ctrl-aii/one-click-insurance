@@ -8,8 +8,16 @@ HELP_PATH = Path(__file__).resolve().parent.parent / "docs" / "mvp-help.md"
 CLAUSE_PATTERN = re.compile(r"^\| `([A-Z0-9-]+)` \| (.+) \|$")
 
 
+_RU_MIXED_LOOKALIKES = str.maketrans("aceopxykmbth","асеорхукмвтн")
+
+
 def normalize_query(text: str) -> str:
     normalized = text.lower().replace("ё", "е")
+    # Correct lookalike typos only inside already Cyrillic words. Preserve
+    # English UI terms (PDF, ICS) and flight numbers such as SU123.
+    normalized = re.sub(r"[a-zа-я]{3,}", lambda m: m[0].translate(_RU_MIXED_LOOKALIKES)
+                        if re.search(r"[а-я]",m[0]) and re.search(r"[a-z]",m[0])
+                        else m[0],normalized)
     normalized = re.sub(r"\bденги\b", "деньги", normalized)
     normalized = re.sub(r"\b(?:погодда|пагода)\b", "погода", normalized)
     normalized = re.sub(r"\bперевозчик\s+снял[а-я]*\s+рейс\b", "перевозчик отменил рейс", normalized)
@@ -72,9 +80,19 @@ def weather_followup_kind(text):
         return None
     if re.search(r"вылет", normalized) and re.search(r"прилет|посадк|прибыти", normalized) and re.search(r"или|касает|относит|одинаков|отлич", normalized):
         return "airport_comparison" if re.search(r"одинаков|отлич|сравн", normalized) else "airport"
-    if re.search(r"задерж|отмен|опаздыва", normalized) and re.search(r"подтверж|точно|означа|будет|известно|уже", normalized):
+    if re.search(r"^\s*(?:а |и )?(?:(?:какой|какая|какие)\s+(?:именно\s+)?(?:фактор|причин|прогноз)|(?:то есть\s+)?это .{0,30}(?:прилет|посадк)|(?:на|по|в)\s+прилет|почему(?:\s+(?:так|именно|высок\w*|низк\w*|такой\w*|оценил\w*)){0,3}\s*[?!.]*$)",normalized):
+        return "airport" if re.search(r"прилет|посадк",normalized) else "factor"
+    if re.fullmatch(r"(?:а |и )?(?:что (?:именно )?(?:повлияло|это значит)|из-за чего(?: именно| это)?|откуда (?:взялась )?(?:эта |такая )?оценка|как это понимать|почему (?:такой|этот) уровень|(?:можно )?поподробнее (?:про|о) причин\w*)[?!. ]*",normalized):
+        return "factor"
+    if re.search(r"задерж|отмен|опаздыва|опозд", normalized) and re.search(r"подтверж|точно|означа|будет|известно|уже", normalized):
         return "status"
     return None
+
+
+def displayed_rating_status_question(question):
+    """Distinguish a visible forecast's meaning from an official flight-status request."""
+    return bool(weather_followup_kind(question)=="status" and re.search(
+        r"\b(?:low|medium|high)\b|риск|оценк|виджет|плашк|знач[еи]т.{0,20}погод",normalize_query(question)))
 
 
 def previous_weather_widget(history):
@@ -82,7 +100,8 @@ def previous_weather_widget(history):
         if turn.get("role") != "user":
             continue
         previous = normalize_query(turn.get("content", "")).strip()
-        if widget_reference(previous) or asks_about_recommendation(previous):
+        if widget_reference(previous) or asks_about_recommendation(previous) or re.fullmatch(
+                r"(?:а )?почему (?:рекомендуете|советуете|предлагаете)[?.! ]*",previous):
             return True
         if not weather_followup_kind(previous):
             break
@@ -98,6 +117,8 @@ def widget_reference(question, history=None):
     if weather_followup_kind(text) and previous_weather_widget(history):
         return True
     subject = re.search(r"плашк|бейдж|виджет|оценк|риск|уровень|уровня|видимост|прогноз|погод", text)
+    if re.search(r"погод|прогноз|видимост",text) and re.search(r"на карточке|по моему|в виджете",text):
+        return True
     if anchor and subject:
         # A risk covered by a policy is not necessarily the weather rating.
         if re.search(r"покры|исключен|по (?:моему |этой |моей )?(?:полис|страхов|карточк)|в (?:моей |этой )?(?:страховк|карточк)", text) and not re.search(r"погод|виджет|плашк|видимост", text):

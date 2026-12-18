@@ -45,6 +45,9 @@ function showMvpForecast() {
 function markMvpFlightSimulation() {
   const results = document.querySelector('#app[data-page="10"] .scheduleResultsGrid');
   if (results) {
+    // The live schedule renderer supplies its own source and limitations, even
+    // when the response is partial, empty or temporarily unavailable.
+    if (results.dataset.source === 'schedule') return;
     if (results.nextElementSibling?.classList.contains('scheduleDataNotice')) return;
     const notice = document.createElement('small');
     notice.className = 'flightDataNotice scheduleDataNotice';
@@ -302,7 +305,7 @@ function setupMvpAssistantUi() {
     if (unavailable) { consent.checked = false; aiConsent = false; }
   }
   if (hint) hint.textContent = unavailable ? 'GigaChat недоступен. Отвечаю по правилам проекта.'
-    : consent?.checked ? 'GigaChat разрешён. Простые вопросы обрабатываются локально.'
+    : consent?.checked ? 'GigaChat включён. Если модель недоступна, ответим по данным проекта.'
     : 'Локальные ответы. GigaChat можно включить ниже.';
   const footer = [...panel.querySelectorAll('small')].at(-1);
   if (footer) {

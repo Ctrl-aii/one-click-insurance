@@ -195,7 +195,7 @@ class ProductApiTest(unittest.TestCase):
                             "trip_id": trip, "question": text, "history": history[-12:],
                         }).json()
                     is_local = text in {"Привет!", "Как дела?", "Напиши обычный калькулятор на Python", "Что такое фотосинтез?"}
-                    self.assertEqual(result["mode"], "FALLBACK" if configured and not is_local else "LOCAL")
+                    self.assertEqual(result["mode"], "FALLBACK" if configured else "LOCAL")
                     history.append({"role": "user", "content": text})
                     return result
 
@@ -308,7 +308,7 @@ class ProductApiTest(unittest.TestCase):
                                " Страховка покрывает расходы на проживание."))
                 for text in bad:
                     with self.subTest(text=text):
-                        self.assertEqual(("FALLBACK", 1), transport(text))
+                        self.assertEqual(("FALLBACK", 2), transport(text))
         values = {"event_type": "delay", "delay_minutes": 240, "carrier_proof": True}
         payload = {"trip_id": self.trip_id, "question": "Объясни мой расчёт", "claim_request": values,
                    "history": [{"role": "user", "content": "А если задержка на 6 часов?"}]}

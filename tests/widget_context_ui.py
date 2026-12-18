@@ -92,6 +92,38 @@ def check_saved_trip_search(page, url, post):
     assert (data["origin"], data["destination"], data["passenger_count"], data["flight_class"]) == ("Москва", "Апатиты", 2, "Первый")
     assert data["departure_date"] == draft_day
 
+    # Select the actual connection from the results and save it without insurance.
+    page.go_back()
+    card = page.locator(".scheduleResultsGrid .connectionCard")
+    card.wait_for()
+    assert "85 мин" in card.inner_text() and "Смена аэропорта" in card.inner_text()
+    assert card.locator(".connectionLeg").evaluate_all("""legs => {
+        if (legs.length !== 2 || legs[0].getBoundingClientRect().bottom >= legs[1].getBoundingClientRect().top) return false;
+        return legs.every(leg => {
+            const rows = [...leg.querySelectorAll("strong, small")].map(row => row.getBoundingClientRect());
+            return rows.length === 3 && rows.every((r,i) => !i || r.top > rows[i-1].bottom);
+        });
+    }""")
+    with page.expect_response(lambda r:r.url.endswith("/trips") and r.request.method=="POST") as created:
+        card.get_by_role("button", name="Выбрать рейс").click()
+    transfer = created.value.json()
+    assert transfer["flight_source"] == "YANDEX_RASP_CONNECTION"
+    assert (transfer["passenger_count"], transfer["flight_class"]) == (2,"Первый")
+    page.locator(".tripGrid .connectionCard").wait_for()
+    assert page.locator(".tripPolicyOption").count()==0 and "Без пересадок" not in page.locator("#app").inner_text()
+    page.get_by_role("button",name="Перейти к оформлению").click()
+    page.fill("#checkoutEmail","fixture@example.org")
+    page.fill("#checkoutPhone","+7 900 000 00 00")
+    page.locator("#demoCheckoutSubmit").click()
+    page.get_by_role("button", name="Перейти в мои поездки").click()
+    page.locator(".savedTripCard",has_text="SU 101 + S7 202").get_by_role("button").click()
+    page.reload()
+    detail=page.locator(".ticketsGrid .connectionCard")
+    detail.wait_for()
+    assert "SU 101" in detail.inner_text() and "S7 202" in detail.inner_text() and "85 мин" in detail.inner_text()
+    assert "Без пересадок" not in page.locator("#app").inner_text()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
 
 def exercise(browser, url, width):
     context=browser.new_context(viewport={"width":width,"height":844},locale="ru-RU")

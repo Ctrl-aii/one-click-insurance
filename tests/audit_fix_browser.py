@@ -119,6 +119,7 @@ def main():
         pa.fetch_json=fetch;rasp.has_airport=lambda *args:True;rasp.configured=lambda:True
         rasp.airport_coordinates=lambda name,lat,lon:{"latitude":lat,"longitude":lon}
         rasp.search=lambda *a:FLIGHTS
+        rasp.search_itineraries = lambda *args: (rasp.search(*args), [], True)
         server.gigachat_configured=pa.gigachat_configured=lambda:False
         flight_weather.datetime=pa.datetime=DemoTime
         with socket.socket() as sock:

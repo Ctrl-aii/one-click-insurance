@@ -113,9 +113,18 @@ def exercise(ctx, base, shots):
     assert "2026-12-22" in p.locator(".flightCard").last.inner_text()
     for day, arrival in (("2026-11-30", "2026-12-01"), ("2026-12-31", "2027-01-01"), ("2026-12-31", "2026-12-30")):
         flight = dict(FLIGHTS[0], departure=day+"T21:40:00+09:00", arrival=arrival+"T22:30:00-03:00")
-        for selector in ("scheduleCard(f, 0)", "connectionCard({...f, legs:[f], transfers:['Тест']})"):
-            html = p.evaluate("f => " + selector, flight)
-            assert "Прилёт " + arrival in html
+        assert "Прилёт " + arrival in p.evaluate("f => scheduleCard(f, 0)", flight)
+        backwards = arrival < day
+        first = dict(flight, destination_airport="Тестовая пересадка",
+                     departure=day+("T00:15:00+14:00" if backwards else "T19:10:00+03:00"),
+                     arrival=day+("T00:55:00+14:00" if backwards else "T22:20:00+03:00"))
+        second = dict(flight, number="S7 123", origin_airport=first["destination_airport"],
+                      departure=day+("T02:10:00+14:00" if backwards else "T23:05:00+03:00"),
+                      arrival=arrival+("T22:30:00-11:00" if backwards else "T02:15:00+03:00"))
+        connection = dict(legs=[first,second], transfers=[first["destination_airport"]], layovers_minutes=[75 if backwards else 45])
+        arrival_label = date.fromisoformat(arrival).strftime("%d.%m.%Y")
+        html = p.evaluate("i => connectionCard(i, 0)", connection)
+        assert f'Прилёт: {flight["destination_airport"]} · {arrival_label}' in html
     print("B10, B11: dates and geometry passed")
 
     p.set_viewport_size({"width": 390, "height": 812})
@@ -267,6 +276,7 @@ def main():
         rasp.configured = lambda: True
         rasp.airport_coordinates = lambda name, lat, lon: {"latitude": lat, "longitude": lon}
         rasp.search = lambda *args: FLIGHTS
+        rasp.search_itineraries = lambda *args: (rasp.search(*args), [], True)
         with socket.socket() as sock:
             sock.bind(("127.0.0.1", 0))
             base = "http://127.0.0.1:" + str(sock.getsockname()[1])

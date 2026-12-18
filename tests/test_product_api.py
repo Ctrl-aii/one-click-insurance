@@ -32,6 +32,12 @@ class ProductApiTest(unittest.TestCase):
         product_api.DATABASE = cls.original_database
         cls.database.unlink(missing_ok=True)
 
+    def setUp(self):
+        # These legacy cases stub direct schedules, not the network.
+        mixed = patch.object(product_api.rasp, "search_itineraries", side_effect=lambda *args: (product_api.rasp.search(*args), [], True))
+        mixed.start()
+        self.addCleanup(mixed.stop)
+
     def test_accounts_trips_and_policies_are_isolated(self):
         self.assertEqual(self.client_a.get("/api/v2/trips").status_code, 401)
         first = self.client_a.post("/api/v2/auth/register", headers=self.headers, json={"login": "first-user", "password": "long-password-123", "agreement_accepted": True})

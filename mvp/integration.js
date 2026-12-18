@@ -212,9 +212,30 @@ tripPolicyOptions = function () {
   return originalTripPolicyOptions().replace('<span class="tripPolicySelected">✓ Выбрано</span>', '<button class="tripPolicySelected tripPolicyClear" type="button" onclick="clearInsurance()">✓ Выбрано · снять выбор</button>');
 };
 
+const originalChooseInsurance = choose;
+choose = function (product) {
+  if (![1, 3].includes(page)) return originalChooseInsurance(product);
+  if (!['ALFA-SR', 'EVRO-SR'].includes(product)) return;
+  plan = product;
+  insured = true;
+  refreshTripInsuranceChoice();
+};
+
 function clearInsurance() {
   insured = false;
+  refreshTripInsuranceChoice();
+}
+
+function refreshTripInsuranceChoice() {
+  const cards = [...app.querySelectorAll('.tripPolicyOption')];
+  const focusedCard = document.activeElement?.closest('.tripPolicyOption');
+  const focusedIndex = cards.indexOf(focusedCard);
+  rememberView();
   render();
+  if (focusedIndex !== -1) {
+    app.querySelectorAll('.tripPolicyOption')[focusedIndex]
+      ?.querySelector('button')?.focus({preventScroll: true});
+  }
 }
 
 search = async function () {

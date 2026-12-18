@@ -47,44 +47,6 @@ notepad.exe .env.local
 
 PDF формируется из сохранённой покупки, шрифт с кириллицей включён в сборку. Старые demo legacy-записи без установленного владельца сохраняются, но не публикуются и не приписываются текущему посетителю. Аккаунты и поездки v2 это не удаляет. [Что изменилось и что проверено](docs/AUDIT-FIXES-2026-12-17.md).
 
-## Предпросмотр Design-Diana (Windows / PowerShell)
-
-Для отдельной проверки ветки `Design-Diana` используйте этот блок целиком. Он запускает её **на порту 8768**, не затрагивая обычный запуск `main` на 8767.
-
-```powershell
-& {
-    $ErrorActionPreference = 'Stop'
-    $repo = 'https://github.com/Ctrl-aii/one-click-insurance.git'
-    $dir = Join-Path $HOME 'one-click-insurance-Design-Diana'
-
-    if (-not (Test-Path -LiteralPath $dir)) {
-        git clone --branch Design-Diana --single-branch $repo $dir
-        if ($LASTEXITCODE -ne 0) { throw 'Не удалось скачать Design-Diana.' }
-    }
-
-    Set-Location -LiteralPath $dir
-    $branch = git branch --show-current
-    if ($LASTEXITCODE -ne 0 -or $branch -cne 'Design-Diana') {
-        throw "В папке $dir не открыта ветка Design-Diana. Запуск остановлен."
-    }
-    if (-not (Select-String -LiteralPath 'mvp/glass.css' -SimpleMatch '--insurance-jade:' -Quiet)) {
-        throw 'В этой копии не найдено оформление Design-Diana. Запуск остановлен.'
-    }
-
-    py -m venv .venv
-    if ($LASTEXITCODE -ne 0) { throw 'Не удалось создать среду Python.' }
-    .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-    if ($LASTEXITCODE -ne 0) { throw 'Не удалось установить зависимости.' }
-
-    if (-not (Test-Path .env.local)) { Copy-Item .env.local.example .env.local }
-    notepad.exe .env.local
-    [void](Read-Host 'Сохраните .env.local и нажмите Enter')
-    .\.venv\Scripts\python.exe -m uvicorn backend.server:app --host 127.0.0.1 --port 8768
-}
-```
-
-Когда PowerShell покажет `Uvicorn running on http://127.0.0.1:8768`, откройте [Design-Diana](http://127.0.0.1:8768/mvp/). На главной кнопка «Открыть чат» должна быть широкой изумрудной капсулой. Для просмотра дизайна оставьте ключи пустыми. При наличии нескольких клонов этот блок использует только `one-click-insurance-Design-Diana` в домашней папке.
-
 ## Демонстрация MVP
 
 [Демонстрационный стенд Amvera](https://insurance-360-demo-volqi.msk1.amvera.tech/mvp/) — ранее подтверждённый командой адрес; соответствие опубликованного стенда последней сборке main ещё не проверено. Для финальной демонстрации предусмотрен локальный запуск по инструкции выше.

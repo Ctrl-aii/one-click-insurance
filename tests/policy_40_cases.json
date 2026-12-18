@@ -1,0 +1,1201 @@
+[
+  {
+    "id": "ALFA-SR-01",
+    "product_id": "ALFA-SR",
+    "origin": "Карточки #23",
+    "aliases": [
+      "T01"
+    ],
+    "description": "239 мин",
+    "input": {
+      "event_type": "delay",
+      "mode": "DEMO",
+      "delay_minutes": 239,
+      "flight_type": "regular",
+      "cause": "weather",
+      "carrier_proof": true,
+      "territory_ok": true,
+      "previous_payout_paid": false,
+      "risk_included": true,
+      "period_ok": true,
+      "exclusion_present": false
+    },
+    "expected": {
+      "status": "DENY",
+      "amount": 0,
+      "currency": "RUB",
+      "limit": 15000,
+      "limit_currency": "RUB",
+      "missing_fields": []
+    },
+    "basis": "Альфа 4.1.5.10: >240 мин, 1250 ₽/час, до 12 часов; отсчёт с четвёртого и итоговый предел — MVP."
+  },
+  {
+    "id": "ALFA-SR-02",
+    "product_id": "ALFA-SR",
+    "origin": "Карточки #23",
+    "aliases": [
+      "T02"
+    ],
+    "description": "240 мин",
+    "input": {
+      "event_type": "delay",
+      "mode": "DEMO",
+      "delay_minutes": 240,
+      "flight_type": "regular",
+      "cause": "weather",
+      "carrier_proof": true,
+      "territory_ok": true,
+      "previous_payout_paid": false,
+      "risk_included": true,
+      "period_ok": true,
+      "exclusion_present": false
+    },
+    "expected": {
+      "status": "DENY",
+      "amount": 0,
+      "currency": "RUB",
+      "limit": 15000,
+      "limit_currency": "RUB",
+      "missing_fields": []
+    },
+    "basis": "Альфа 4.1.5.10: >240 мин, 1250 ₽/час, до 12 часов; отсчёт с четвёртого и итоговый предел — MVP."
+  },
+  {
+    "id": "ALFA-SR-03",
+    "product_id": "ALFA-SR",
+    "origin": "Карточки #23",
+    "aliases": [
+      "T04"
+    ],
+    "description": "241 мин",
+    "input": {
+      "event_type": "delay",
+      "mode": "DEMO",
+      "delay_minutes": 241,
+      "flight_type": "regular",
+      "cause": "weather",
+      "carrier_proof": true,
+      "territory_ok": true,
+      "previous_payout_paid": false,
+      "risk_included": true,
+      "period_ok": true,
+      "exclusion_present": false
+    },
+    "expected": {
+      "status": "APPROVE_CONDITIONAL",
+      "amount": 1250,
+      "currency": "RUB",
+      "limit": 15000,
+      "limit_currency": "RUB",
+      "missing_fields": []
+    },
+    "basis": "Альфа 4.1.5.10: >240 мин, 1250 ₽/час, до 12 часов; отсчёт с четвёртого и итоговый предел — MVP."
+  },
+  {
+    "id": "ALFA-SR-04",
+    "product_id": "ALFA-SR",
+    "origin": "Карточки #23",
+    "aliases": [
+      "T05"
+    ],
+    "description": "360 мин",
+    "input": {
+      "event_type": "delay",
+      "mode": "DEMO",
+      "delay_minutes": 360,
+      "flight_type": "regular",
+      "cause": "weather",
+      "carrier_proof": true,
+      "territory_ok": true,
+      "previous_payout_paid": false,
+      "risk_included": true,
+      "period_ok": true,
+      "exclusion_present": false
+    },
+    "expected": {
+      "status": "APPROVE_CONDITIONAL",
+      "amount": 3750,
+      "currency": "RUB",
+      "limit": 15000,
+      "limit_currency": "RUB",
+      "missing_fields": []
+    },
+    "basis": "Альфа 4.1.5.10: >240 мин, 1250 ₽/час, до 12 часов; отсчёт с четвёртого и итоговый предел — MVP."
+  },
+  {
+    "id": "ALFA-SR-05",
+    "product_id": "ALFA-SR",
+    "origin": "Карточки #23",
+    "aliases": [
+      "T06"
+    ],
+    "description": "900 мин",
+    "input": {
+      "event_type": "delay",
+      "mode": "DEMO",
+      "delay_minutes": 900,
+      "flight_type": "regular",
+      "cause": "weather",
+      "carrier_proof": true,
+      "territory_ok": true,
+      "previous_payout_paid": false,
+      "risk_included": true,
+      "period_ok": true,
+      "exclusion_present": false
+    },
+    "expected": {
+      "status": "APPROVE_CONDITIONAL",
+      "amount": 15000,
+      "currency": "RUB",
+      "limit": 15000,
+      "limit_currency": "RUB",
+      "missing_fields": []
+    },
+    "basis": "Альфа 4.1.5.10: >240 мин, 1250 ₽/час, до 12 часов; отсчёт с четвёртого и итоговый предел — MVP."
+  },
+  {
+    "id": "ALFA-SR-06",
+    "product_id": "ALFA-SR",
+    "origin": "Карточки #23",
+    "aliases": [],
+    "description": "Минуты не указаны",
+    "input": {
+      "event_type": "delay",
+      "mode": "DEMO",
+      "delay_minutes": null,
+      "flight_type": "regular",
+      "cause": "weather",
+      "carrier_proof": true,
+      "territory_ok": true,
+      "previous_payout_paid": false,
+      "risk_included": true,
+      "period_ok": true,
+      "exclusion_present": false
+    },
+    "expected": {
+      "status": "NEED_INFO",
+      "amount": null,
+      "currency": null,
+      "limit": 15000,
+      "limit_currency": "RUB",
+      "missing_fields": [
+        "delay_minutes"
+      ]
+    },
+    "basis": "Альфа 4.1.5.10, 10.17.4.5; сведения для расчёта."
+  },
+  {
+    "id": "ALFA-SR-07",
+    "product_id": "ALFA-SR",
+    "origin": "Карточки #23",
+    "aliases": [],
+    "description": "360 мин; carrier_proof=false",
+    "input": {
+      "event_type": "delay",
+      "mode": "DEMO",
+      "delay_minutes": 360,
+      "flight_type": "regular",
+      "cause": "weather",
+      "carrier_proof": false,
+      "territory_ok": true,
+      "previous_payout_paid": false,
+      "risk_included": true,
+      "period_ok": true,
+      "exclusion_present": false
+    },
+    "expected": {
+      "status": "NEED_INFO",
+      "amount": null,
+      "currency": null,
+      "limit": 15000,
+      "limit_currency": "RUB",
+      "missing_fields": [
+        "carrier_proof"
+      ]
+    },
+    "basis": "Альфа 4.1.5.10, 10.17.4.5; сведения для расчёта."
+  },
+  {
+    "id": "ALFA-SR-08",
+    "product_id": "ALFA-SR",
+    "origin": "Карточки #23",
+    "aliases": [],
+    "description": "360 мин; territory_ok=false",
+    "input": {
+      "event_type": "delay",
+      "mode": "DEMO",
+      "delay_minutes": 360,
+      "flight_type": "regular",
+      "cause": "weather",
+      "carrier_proof": true,
+      "territory_ok": false,
+      "previous_payout_paid": false,
+      "risk_included": true,
+      "period_ok": true,
+      "exclusion_present": false
+    },
+    "expected": {
+      "status": "DENY",
+      "amount": 0,
+      "currency": "RUB",
+      "limit": 15000,
+      "limit_currency": "RUB",
+      "missing_fields": []
+    },
+    "basis": "Альфа 8.25.2, особые условия п. 1–2 (MVP-флаг)."
+  },
+  {
+    "id": "ALFA-SR-09",
+    "product_id": "ALFA-SR",
+    "origin": "Карточки #23",
+    "aliases": [],
+    "description": "360 мин; exclusion_present=true",
+    "input": {
+      "event_type": "delay",
+      "mode": "DEMO",
+      "delay_minutes": 360,
+      "flight_type": "regular",
+      "cause": "weather",
+      "carrier_proof": true,
+      "territory_ok": true,
+      "previous_payout_paid": false,
+      "risk_included": true,
+      "period_ok": true,
+      "exclusion_present": true
+    },
+    "expected": {
+      "status": "DENY",
+      "amount": 0,
+      "currency": "RUB",
+      "limit": 15000,
+      "limit_currency": "RUB",
+      "missing_fields": []
+    },
+    "basis": "Альфа 5.1.1–5.1.9; MVP-флаг."
+  },
+  {
+    "id": "T03",
+    "product_id": "ALFA-SR",
+    "origin": "Эталон Дианы #17",
+    "aliases": [],
+    "description": "Минуты не указаны; carrier_proof=false",
+    "input": {
+      "event_type": "delay",
+      "mode": "DEMO",
+      "delay_minutes": null,
+      "flight_type": "regular",
+      "cause": "weather",
+      "carrier_proof": false,
+      "territory_ok": true,
+      "previous_payout_paid": false,
+      "risk_included": true,
+      "period_ok": true,
+      "exclusion_present": false
+    },
+    "expected": {
+      "status": "NEED_INFO",
+      "amount": null,
+      "currency": null,
+      "limit": 15000,
+      "limit_currency": "RUB",
+      "missing_fields": [
+        "delay_minutes"
+      ]
+    },
+    "basis": "Альфа 4.1.5.10, 10.17.4.5; сведения для расчёта."
+  },
+  {
+    "id": "A10",
+    "product_id": "ALFA-SR",
+    "origin": "Дополнение #8",
+    "aliases": [],
+    "description": "299 мин",
+    "input": {
+      "event_type": "delay",
+      "mode": "DEMO",
+      "delay_minutes": 299,
+      "flight_type": "regular",
+      "cause": "weather",
+      "carrier_proof": true,
+      "territory_ok": true,
+      "previous_payout_paid": false,
+      "risk_included": true,
+      "period_ok": true,
+      "exclusion_present": false
+    },
+    "expected": {
+      "status": "APPROVE_CONDITIONAL",
+      "amount": 1250,
+      "currency": "RUB",
+      "limit": 15000,
+      "limit_currency": "RUB",
+      "missing_fields": []
+    },
+    "basis": "Альфа 4.1.5.10: >240 мин, 1250 ₽/час, до 12 часов; отсчёт с четвёртого и итоговый предел — MVP."
+  },
+  {
+    "id": "A11",
+    "product_id": "ALFA-SR",
+    "origin": "Дополнение #8",
+    "aliases": [],
+    "description": "300 мин",
+    "input": {
+      "event_type": "delay",
+      "mode": "DEMO",
+      "delay_minutes": 300,
+      "flight_type": "regular",
+      "cause": "weather",
+      "carrier_proof": true,
+      "territory_ok": true,
+      "previous_payout_paid": false,
+      "risk_included": true,
+      "period_ok": true,
+      "exclusion_present": false
+    },
+    "expected": {
+      "status": "APPROVE_CONDITIONAL",
+      "amount": 2500,
+      "currency": "RUB",
+      "limit": 15000,
+      "limit_currency": "RUB",
+      "missing_fields": []
+    },
+    "basis": "Альфа 4.1.5.10: >240 мин, 1250 ₽/час, до 12 часов; отсчёт с четвёртого и итоговый предел — MVP."
+  },
+  {
+    "id": "A12",
+    "product_id": "ALFA-SR",
+    "origin": "Дополнение #8",
+    "aliases": [],
+    "description": "899 мин",
+    "input": {
+      "event_type": "delay",
+      "mode": "DEMO",
+      "delay_minutes": 899,
+      "flight_type": "regular",
+      "cause": "weather",
+      "carrier_proof": true,
+      "territory_ok": true,
+      "previous_payout_paid": false,
+      "risk_included": true,
+      "period_ok": true,
+      "exclusion_present": false
+    },
+    "expected": {
+      "status": "APPROVE_CONDITIONAL",
+      "amount": 13750,
+      "currency": "RUB",
+      "limit": 15000,
+      "limit_currency": "RUB",
+      "missing_fields": []
+    },
+    "basis": "Альфа 4.1.5.10: >240 мин, 1250 ₽/час, до 12 часов; отсчёт с четвёртого и итоговый предел — MVP."
+  },
+  {
+    "id": "A13",
+    "product_id": "ALFA-SR",
+    "origin": "Дополнение #8",
+    "aliases": [],
+    "description": "901 мин",
+    "input": {
+      "event_type": "delay",
+      "mode": "DEMO",
+      "delay_minutes": 901,
+      "flight_type": "regular",
+      "cause": "weather",
+      "carrier_proof": true,
+      "territory_ok": true,
+      "previous_payout_paid": false,
+      "risk_included": true,
+      "period_ok": true,
+      "exclusion_present": false
+    },
+    "expected": {
+      "status": "APPROVE_CONDITIONAL",
+      "amount": 15000,
+      "currency": "RUB",
+      "limit": 15000,
+      "limit_currency": "RUB",
+      "missing_fields": []
+    },
+    "basis": "Альфа 4.1.5.10: >240 мин, 1250 ₽/час, до 12 часов; отсчёт с четвёртого и итоговый предел — MVP."
+  },
+  {
+    "id": "A14",
+    "product_id": "ALFA-SR",
+    "origin": "Дополнение #8",
+    "aliases": [],
+    "description": "360 мин; arrival_only=true",
+    "input": {
+      "event_type": "delay",
+      "mode": "DEMO",
+      "delay_minutes": 360,
+      "flight_type": "regular",
+      "cause": "weather",
+      "carrier_proof": true,
+      "territory_ok": true,
+      "previous_payout_paid": false,
+      "risk_included": true,
+      "period_ok": true,
+      "exclusion_present": false,
+      "arrival_only": true
+    },
+    "expected": {
+      "status": "DENY",
+      "amount": 0,
+      "currency": "RUB",
+      "limit": 15000,
+      "limit_currency": "RUB",
+      "missing_fields": []
+    },
+    "basis": "Альфа 4.1.5.10: задержка прибытия и опоздание пассажира исключены."
+  },
+  {
+    "id": "A15",
+    "product_id": "ALFA-SR",
+    "origin": "Дополнение #8",
+    "aliases": [],
+    "description": "360 мин; passenger_late=true",
+    "input": {
+      "event_type": "delay",
+      "mode": "DEMO",
+      "delay_minutes": 360,
+      "flight_type": "regular",
+      "cause": "weather",
+      "carrier_proof": true,
+      "territory_ok": true,
+      "previous_payout_paid": false,
+      "risk_included": true,
+      "period_ok": true,
+      "exclusion_present": false,
+      "passenger_late": true
+    },
+    "expected": {
+      "status": "DENY",
+      "amount": 0,
+      "currency": "RUB",
+      "limit": 15000,
+      "limit_currency": "RUB",
+      "missing_fields": []
+    },
+    "basis": "Альфа 4.1.5.10: задержка прибытия и опоздание пассажира исключены."
+  },
+  {
+    "id": "A16",
+    "product_id": "ALFA-SR",
+    "origin": "Дополнение #8",
+    "aliases": [],
+    "description": "360 мин; period_ok=false",
+    "input": {
+      "event_type": "delay",
+      "mode": "DEMO",
+      "delay_minutes": 360,
+      "flight_type": "regular",
+      "cause": "weather",
+      "carrier_proof": true,
+      "territory_ok": true,
+      "previous_payout_paid": false,
+      "risk_included": true,
+      "period_ok": false,
+      "exclusion_present": false
+    },
+    "expected": {
+      "status": "DENY",
+      "amount": 0,
+      "currency": "RUB",
+      "limit": 15000,
+      "limit_currency": "RUB",
+      "missing_fields": []
+    },
+    "basis": "Альфа 8.23; период договора (MVP-флаг)."
+  },
+  {
+    "id": "A17",
+    "product_id": "ALFA-SR",
+    "origin": "Дополнение #8",
+    "aliases": [],
+    "description": "360 мин; cause=\"technical\"",
+    "input": {
+      "event_type": "delay",
+      "mode": "DEMO",
+      "delay_minutes": 360,
+      "flight_type": "regular",
+      "cause": "technical",
+      "carrier_proof": true,
+      "territory_ok": true,
+      "previous_payout_paid": false,
+      "risk_included": true,
+      "period_ok": true,
+      "exclusion_present": false
+    },
+    "expected": {
+      "status": "MANUAL_REVIEW",
+      "amount": null,
+      "currency": null,
+      "limit": 15000,
+      "limit_currency": "RUB",
+      "missing_fields": []
+    },
+    "basis": "Альфа 4.1.5.10; S4 (погода); для иных причин ручная проверка MVP, не отказ страховщика."
+  },
+  {
+    "id": "A18",
+    "product_id": "ALFA-SR",
+    "origin": "Дополнение #8",
+    "aliases": [],
+    "description": "360 мин; flight_type=\"charter\"",
+    "input": {
+      "event_type": "delay",
+      "mode": "DEMO",
+      "delay_minutes": 360,
+      "flight_type": "charter",
+      "cause": "weather",
+      "carrier_proof": true,
+      "territory_ok": true,
+      "previous_payout_paid": false,
+      "risk_included": true,
+      "period_ok": true,
+      "exclusion_present": false
+    },
+    "expected": {
+      "status": "MANUAL_REVIEW",
+      "amount": null,
+      "currency": null,
+      "limit": 15000,
+      "limit_currency": "RUB",
+      "missing_fields": []
+    },
+    "basis": "Альфа 4.1.5.10: регулярный рейс; для иного типа ручная проверка MVP."
+  },
+  {
+    "id": "A19",
+    "product_id": "ALFA-SR",
+    "origin": "Дополнение #8",
+    "aliases": [],
+    "description": "360 мин; risk_included=false",
+    "input": {
+      "event_type": "delay",
+      "mode": "DEMO",
+      "delay_minutes": 360,
+      "flight_type": "regular",
+      "cause": "weather",
+      "carrier_proof": true,
+      "territory_ok": true,
+      "previous_payout_paid": false,
+      "risk_included": false,
+      "period_ok": true,
+      "exclusion_present": false
+    },
+    "expected": {
+      "status": "DENY",
+      "amount": 0,
+      "currency": "RUB",
+      "limit": 15000,
+      "limit_currency": "RUB",
+      "missing_fields": []
+    },
+    "basis": "Альфа 4.1.5.10; риск должен входить в договор (MVP-флаг)."
+  },
+  {
+    "id": "EVRO-SR-01",
+    "product_id": "EVRO-SR",
+    "origin": "Карточки #23",
+    "aliases": [
+      "E01"
+    ],
+    "description": "239 мин",
+    "input": {
+      "event_type": "delay",
+      "mode": "DEMO",
+      "delay_minutes": 239,
+      "flight_type": "regular",
+      "cause": "weather",
+      "carrier_proof": true,
+      "territory_ok": true,
+      "previous_payout_paid": false,
+      "risk_included": true,
+      "period_ok": true,
+      "exclusion_present": false
+    },
+    "expected": {
+      "status": "DENY",
+      "amount": 0,
+      "currency": "EUR",
+      "limit": 50,
+      "limit_currency": "EUR",
+      "missing_fields": []
+    },
+    "basis": "Евроинс 37.1.1(а), 37.2–37.4, 39.4: >3 полных часов, договорные сумма/лимит, выплата в RUB; ≥240 мин, 50 EUR и предел 50 EUR — MVP."
+  },
+  {
+    "id": "EVRO-SR-02",
+    "product_id": "EVRO-SR",
+    "origin": "Карточки #23",
+    "aliases": [
+      "E02"
+    ],
+    "description": "240 мин",
+    "input": {
+      "event_type": "delay",
+      "mode": "DEMO",
+      "delay_minutes": 240,
+      "flight_type": "regular",
+      "cause": "weather",
+      "carrier_proof": true,
+      "territory_ok": true,
+      "previous_payout_paid": false,
+      "risk_included": true,
+      "period_ok": true,
+      "exclusion_present": false
+    },
+    "expected": {
+      "status": "APPROVE_CONDITIONAL",
+      "amount": 50,
+      "currency": "EUR",
+      "limit": 50,
+      "limit_currency": "EUR",
+      "missing_fields": []
+    },
+    "basis": "Евроинс 37.1.1(а), 37.2–37.4, 39.4: >3 полных часов, договорные сумма/лимит, выплата в RUB; ≥240 мин, 50 EUR и предел 50 EUR — MVP."
+  },
+  {
+    "id": "EVRO-SR-03",
+    "product_id": "EVRO-SR",
+    "origin": "Карточки #23",
+    "aliases": [],
+    "description": "241 мин",
+    "input": {
+      "event_type": "delay",
+      "mode": "DEMO",
+      "delay_minutes": 241,
+      "flight_type": "regular",
+      "cause": "weather",
+      "carrier_proof": true,
+      "territory_ok": true,
+      "previous_payout_paid": false,
+      "risk_included": true,
+      "period_ok": true,
+      "exclusion_present": false
+    },
+    "expected": {
+      "status": "APPROVE_CONDITIONAL",
+      "amount": 50,
+      "currency": "EUR",
+      "limit": 50,
+      "limit_currency": "EUR",
+      "missing_fields": []
+    },
+    "basis": "Евроинс 37.1.1(а), 37.2–37.4, 39.4: >3 полных часов, договорные сумма/лимит, выплата в RUB; ≥240 мин, 50 EUR и предел 50 EUR — MVP."
+  },
+  {
+    "id": "EVRO-SR-04",
+    "product_id": "EVRO-SR",
+    "origin": "Карточки #23",
+    "aliases": [],
+    "description": "360 мин",
+    "input": {
+      "event_type": "delay",
+      "mode": "DEMO",
+      "delay_minutes": 360,
+      "flight_type": "regular",
+      "cause": "weather",
+      "carrier_proof": true,
+      "territory_ok": true,
+      "previous_payout_paid": false,
+      "risk_included": true,
+      "period_ok": true,
+      "exclusion_present": false
+    },
+    "expected": {
+      "status": "APPROVE_CONDITIONAL",
+      "amount": 50,
+      "currency": "EUR",
+      "limit": 50,
+      "limit_currency": "EUR",
+      "missing_fields": []
+    },
+    "basis": "Евроинс 37.1.1(а), 37.2–37.4, 39.4: >3 полных часов, договорные сумма/лимит, выплата в RUB; ≥240 мин, 50 EUR и предел 50 EUR — MVP."
+  },
+  {
+    "id": "EVRO-SR-05",
+    "product_id": "EVRO-SR",
+    "origin": "Карточки #23",
+    "aliases": [],
+    "description": "900 мин",
+    "input": {
+      "event_type": "delay",
+      "mode": "DEMO",
+      "delay_minutes": 900,
+      "flight_type": "regular",
+      "cause": "weather",
+      "carrier_proof": true,
+      "territory_ok": true,
+      "previous_payout_paid": false,
+      "risk_included": true,
+      "period_ok": true,
+      "exclusion_present": false
+    },
+    "expected": {
+      "status": "APPROVE_CONDITIONAL",
+      "amount": 50,
+      "currency": "EUR",
+      "limit": 50,
+      "limit_currency": "EUR",
+      "missing_fields": []
+    },
+    "basis": "Евроинс 37.1.1(а), 37.2–37.4, 39.4: >3 полных часов, договорные сумма/лимит, выплата в RUB; ≥240 мин, 50 EUR и предел 50 EUR — MVP."
+  },
+  {
+    "id": "EVRO-SR-06",
+    "product_id": "EVRO-SR",
+    "origin": "Карточки #23",
+    "aliases": [
+      "E03"
+    ],
+    "description": "Минуты не указаны",
+    "input": {
+      "event_type": "delay",
+      "mode": "DEMO",
+      "delay_minutes": null,
+      "flight_type": "regular",
+      "cause": "weather",
+      "carrier_proof": true,
+      "territory_ok": true,
+      "previous_payout_paid": false,
+      "risk_included": true,
+      "period_ok": true,
+      "exclusion_present": false
+    },
+    "expected": {
+      "status": "NEED_INFO",
+      "amount": null,
+      "currency": null,
+      "limit": 50,
+      "limit_currency": "EUR",
+      "missing_fields": [
+        "delay_minutes"
+      ]
+    },
+    "basis": "Евроинс 37.1.1(а), 39.3.1; сведения для расчёта."
+  },
+  {
+    "id": "EVRO-SR-07",
+    "product_id": "EVRO-SR",
+    "origin": "Карточки #23",
+    "aliases": [],
+    "description": "360 мин; carrier_proof=false",
+    "input": {
+      "event_type": "delay",
+      "mode": "DEMO",
+      "delay_minutes": 360,
+      "flight_type": "regular",
+      "cause": "weather",
+      "carrier_proof": false,
+      "territory_ok": true,
+      "previous_payout_paid": false,
+      "risk_included": true,
+      "period_ok": true,
+      "exclusion_present": false
+    },
+    "expected": {
+      "status": "NEED_INFO",
+      "amount": null,
+      "currency": null,
+      "limit": 50,
+      "limit_currency": "EUR",
+      "missing_fields": [
+        "carrier_proof"
+      ]
+    },
+    "basis": "Евроинс 37.1.1(а), 39.3.1; сведения для расчёта."
+  },
+  {
+    "id": "EVRO-SR-08",
+    "product_id": "EVRO-SR",
+    "origin": "Карточки #23",
+    "aliases": [],
+    "description": "360 мин; territory_ok=false",
+    "input": {
+      "event_type": "delay",
+      "mode": "DEMO",
+      "delay_minutes": 360,
+      "flight_type": "regular",
+      "cause": "weather",
+      "carrier_proof": true,
+      "territory_ok": false,
+      "previous_payout_paid": false,
+      "risk_included": true,
+      "period_ok": true,
+      "exclusion_present": false
+    },
+    "expected": {
+      "status": "DENY",
+      "amount": 0,
+      "currency": "EUR",
+      "limit": 50,
+      "limit_currency": "EUR",
+      "missing_fields": []
+    },
+    "basis": "Евроинс 2.54; КИД III; территория договора (MVP-флаг)."
+  },
+  {
+    "id": "EVRO-SR-09",
+    "product_id": "EVRO-SR",
+    "origin": "Карточки #23",
+    "aliases": [],
+    "description": "360 мин; exclusion_present=true",
+    "input": {
+      "event_type": "delay",
+      "mode": "DEMO",
+      "delay_minutes": 360,
+      "flight_type": "regular",
+      "cause": "weather",
+      "carrier_proof": true,
+      "territory_ok": true,
+      "previous_payout_paid": false,
+      "risk_included": true,
+      "period_ok": true,
+      "exclusion_present": true
+    },
+    "expected": {
+      "status": "DENY",
+      "amount": 0,
+      "currency": "EUR",
+      "limit": 50,
+      "limit_currency": "EUR",
+      "missing_fields": []
+    },
+    "basis": "Евроинс 38.1–38.3 и гл. 10; MVP-флаг."
+  },
+  {
+    "id": "EVRO-SR-10",
+    "product_id": "EVRO-SR",
+    "origin": "Карточки #23",
+    "aliases": [],
+    "description": "360 мин; previous_payout_paid=true",
+    "input": {
+      "event_type": "delay",
+      "mode": "DEMO",
+      "delay_minutes": 360,
+      "flight_type": "regular",
+      "cause": "weather",
+      "carrier_proof": true,
+      "territory_ok": true,
+      "previous_payout_paid": true,
+      "risk_included": true,
+      "period_ok": true,
+      "exclusion_present": false
+    },
+    "expected": {
+      "status": "DENY",
+      "amount": 0,
+      "currency": "EUR",
+      "limit": 50,
+      "limit_currency": "EUR",
+      "missing_fields": []
+    },
+    "basis": "Евроинс 37.3–37.4: лимит договора; MVP: общий лимит 50 €, сведений о выплате нет или лимит исчерпан."
+  },
+  {
+    "id": "EVRO-SR-11",
+    "product_id": "EVRO-SR",
+    "origin": "Карточки #23",
+    "aliases": [],
+    "description": "360 мин; previous_payout_paid=null",
+    "input": {
+      "event_type": "delay",
+      "mode": "DEMO",
+      "delay_minutes": 360,
+      "flight_type": "regular",
+      "cause": "weather",
+      "carrier_proof": true,
+      "territory_ok": true,
+      "previous_payout_paid": null,
+      "risk_included": true,
+      "period_ok": true,
+      "exclusion_present": false
+    },
+    "expected": {
+      "status": "NEED_INFO",
+      "amount": null,
+      "currency": null,
+      "limit": 50,
+      "limit_currency": "EUR",
+      "missing_fields": [
+        "previous_payout_paid"
+      ]
+    },
+    "basis": "Евроинс 37.3–37.4: лимит договора; MVP: общий лимит 50 €, сведений о выплате нет или лимит исчерпан."
+  },
+  {
+    "id": "EVRO-SR-12",
+    "product_id": "EVRO-SR",
+    "origin": "Карточки #23",
+    "aliases": [],
+    "description": "360 мин; territory_ok=null",
+    "input": {
+      "event_type": "delay",
+      "mode": "DEMO",
+      "delay_minutes": 360,
+      "flight_type": "regular",
+      "cause": "weather",
+      "carrier_proof": true,
+      "territory_ok": null,
+      "previous_payout_paid": false,
+      "risk_included": true,
+      "period_ok": true,
+      "exclusion_present": false
+    },
+    "expected": {
+      "status": "NEED_INFO",
+      "amount": null,
+      "currency": null,
+      "limit": 50,
+      "limit_currency": "EUR",
+      "missing_fields": [
+        "territory_ok"
+      ]
+    },
+    "basis": "Евроинс 2.54; КИД III; территория договора (MVP-флаг)."
+  },
+  {
+    "id": "E04",
+    "product_id": "EVRO-SR",
+    "origin": "Эталон Дианы #17",
+    "aliases": [],
+    "description": "240 мин; carrier_proof=false",
+    "input": {
+      "event_type": "delay",
+      "mode": "DEMO",
+      "delay_minutes": 240,
+      "flight_type": "regular",
+      "cause": "weather",
+      "carrier_proof": false,
+      "territory_ok": true,
+      "previous_payout_paid": false,
+      "risk_included": true,
+      "period_ok": true,
+      "exclusion_present": false
+    },
+    "expected": {
+      "status": "NEED_INFO",
+      "amount": null,
+      "currency": null,
+      "limit": 50,
+      "limit_currency": "EUR",
+      "missing_fields": [
+        "carrier_proof"
+      ]
+    },
+    "basis": "Евроинс 37.1.1(а), 39.3.1; сведения для расчёта."
+  },
+  {
+    "id": "E05",
+    "product_id": "EVRO-SR",
+    "origin": "Эталон Дианы #17",
+    "aliases": [],
+    "description": "240 мин; territory_ok=null",
+    "input": {
+      "event_type": "delay",
+      "mode": "DEMO",
+      "delay_minutes": 240,
+      "flight_type": "regular",
+      "cause": "weather",
+      "carrier_proof": true,
+      "territory_ok": null,
+      "previous_payout_paid": false,
+      "risk_included": true,
+      "period_ok": true,
+      "exclusion_present": false
+    },
+    "expected": {
+      "status": "NEED_INFO",
+      "amount": null,
+      "currency": null,
+      "limit": 50,
+      "limit_currency": "EUR",
+      "missing_fields": [
+        "territory_ok"
+      ]
+    },
+    "basis": "Евроинс 2.54; КИД III; территория договора (MVP-флаг)."
+  },
+  {
+    "id": "E06",
+    "product_id": "EVRO-SR",
+    "origin": "Эталон Дианы #17",
+    "aliases": [],
+    "description": "240 мин; previous_payout_paid=null",
+    "input": {
+      "event_type": "delay",
+      "mode": "DEMO",
+      "delay_minutes": 240,
+      "flight_type": "regular",
+      "cause": "weather",
+      "carrier_proof": true,
+      "territory_ok": true,
+      "previous_payout_paid": null,
+      "risk_included": true,
+      "period_ok": true,
+      "exclusion_present": false
+    },
+    "expected": {
+      "status": "NEED_INFO",
+      "amount": null,
+      "currency": null,
+      "limit": 50,
+      "limit_currency": "EUR",
+      "missing_fields": [
+        "previous_payout_paid"
+      ]
+    },
+    "basis": "Евроинс 37.3–37.4: лимит договора; MVP: общий лимит 50 €, сведений о выплате нет или лимит исчерпан."
+  },
+  {
+    "id": "E07",
+    "product_id": "EVRO-SR",
+    "origin": "Эталон Дианы #17",
+    "aliases": [],
+    "description": "240 мин; previous_payout_paid=true",
+    "input": {
+      "event_type": "delay",
+      "mode": "DEMO",
+      "delay_minutes": 240,
+      "flight_type": "regular",
+      "cause": "weather",
+      "carrier_proof": true,
+      "territory_ok": true,
+      "previous_payout_paid": true,
+      "risk_included": true,
+      "period_ok": true,
+      "exclusion_present": false
+    },
+    "expected": {
+      "status": "DENY",
+      "amount": 0,
+      "currency": "EUR",
+      "limit": 50,
+      "limit_currency": "EUR",
+      "missing_fields": []
+    },
+    "basis": "Евроинс 37.3–37.4: лимит договора; MVP: общий лимит 50 €, сведений о выплате нет или лимит исчерпан."
+  },
+  {
+    "id": "E13",
+    "product_id": "EVRO-SR",
+    "origin": "Дополнение #8",
+    "aliases": [],
+    "description": "180 мин",
+    "input": {
+      "event_type": "delay",
+      "mode": "DEMO",
+      "delay_minutes": 180,
+      "flight_type": "regular",
+      "cause": "weather",
+      "carrier_proof": true,
+      "territory_ok": true,
+      "previous_payout_paid": false,
+      "risk_included": true,
+      "period_ok": true,
+      "exclusion_present": false
+    },
+    "expected": {
+      "status": "DENY",
+      "amount": 0,
+      "currency": "EUR",
+      "limit": 50,
+      "limit_currency": "EUR",
+      "missing_fields": []
+    },
+    "basis": "Евроинс 37.1.1(а), 37.2–37.4, 39.4: >3 полных часов, договорные сумма/лимит, выплата в RUB; ≥240 мин, 50 EUR и предел 50 EUR — MVP."
+  },
+  {
+    "id": "E14",
+    "product_id": "EVRO-SR",
+    "origin": "Дополнение #8",
+    "aliases": [],
+    "description": "181 мин",
+    "input": {
+      "event_type": "delay",
+      "mode": "DEMO",
+      "delay_minutes": 181,
+      "flight_type": "regular",
+      "cause": "weather",
+      "carrier_proof": true,
+      "territory_ok": true,
+      "previous_payout_paid": false,
+      "risk_included": true,
+      "period_ok": true,
+      "exclusion_present": false
+    },
+    "expected": {
+      "status": "DENY",
+      "amount": 0,
+      "currency": "EUR",
+      "limit": 50,
+      "limit_currency": "EUR",
+      "missing_fields": []
+    },
+    "basis": "Евроинс 37.1.1(а), 37.2–37.4, 39.4: >3 полных часов, договорные сумма/лимит, выплата в RUB; ≥240 мин, 50 EUR и предел 50 EUR — MVP."
+  },
+  {
+    "id": "E15",
+    "product_id": "EVRO-SR",
+    "origin": "Дополнение #8",
+    "aliases": [],
+    "description": "360 мин; passenger_late=true",
+    "input": {
+      "event_type": "delay",
+      "mode": "DEMO",
+      "delay_minutes": 360,
+      "flight_type": "regular",
+      "cause": "weather",
+      "carrier_proof": true,
+      "territory_ok": true,
+      "previous_payout_paid": false,
+      "risk_included": true,
+      "period_ok": true,
+      "exclusion_present": false,
+      "passenger_late": true
+    },
+    "expected": {
+      "status": "DENY",
+      "amount": 0,
+      "currency": "EUR",
+      "limit": 50,
+      "limit_currency": "EUR",
+      "missing_fields": []
+    },
+    "basis": "Евроинс 38.1.3: отсутствие регистрации или опоздание на посадку."
+  },
+  {
+    "id": "E16",
+    "product_id": "EVRO-SR",
+    "origin": "Дополнение #8",
+    "aliases": [],
+    "description": "360 мин; event_type=\"cancel\"",
+    "input": {
+      "event_type": "cancel",
+      "mode": "DEMO",
+      "delay_minutes": 360,
+      "flight_type": "regular",
+      "cause": "weather",
+      "carrier_proof": true,
+      "territory_ok": true,
+      "previous_payout_paid": false,
+      "risk_included": true,
+      "period_ok": true,
+      "exclusion_present": false
+    },
+    "expected": {
+      "status": "MANUAL_REVIEW",
+      "amount": null,
+      "currency": null,
+      "limit": 50,
+      "limit_currency": "EUR",
+      "missing_fields": []
+    },
+    "basis": "Граница MVP: расчёт отмены не подтверждён карточкой; раздел 37 относится к задержке вылета."
+  }
+]

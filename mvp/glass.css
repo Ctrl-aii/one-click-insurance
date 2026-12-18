@@ -15,12 +15,13 @@
   --brand: radial-gradient(ellipse at 16% -16%,#c9ffea95,transparent 49%),
     radial-gradient(ellipse at 90% 111%,#2ddca985,transparent 46%),
     linear-gradient(175deg,#009b73,#008265 43%,#006750 82%,#007c61);
-  --action-gradient: radial-gradient(ellipse at 16% -17%,#20b990bc,transparent 51%),
-    linear-gradient(180deg,#009b73 0%,#008366 24%,#007f60 56%,#006e55 89%,#00876a 100%);
-  --action-hover: radial-gradient(ellipse at 18% -15%,#35cea6aa,transparent 51%),
-    linear-gradient(180deg,#00a479,#00866b 24%,#007e60 60%,#006c54 90%,#008e70);
-  --date-selected: radial-gradient(ellipse at 16% -20%,#42d9abaf,transparent 58%),
-    linear-gradient(156deg,#009b73 -4%,#008468 34%,#007f60 71%,#008e6e);
+  /* Keep the bright rim outside the white lettering, including on narrow buttons. */
+  --action-gradient: radial-gradient(ellipse 52% 23% at 16% 0%,#20b990bc,transparent),
+    linear-gradient(180deg,#009b73 0%,#007b5e 22%,#00795d 60%,#006e55 89%,#00876a 100%);
+  --action-hover: radial-gradient(ellipse 56% 23% at 18% 0%,#35cea6aa,transparent),
+    linear-gradient(180deg,#00a479 0%,#007c5f 22%,#00785b 60%,#006c54 90%,#008e70 100%);
+  --date-selected: radial-gradient(ellipse 65% 24% at 18% 0%,#42d9abaf,transparent),
+    linear-gradient(180deg,#009b73 0%,#007c60 22%,#00795b 60%,#00745a 85%,#008e6e 100%);
   --insurance-jade: radial-gradient(ellipse at 18% 0%,#dcffe9a8,transparent 52%),
     linear-gradient(145deg,#7bd6a0 0%,#3db680 40%,#158757 76%,#0e7047 100%);
   --action-soft: linear-gradient(162deg,#ffffff 3%,#f0fcf8 53%,#dcf4ea 100%);
@@ -246,16 +247,16 @@ body.glass {background:#edf9f6;color:var(--ink);font:var(--type-body)/1.44 var(-
 .glass .floatingChat .chatinput:focus-within {
   border-color:var(--focus-ring); outline:1px solid var(--focus-ring); outline-offset:0;
 }
-.glass .floatingChat .chatinput :is(input,button):focus-visible { outline:none!important; }
+.glass .floatingChat .chatinput input:focus-visible { outline:none!important; }
 .glass .floatingChat .chatinput button:focus-visible {
-  /* Identify the send control on Tab without drawing a second border. */
+  /* The inset ring identifies the focused arrow independently of the shared field. */
+  outline:2px solid #d5fff2!important; outline-offset:-4px;
   background:var(--action-hover); color:#fff;
-  box-shadow:inset 0 0 0 2px #cffff0cf,var(--shadow-action);
 }
 @media (forced-colors:active) {
   .glass .floatingChat .chatinput:focus-within { border-color:Highlight; outline:2px solid Highlight; outline-offset:-1px; }
   .glass .floatingChat .chatinput button:focus-visible {
-    forced-color-adjust:none; background:Highlight; color:HighlightText;
+    forced-color-adjust:none; background:Highlight; color:HighlightText; outline-color:HighlightText!important;
   }
 }
 
@@ -283,17 +284,13 @@ body.glass {background:#edf9f6;color:var(--ink);font:var(--type-body)/1.44 var(-
 @media (hover:hover) {
   .glass #app :is(.productCompareOption button,.payoutCalculate,.tripPay button,
     .confirmActions button:first-child,.savedTripCard>button,#demoCheckoutSubmit,
-    .compactInsurance .tripPolicyOption button:not(.tripPolicyClear),.floatingChat .chatinput button):not(:disabled):hover,
+    .compactInsurance .tripPolicyOption button:not(.tripPolicyClear)):not(:disabled):hover,
+  .glass .floatingChat .chatinput button:not(:disabled):not(:focus-visible):hover,
   #authLayer #flight-auth-form button[type=submit]:not(:disabled):hover {
     background:var(--action-hover);box-shadow:var(--shadow-action);filter:none;
   }
   .glass #app .assistantBannerBtn:hover {background:var(--action-hover)!important;box-shadow:var(--shadow-action);filter:none}
   .glass #app :is(.insuranceLinks .insuranceAction,.ticketCalculatorAction,.payoutExamples button):hover {
     border-color:#569d89;filter:none;box-shadow:var(--shadow-soft);
-  }
-}
-@media (forced-colors:active) {
-  .glass #app .floatingChat .chatinput button:focus-visible {
-    forced-color-adjust:none;background:Highlight;color:HighlightText;
   }
 }

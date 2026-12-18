@@ -591,7 +591,9 @@ class GigaChatToolsTest(unittest.TestCase):
                 self.assertEqual([], result["missing_fields"])
 
     def test_hypothetical_tool_supports_named_product_without_purchased_policy(self):
-        handlers = build_assistant_tools("test-account", None, None, "Посчитай пример по Евроинсу")
+        unconfirmed = build_assistant_tools("test-account", None, None, "Посчитай пример по Евроинсу")
+        self.assertIsNone(unconfirmed["calculate_demo_claim"]({"event_type":"delay","delay_minutes":240,"all_other_conditions_met":True})["calculation"]["amount"])
+        handlers = build_assistant_tools("test-account", None, None, "Посчитай пример по Евроинсу, если остальные условия выполнены")
         result = handlers["calculate_demo_claim"]({"event_type": "delay", "delay_minutes": 240, "all_other_conditions_met": True})["calculation"]
         self.assertEqual(("EVRO-SR", 50, "EUR"), (result["product_id"], result["amount"], result["currency"]))
 

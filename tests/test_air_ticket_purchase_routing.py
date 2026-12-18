@@ -27,22 +27,22 @@ class AirTicketPurchaseRouting(TestCase):
             payload=json.loads(data)
             message=payload["messages"][-1]["content"]
             self.assertNotIn("functions",payload)
-            self.assertIn("официальная навигация",message)
+            self.assertIn("navigation",message)
             self.assertIn("Найти билеты",message)
             self.assertNotIn("страхов",message.casefold())
-            return {"choices":[{"message":{"content":'{"heading":1,"layout":"steps","grouping":"separate"}'}}]}
+            return {"choices":[{"message":{"content":"Укажите маршрут и дату на главной, затем нажмите «Найти билеты»."}}]}
         with patch.object(server,"gigachat_configured",return_value=True), patch.object(giga,"access_token",return_value="test-only"), patch.object(
             giga,"request_json",side_effect=transport
         ) as provider:
             for q in questions:
                 with self.subTest(q=q):
                     result=self.ask(q)
-                    self.assertEqual("provider_grounded_plan",result["mode_reason"])
+                    self.assertEqual("provider_prose",result["mode_reason"])
                     self.assertIn("«Найти билеты»",result["answer"])
                     self.assertNotIn("полис",result["answer"].casefold())
             self.assertEqual(3,provider.call_count)
             self.assertIn("Найти билеты",self.ask(questions[0],False)["answer"])
-            self.assertEqual("LOCAL",self.ask("Мне нужно купить билет в кино. С чего начать?")["mode"])
+            self.assertEqual("LOCAL",self.ask("Мне нужно купить билет в кино. С чего начать?",False)["mode"])
             self.assertEqual(3,provider.call_count)
 
     def test_projection_distinguishes_air_ticket_from_policy_and_keeps_real_schedule_lookup(self):

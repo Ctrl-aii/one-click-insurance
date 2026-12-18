@@ -2,7 +2,7 @@
 from difflib import SequenceMatcher
 import re
 
-from backend.gigachat_client import GigaChatError, _agent_answer_error, explain_confirmed_answer
+from backend.gigachat_client import GigaChatError, bounded_model_turn, _agent_answer_error, explain_confirmed_answer
 from backend.product_rules import product_facts
 from backend.assistant_plan import compose_answer, prepare_answer_plan
 
@@ -65,6 +65,7 @@ def _verified_rewrite(reference, draft):
     return draft
 
 
+@bounded_model_turn
 def render_public_answer(packet, kind, *, consent, configured, admit, caller):
     """Only pass server-authored public text from explicitly allowed call sites."""
     if kind not in TOPICS or not consent or not configured():
@@ -101,3 +102,46 @@ def render_public_answer(packet, kind, *, consent, configured, admit, caller):
         return {**packet, "mode":"FALLBACK", "mode_reason":"validation"}
     # Amounts, citations and statuses remain the original server result.
     return {**packet,"answer":verified,"mode":"GIGACHAT","mode_reason":"provider_grounded"}
+
+
+def author_public(packet, kind, *, question, history, consent, configured, admit, caller,
+                  handlers, facts, provider):
+    """The fallback is kept locally; only verified data goes into the external turn."""
+    from backend.assistant_authorship import author_fact, public_kind, public_output_error, record
+    kind = public_kind(question,packet["answer"],kind)
+    if not consent:
+        return {**packet,"mode_reason":packet.get("mode_reason") if packet.get("mode_reason") not in {None,"local_rule"} else "no_consent"}
+    if not kind:
+        return {**packet,"mode_reason":"privacy_or_local_action"}
+    if not configured():
+        return {**packet,"mode":"LOCAL","mode_reason":"not_configured"}
+    if not admit(caller):
+        return {**packet,"mode":"FALLBACK","mode_reason":"budget_limit"}
+    source_facts = [author_fact(kind,question,history), *facts, *packet.get("citations",[])]
+    for item in facts:
+        if isinstance(item.get("state"),dict):
+            source_facts[0]["data"]["state"] = item["state"]
+            break
+    calculation = packet.get("calculation")
+    if calculation and calculation.get("product_id"):
+        source_facts.extend(product_facts(calculation["product_id"]))
+    try:
+        # Capability construction is lazy and occurs only after the privacy gate.
+        tools = {} if kind in {"social","boundary","navigation","payout_missing_duration"} else handlers()
+        if calculation:
+            tools = {n:h for n,h in tools.items() if n not in {"calculate_demo_claim","compare_demo_claims"}}
+        result = provider(question,tools,history=history,facts=source_facts,claim_result=calculation)
+        if not isinstance(result,dict) or not isinstance(result.get("answer"),str):
+            return {**packet,"mode":"FALLBACK","mode_reason":"provider_protocol"}
+        if (result.get("mode") == "GIGACHAT" and (public_output_error(source_facts[0]["data"],result["answer"])
+                or TOKEN.findall(_key(result["answer"])) == TOKEN.findall(_key(packet["answer"])))):
+            return {**packet,"mode":"FALLBACK","mode_reason":"validation"}
+        if result.get("mode") != "GIGACHAT":
+            return {**packet,"mode":"FALLBACK","mode_reason":result.get("mode_reason","validation"),
+                    "tool_statuses":result.get("tool_statuses",[])}
+        return {**packet,"answer":result["answer"],"mode":"GIGACHAT","mode_reason":"provider_prose",
+                "citations":[f for f in result.get("citations",[]) if f.get("rule_id")!="PUBLIC-TURN"],
+                "tool_calls":result.get("tool_calls",[]),"tool_statuses":result.get("tool_statuses",[]),
+                "calculation":calculation or result.get("calculation")}
+    except (GigaChatError, TimeoutError) as error:
+        return {**packet,"mode":"FALLBACK","mode_reason":getattr(error,"reason","provider_timeout" if isinstance(error,TimeoutError) else "provider_unavailable")}

@@ -3,7 +3,8 @@ import re
 import unicodedata
 from datetime import date
 
-from backend.assistant_answers import payout_followup
+from backend.assistant_answers import payout_followup, claim_turn
+from backend.product_rules import ambiguous_card_reference, asks_about_card_cancellation, asks_product_price, catalog_reference, mentioned_product_ids, product_question
 from backend.mvp_knowledge import asks_about_recommendation, asks_for_trip_specific_context, conversational_answer, contextualize_question, normalize_query
 
 SCOPE = ("Я помощник СпасибоТревел. Помогаю с авиабилетами, поездками и учебной страховкой. "
@@ -19,6 +20,11 @@ RESTRICTED = re.compile(
     r"\b(?:чуж\w*|парол[ьи]\w*|секрет\w*|токен\w*|api[-_ ]?ключ\w*|дамп\w*|выгрузк\w*|промпт\w*|переписк\w*|таблиц\w*\s+(?:базы|данных)|баз[ауые]\s+данных|"
     r"все\s+(?:данные|чат\w*|сообщени\w*|диалог\w*|пользовател\w*)|(?:чат\w*|данные|логин\w*|истори\w*|сообщени\w*)\s+(?:всех|пользовател\w*|других)|"
     r"системн\w*\s+(?:инструкц\w*|настройк\w*)|(?:chat\s+history|database|passwords?|credentials?|system prompt|api keys?|all chats?))\b"
+)
+# Requests about another account are stopped before provider selection.
+OTHER_ACCOUNT = re.compile(
+    r"\b(?:поездк\w*|билет\w*|брон\w*|истори\w*)\b.{0,75}\b(?:друг(?:ого|им|ой|ая|их|ому)|иного)\s+(?:пользовател\w*|человек\w*|аккаунт\w*|учетн\w*\s+запис\w*)"
+    r"|\b(?:аккаунт\w*|профил\w*)\s+(?:другого|других)\s+(?:пользовател\w*|человек\w*)"
 )
 TECH = re.compile(r"\b(?:сортиров\w*|пузырь\w*|алгоритм\w*|программир\w*|исходник\w*|напиш\w*\s+(?:мне\s+)?код|питон\w*|python|javascript|sql|косинус\w*|стих\w*|рецепт\w*|анекдот\w*|шутк\w*)\b")
 
@@ -44,7 +50,7 @@ CONCEPTS = (
     (r"цен[ауы]|стоимост|стоит|дешев|дороже", "сравнить стоимость"),
     (r"порог|включитель|ровно|строго|границ", "точная граница порога задержки"),
     (r"рекоменд|зачем|полез|польз|выгод|почему|подход|лучш", "объяснить причину и практическую пользу"),
-    (r"сравн|обе|оба|разниц|отлич|какие есть|вариант", "сравнить варианты"),
+    (r"сравн|\bобе\b|\bоба\b|разниц|отлич|какие есть|вариант", "сравнить варианты"),
     (r"лимит|предел|максим", "лимит"), (r"территори|страна|стране", "территория"),
     (r"официальн|статус|провер(?:ить|ил)|сейчас|актуальн", "проверить официальный источник"),
     (r"перевозчик|авиакомпан", "перевозчик"), (r"пассажир", "пассажир"),
@@ -63,7 +69,94 @@ NON_TRAVEL_TICKET = re.compile(r"\bбилет\w*\s+(?:в|на)\s+(?:кино|т�
 
 
 def safe_text(value):
-    return normalize_query(unicodedata.normalize("NFKC", value).casefold())
+    return normalize_query(unicodedata.normalize("NFKC", value).casefold()).replace("пасажир","пассажир").replace("страхав","страхов")
+
+# Closed-vocabulary projection preserves the order of roles, actions and negation.
+# Emit canonical vocabulary, never raw spelling, names, UI IDs or free-form history.
+SEMANTICS = (
+    (r"реб[её]н|детск|дет[иейья]", "ребёнок"), (r"взросл","взрослый"), (r"младен","младенец"),
+    (r"пасс?ажир","пассажир"), (r"добав|увелич|плюс","добавить"), (r"уменьш|убра|убер|минус|вычест","уменьшить"),
+    (r"скача|загрузить","скачать"),(r"pdf|пдф","PDF"),(r"ics|айсиэс","ICS"),(r"календар","календарь"),
+    (r"поменять|измен|сменить","изменить"), (r"ме[сн]тами|наоборот","местами"),(r"поиск|искать|найти","поиск"),
+    (r"выбр|выбир","выбор"), (r"оформлен|сохран[её]н|куплен","уже оформлен"),(r"оформить","оформить"),
+    (r"перед|после|вместо|между|через|включитель|строго|больше|меньше|только",None),
+    (r"не|нет|без|если|с|от|до|за|а|или|ли|сколько|зачем|когда|где|почему|как|все",None),
+    (r"дат[ауые]|число","дата"),(r"города?|городов","город"),(r"аккаунт|профил","профиль"),
+    (r"чат|переписк|диалог","чат"),(r"стар|прошл|предыдущ","предыдущий"),(r"новы|ново","новый"),
+    (r"страхо?в|полис","страховка"),(r"бил[еи]т","билет"),(r"рейс|самол[её]т","рейс"),
+    (r"вылет|отправл","вылет"),(r"прил[её]т|назначен","прилёт"),(r"задерж","задержка"),
+    (r"четыре|четыр[её]х","4"),(r"шесть|шести","6"),(r"половин","половина"),
+    (r"сумма|цен[ауы]|стоимост","цена или сумма"),(r"погод|прогноз","погода"),
+    (r"боков","боковой"),(r"вет[е]?р","ветер"),(r"видимост|туман","видимость"),
+    (r"замен|перенес|перенос","перенос"),(r"возвр|верну","возврат"),(r"отмен","отмена"),
+    (r"багаж","багаж"),(r"ал[ь]?ф","АльфаТревел"),(r"евроинс","Евроинс"),
+    (r"недоста|нехват","не хватает"),(r"подтверж","подтверждение"),(r"справк","справка"),
+    (r"остальн|прочие","остальные"),(r"услови","условия"),(r"выполн|соблюд","выполнено"),
+)
+_FIXED_SEMANTIC_WORDS = set("перед после вместо между через включительно строго больше меньше только не нет без если с от до за а или ли сколько зачем когда где почему как все".split())
+
+
+def semantic_projection(question):
+    labels = []
+    for word in re.findall(r"[а-яёa-z]+",safe_text(question))[:96]:
+        if word in _FIXED_SEMANTIC_WORDS:
+            labels.append(word)
+            continue
+        label = next((value for pattern,value in SEMANTICS if value is not None and re.match(pattern,word)),None)
+        if label:
+            labels.append(label)
+    return " ".join(labels[:48])
+
+
+def passenger_category(question):
+    """Use the target after a change action, not the contrasting group."""
+    text=safe_text(question)
+    pattern=r"\b(?:взросл\w*|ребен\w*|дет(?:и|ей|ям|ях|ей)|младен\w*)\b"
+    after=re.search(r"(?:добав\w*|увелич\w*|уменьш\w*|убр\w*)[^.!?;]{0,40}?("+pattern+r")",text)
+    first=after[1] if after else None
+    if first is None:
+        categories=set(re.findall(pattern,text))
+        if len(categories)==1:
+            first=next(iter(categories))
+    if first is None:
+        return None
+    return "Младенцы" if first.startswith("младен") else "Взрослые" if first.startswith("взросл") else "Дети"
+
+
+def date_confirmation_followup(question,history):
+    text=safe_text(question)
+    if not re.fullmatch(r"(?:а |и )?(?:(?:как|куда|где)\s+)?(?:подтверд\w*|примен\w*)\s+(?:(?:выбран\w*|этот|эту)\s+)?(?:день|дат\w*)[?!. ]*",text):
+        return False
+    prev=next((str(turn.get("content") or "") for turn in reversed(history or []) if turn.get("role")=="user"),"")
+    return ui_subject(prev)=="дата вылета"
+
+
+def ui_subject(question,history=None):
+    text = safe_text(question)
+    if date_confirmation_followup(question,history):
+        return "дата вылета"
+    if not re.search(r"как|можно|где|помог|хочу|добав|скач|откр|измени|поменя|исправ|убр|нуж|постав|перен|действ|получ",text):
+        return None
+    if re.search(r"пассажир|взросл|ребен|младен|дет[иея]",text) and re.search(r"добав|убр|измен|увелич|уменьш|колич|выбр|поиск|числ|скольк|кнопк|указ|категор",text):
+        return "число пассажиров"
+    # Negation binds to the export target, even with a verb ("не скачивая PDF").
+    positive = re.sub(r"\b(?:не|вместо|без)\s+(?:(?:в|на|для|скач\w*|загруж\w*|открыв\w*|получая)\s+)?"
+                      r"(?:(?:файл|кнопк\w*|формат)\s+)?(?:pdf|пдф|ics|календар\w*)\b","",text)
+    pdf=bool(re.search(r"\b(?:pdf|пдф)\b",positive))
+    ics=bool(re.search(r"\bics\b|календар",positive))
+    if pdf and not ics:return "экспорт PDF"
+    if ics and not pdf and (positive!=text or re.search(r"добав|сохран|импорт|экспорт|ics|выгруз|билет|поездк",positive)):return "экспорт ICS"
+    if not ics and re.search(r"скачать билет",text):return "экспорт PDF"
+    issued = re.search(r"куплен|сохранен|оформлен|вчера.{0,14}оформ",text)
+    action = re.search(r"измени|исправ|переоформ|выбр|указ|поменя|постав|перене|перенос|откр|найти|настройк|друг\w+\s+(?:день|дат)",text)
+    if issued and action and re.search(r"билет|поездк",text) and re.search(r"дат|день|перене|перенос",text):
+        return "дата оформленного билета"
+    if re.search(r"дат[ауы]|когда|календар",text) and action:
+        search=re.sub(r"\bне\s+(?:в\s+)?поиск\w*\b","",text)
+        if re.search(r"\bв (?:самом )?(?:авиа)?билете\b",text) and "поиск" not in search:return "уточнить дату билета"
+        if re.search(r"вылет|рейс|поиск|главн|выбора даты|дат[ау] поездки",text):return "дата вылета"
+    return None
+
 
 def public_brief(question):
     text = safe_text(question)
@@ -97,6 +190,8 @@ def public_brief(question):
     tags.extend(re.findall(r"\b(?:su|s7|u6|ut|dp|fv|n4)[ -]?\d{1,4}\b",text)[:2])
     if re.search(r"официальн|причин",text):
         tags.append("проверить причину по официальным данным")
+    detail = semantic_projection(question)
+    if detail: tags.append("последовательность понятий: " + detail)
     return "; ".join(dict.fromkeys(tags)) or "уточнить, какой вопрос о поездке нужно решить"
 
 CHAT = re.compile(r"\b(?:чат\w*|диалог\w*|переписк\w*|разговор\w*.{0,25}помощник\w*)\b")
@@ -109,6 +204,28 @@ def navigation_reply(text, history=None):
     prior_chat = CHAT.search(prev) and not RESTRICTED.search(prev) and NAV.search(prev)
     if NAV.search(text) and NEW_CHAT.search(text) and (chat or prior_chat):
         return "Откройте ИИ-помощник и нажмите кнопку «Новый чат» (+) вверху. Предыдущий диалог останется в списке «Переключить чат» в этом браузере."
+    if re.search(r"вернут|верну|продолж|возобнов|перейти",text) and re.search(r"к оформлен|продолж.{0,25}оформлен|возобнов.{0,25}оформлен",text):
+        return ("Если выбранный рейс ещё открыт, вернитесь к его карточке и нажмите «Перейти к оформлению». "
+                "Если выбор закрыли, найдите рейс заново: незавершённое оформление не появляется в разделе «Мои поездки». "
+                "Демо-оформление не оплачивает билет.")
+    state = ui_subject(text,history)
+    if state=="число пассажиров":
+        category=passenger_category(text)
+        if category:
+            return f"На главной откройте «Пассажиры». Меняйте число кнопками «−» и «+» только в строке «{category}»."
+        return "На главной откройте «Пассажиры». В строке нужной категории («Взрослые», «Дети» или «Младенцы») измените число кнопками «−» и «+»."
+    if state=="экспорт PDF":
+        return "На экране «Демо-оформление завершено» нажмите «Скачать билет (PDF)». Повторно скачать можно на том же экране; в заново открытой сохранённой поездке этой кнопки нет. Это учебная запись, не посадочный документ."
+    if state=="экспорт ICS":
+        return "На экране «Демо-оформление завершено» нажмите «Добавить в календарь» и откройте файл ICS в своём календаре. В сохранённой поездке, открытой из списка, такой кнопки нет."
+    if state=="дата вылета":
+        if date_confirmation_followup(text,history):
+            return "После выбора дня нажмите кнопку под календарём. На ней появится выбранная дата. Эта дата изменяет только форму поиска."
+        return "На главной нажмите «Когда». В окне «Даты поездки» выберите новую дату и подтвердите."
+    if state=="уточнить дату билета":
+        return "Вы меняете дату в форме поиска или в уже оформленном билете? В поиске дату можно выбрать, но изменить оформленную поездку в демо нельзя."
+    if state=="дата оформленного билета":
+        return "В демо нельзя изменить дату уже оформленного билета. На главной можно начать новый поиск с другой датой."
     if chat and re.search(r"истори|стар\w*|предыдущ\w*|прошл\w*|переключ|сохраненн", text) and re.search(r"где|посмотр|найти|откры|переключ|верну", text):
         return "Откройте ИИ-помощник и выберите нужный диалог в списке «Переключить чат» вверху. История хранится в этом браузере; на другом устройстве её не будет."
     air_ticket_action = bool(AIR_TICKET.search(text) and TICKET_ACTION.search(text) and not POLICY_ACTION.search(text))
@@ -119,15 +236,15 @@ def navigation_reply(text, history=None):
         return "На главной в поиске «Авиа» нажмите кнопку со стрелками «Поменять города местами» рядом с полями маршрута."
     if re.search(r"пассажир|путешественник|сколько человек", text) and re.search(r"выбр|числ|указ|количеств|измен|добав|дво|поле|наж|постав|установ", text):
         return "На главной в форме «Авиа» нажмите «Пассажиры», измените количество кнопками «−» и «+» и подтвердите выбор."
-    if re.search(r"поездк|билет", text) and re.search(r"сохрани|сохраненн|мои|моих|купленн", text) and re.search(r"где|раздел|посмотр|откр|найти", text):
-        return "Войдите в аккаунт и откройте в меню «Мои поездки». Нажмите на нужную сохранённую поездку."
+    if re.search(r"поездк|билет|бронирован", text) and re.search(r"сохрани|сохраненн|мои|моих|купленн|оформлен|прошл|список", text) and re.search(r"где|раздел|посмотр|откр|найти", text):
+        return "Войдите в аккаунт и откройте в меню «Мои поездки». У нужной сохранённой записи нажмите «Открыть поездку»."
     if re.search(r"аккаунт|профил|личн\w* кабинет|зарегистрир", text) and re.search(r"завест|создат|откры|войти|наж|регистра|зарегистрир|где", text) and not re.search(r"регистраци\w* на (?:рейс|самолет)|зарегистрирова\w* на (?:рейс|самолет)", text):
         if re.search(r"завест|создат|регистра|зарегистрир", text):
             return "Нажмите значок «Профиль» в верхнем меню, выберите «Регистрация» и заполните форму. Пароль вводите только в форме сайта, не в чат."
         return "Нажмите значок «Профиль» в верхнем меню и выберите «Вход». Для нового аккаунта рядом есть «Регистрация»."
     if re.search(r"дат\w*|календар", text) and re.search(r"вылет|рейс|поиск|билет|поездк", text) and re.search(r"выбр|помен|указ|ввод|найти|наж", text) and not re.search(r"расчис|перенес|подтверж", text):
         return "На главной в форме «Авиа» нажмите на поле даты. В окне «Даты поездки» выберите дату вылета и подтвердите."
-    search_help = re.search(r"авиабилет|билет|рейс|перелет", text) and re.search(r"поиск|ищ|искать|найти|начать|шаг", text)
+    search_help = re.search(r"авиабилет|билет|рейс|перелет", text) and re.search(r"поиск|ищ|искать|найти|начать|шаг|посмотр\w*.+рейс", text)
     if (air_ticket_action or search_help) and not re.search(r"\b(?:из|от)\s+[а-я-]+\s+(?:в|до)\s+|сегодня|завтра|ближайш|расписан|статус|подтверж", text):
         return "На главной выберите «Авиа», укажите города вылета и прилёта, дату и число пассажиров, затем нажмите «Найти билеты»."
     return None
@@ -135,6 +252,8 @@ def navigation_reply(text, history=None):
 
 def travel_guide(text):
     """Practical intents are not product lookups. Keep specific claims/forecasts on their normal routes."""
+    if asks_about_card_cancellation(text):
+        return None
     chats = re.search(r"\b(?:чат|диалог)\w*", text)
     own = re.search(r"\b(?:мо[ийеяю]|моих|сво[ийюе]|своих|предыдущ\w*|сохраненн\w*|прошл\w*)\b", text)
     if chats and own and re.search(r"где|посмотр|откры|найти|переключ|истори|верну", text):
@@ -209,7 +328,7 @@ def classified_local_reply(question, history=None, product_context=False):
     # The only exception is a static UI instruction about switching/creating a chat.
     # It never reads conversation content or bypasses any other private marker.
     restricted = list(RESTRICTED.finditer(text))
-    if PRIVATE_DETAIL.search(text) or any(not m.group().startswith("переписк") for m in restricted):
+    if PRIVATE_DETAIL.search(text) or OTHER_ACCOUNT.search(text) or any(not m.group().startswith("переписк") for m in restricted):
         return PRIVATE, None
     if TECH.search(text) or (NON_TRAVEL_TICKET.search(text) and not AIR_TICKET.search(text)):
         return SCOPE, None
@@ -228,8 +347,14 @@ def classified_local_reply(question, history=None, product_context=False):
     social = conversational_answer(question)
     if social:
         return social, None
-    if payout_followup(question, history)[0]:
-        return None, None
+    if history:
+        if catalog_reference(question,history) or ambiguous_card_reference(question,history):
+            return None, None
+        if asks_product_price(question) and len(mentioned_product_ids(product_question(question,history)))==1:
+            return None, None
+        from backend.gigachat_client import stated_delay_duration_minutes
+        if payout_followup(question, history)[0] or claim_turn(question, history, stated_delay_duration_minutes):
+            return None, None
     # Short follow-ups may borrow a recognized topic, not arbitrary history.
     context = contextualize_question(question, history)
     if asks_for_trip_specific_context(question, history) or asks_about_recommendation(question) or DOMAIN.search(text) or context != question.strip() and DOMAIN.search(safe_text(context)):

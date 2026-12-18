@@ -30,19 +30,21 @@ class LatestPayoutDuration(TestCase):
         )
         def transport(_url,data,_headers):
             payload=json.loads(data)
-            self.assertNotIn("functions",payload)
+            self.assertNotIn("calculate_demo_claim",[f["name"] for f in payload.get("functions",[])])
             self.assertNotIn("Напоминание:",str(payload))
-            response='{"heading":2,"layout":"paragraphs","grouping":"paired"}'
+            response=f"При задержке {minutes} минут по учебной карточке {name} условный результат: {display}. {extra}"
             return {"choices":[{"message":{"content":response}}]}
         with patch.object(server,"gigachat_configured",return_value=True),patch.object(giga,"access_token",return_value="test-only"),patch.object(
             giga,"request_json",side_effect=transport
         ) as provider:
             for pid,currency,chain in cases:
+                name="Альфа" if pid=="ALFA-SR" else "Евроинс"
                 history=[]
                 for q,minutes,amount,display in chain:
+                    extra="Для Альфы нужно строго больше 240 минут." if pid=="ALFA-SR" and amount==0 else ""
                     with self.subTest(q=q):
                         result=self.ask(q,history)
-                        self.assertEqual("provider_grounded_plan",result["mode_reason"])
+                        self.assertEqual("provider_prose",result["mode_reason"])
                         calc=result["claim_result"]
                         self.assertEqual((pid,currency,minutes,amount,True),
                                          (calc["product_id"],calc["currency"],calc["delay_minutes"],calc["amount"],calc["hypothetical"]))
@@ -70,10 +72,10 @@ class LatestPayoutDuration(TestCase):
         self.assertIsNone(self.ask(q,consent=False)["claim_result"])
 
     def test_product_capabilities_question_is_not_an_out_of_scope_refusal(self):
-        with patch.object(server,"gigachat_configured",return_value=True), patch.object(giga,"request_json") as provider:
+        with patch.object(server,"gigachat_configured",return_value=True), patch.object(giga,"access_token",return_value="fixture"),patch.object(giga,"request_json",side_effect=giga.GigaChatError("offline")) as provider:
             result=self.ask("На какие вопросы отвечает помощник СпасибоТревел?")
         self.assertIn("найти авиарейс",result["answer"])
         self.assertIn("условия страховки",result["answer"])
         self.assertNotIn("посторонней задачей",result["answer"])
-        self.assertEqual("LOCAL",result["mode"])
-        provider.assert_not_called()
+        self.assertEqual("FALLBACK",result["mode"])
+        provider.assert_called_once()

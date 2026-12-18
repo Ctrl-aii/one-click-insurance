@@ -14,18 +14,19 @@ from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from backend.gigachat_client import GigaChatError, asks_for_live_flight_status, configured as gigachat_configured, explain as gigachat_explain, explain_general as gigachat_explain_general, explain_with_tools as gigachat_explain_with_tools, grounded_guard_fallback
+from backend.gigachat_client import GigaChatError, asks_for_live_flight_status, stated_delay_duration_minutes, configured as gigachat_configured, explain as gigachat_explain, explain_general as gigachat_explain_general, explain_with_tools as gigachat_explain_with_tools, grounded_guard_fallback
 from backend.assistant_contract import History, public_trip, trip_fact
-from backend.assistant_answers import grounded_policy_reply
+from backend.assistant_answers import grounded_policy_reply, claim_turn, catalogue_payout_clarification
 from backend.assistant_scope import classified_local_reply, local_packet, public_brief
-from backend.assistant_render import CALCULATION, POLICY, render_public_answer
+from backend.assistant_authorship import audited_turn, author_fact, record
+from backend.assistant_render import author_public, CALCULATION, POLICY, render_public_answer
 from backend.ai_budget import model_budget
 from backend.gigachat_config import GIGACHAT_RUNTIME_VERSION
 from backend.official_web import search_official
 from backend.mvp_knowledge import widget_reference, asks_about_recommendation, asks_for_trip_specific_context, contextual_plan, contextualize_question, conversational_answer, has_current_product_reference, is_contextual_follow_up, local_trip_answer, mentioned_plan, retrieve_clauses, retrieve_current_help_clauses
 from backend.mvp_rules import INSURANCE_RULES, delay_minutes_from_hours, evaluate_claim, format_claim_result, infer_claim_inputs
 from backend.mvp_weather import TIMEZONE as MVP_WEATHER_TIMEZONE, airport_weather
-from backend.product_api import contextual_payout, chat_payout, chat_calculation_text, question_date, question_destination, build_assistant_tools as build_product_assistant_tools, initialize_database as initialize_product_database, router as product_router, user_id as product_user_id
+from backend.product_api import contextual_payout, chat_payout, chat_calculation_text, calculation_packet, question_date, question_destination, build_assistant_tools as build_product_assistant_tools, initialize_database as initialize_product_database, router as product_router, user_id as product_user_id
 from backend.product_rules import product_question, mentioned_product_ids, asks_product_price, PRODUCTS, asks_for_insurance_benefit, asks_for_product_catalog, current_product_context_facts, local_product_answer, local_trip_benefit_answer
 
 
@@ -570,6 +571,7 @@ def build_mvp_assistant_tools(question: str, history: list[dict[str, str]], poli
 
 
 @app.post("/api/mvp/assistant")
+@audited_turn
 def answer_mvp_question(request: MvpAssistantRequest, browser_request: Request = None):
     policy = None
     preview_trip = request.trip_context.model_dump(mode="json") if request.trip_context else None
@@ -585,9 +587,15 @@ def answer_mvp_question(request: MvpAssistantRequest, browser_request: Request =
 
     caller = "ip:" + (browser_request.client.host if browser_request and browser_request.client else "local")
 
-    def confirmed(packet, kind):
-        rendered = render_public_answer(packet, kind, consent=request.external_ai_consent,
-                                        configured=gigachat_configured, admit=model_budget.admit, caller=caller)
+    def confirmed(packet, kind, extra=()):
+        facts = list(extra)
+        if kind in {POLICY,CALCULATION}:
+            facts += current_product_context_facts(product_question(request.question,request.history),request.product_id)
+        rendered = author_public(packet, kind, question=request.question, history=request.history,
+            consent=request.external_ai_consent, configured=gigachat_configured, admit=model_budget.admit, caller=caller,
+            handlers=lambda:build_mvp_assistant_tools(request.question,request.history,dict(policy) if policy else None,
+                claim_result=packet.get("calculation"),selected_product_id=request.product_id,preview_trip=preview_trip if use_preview_trip else None),
+            facts=facts,provider=gigachat_explain_with_tools)
         return {**rendered, "policy_version":MVP_POLICY_VERSION, "flight_data_status":"SIMULATED",
                 "claim_result":packet.get("calculation")}
 
@@ -596,6 +604,10 @@ def answer_mvp_question(request: MvpAssistantRequest, browser_request: Request =
     if early:
         return confirmed(local_packet(early), kind)
 
+    asks_duration=catalogue_payout_clarification(request.question,request.history)
+    if not policy and asks_duration:
+        return confirmed(local_packet(asks_duration),"payout_missing_duration",
+                         current_product_context_facts(product_question(request.question,request.history)))
     if not policy and not contextual_plan(request.question, request.history):
         resolved = contextual_payout(request.question, request.history, request.product_id)
         if resolved:
@@ -606,15 +618,17 @@ def answer_mvp_question(request: MvpAssistantRequest, browser_request: Request =
 
     if not policy and (widget_reference(request.question, request.history) or asks_about_recommendation(request.question)
                        or use_preview_trip and re.search(r"погод|прогноз|видимост|риск", request.question.casefold())):
-        return {**local_packet("Для этого рейса сейчас нет проверенной оценки погодного виджета. Войдите и откройте рейс, чтобы увидеть прогноз по аэропортам. Без него нельзя назвать риск или причину задержки."),
-                "mode_reason":"no_displayed_weather", "policy_version": MVP_POLICY_VERSION, "flight_data_status":"UNAVAILABLE", "claim_result":None}
+        info = {"rule_id":"WIDGET-STATE","source_document":"widget","text":"weather_snapshot_available=false; provider_status=UNAVAILABLE; требуется открыть погодную оценку рейса"}
+        return {**confirmed({**local_packet("Для этого рейса сейчас нет проверенной оценки погодного виджета. Войдите и откройте рейс, чтобы увидеть прогноз по аэропортам."),"mode_reason":"no_displayed_weather"},"unavailable",[info]),"flight_data_status":"UNAVAILABLE"}
 
     if use_preview_trip:
         direct_trip = local_trip_answer(request.question, preview_trip, request.history)
         if direct_trip:
-            return {**local_packet(direct_trip), "policy_version": MVP_POLICY_VERSION, "flight_data_status": "SIMULATED", "claim_result": None}
+            return confirmed(local_packet(direct_trip),"trip",[trip_fact(preview_trip,preview=True)])
     elif not policy and re.search(r"\b(?:куда|откуда)\s+я\s+лечу\b", request.question.casefold()):
-        return {**local_packet("Сначала выберите рейс в поиске или откройте нужную поездку в разделе «Мои поездки»."), "policy_version": MVP_POLICY_VERSION, "flight_data_status": "SIMULATED", "claim_result": None}
+        return confirmed(local_packet("Сначала выберите рейс в поиске или откройте нужную поездку в разделе «Мои поездки»."),"unavailable",
+                         [{"rule_id":"SELECTION","source_document":"ui","text":"selected_trip=null"}])
+
 
     topic = product_question(request.question, request.history)
     names = mentioned_product_ids(topic)
@@ -625,16 +639,17 @@ def answer_mvp_question(request: MvpAssistantRequest, browser_request: Request =
     if modern and (names or request.product_id or asks_for_product_catalog(topic)):
         tools = build_mvp_assistant_tools(request.question, request.history, None, selected_product_id=selected)
         estimate = chat_payout(request.question, request.history, tools, selected) or {}
-        guest_calc = estimate.get("calculation")
-        if guest_calc:
-            return confirmed({**local_packet(chat_calculation_text(guest_calc)), "calculation":guest_calc,
-                              "citations":estimate.get("citations", []), "source_status":"SIMULATED"}, CALCULATION)
+        packet=calculation_packet(estimate,request.question,request.history)
+        if packet:
+            return confirmed(packet,CALCULATION)
+    if modern and claim_turn(request.question,request.history,stated_delay_duration_minutes):
+        return confirmed(local_packet("Калькулятор не подтвердил сумму для текущего случая. Уточните страховую карточку, длительность задержки и выполненные условия."),POLICY)
     agent_failure = False
     agent_error = ""
     if request.external_ai_consent and gigachat_configured():
         try:
             if not model_budget.admit(caller):
-                raise GigaChatError("Достигнут лимит внешних ответов.")
+                raise GigaChatError("Достигнут лимит внешних ответов.",reason="budget_limit")
             policy_data = dict(policy) if policy else None
             try:
                 account_id = product_user_id(browser_request) if browser_request else ""
@@ -688,6 +703,7 @@ def answer_mvp_question(request: MvpAssistantRequest, browser_request: Request =
                 "tool_statuses": result.get("tool_statuses", []),
             }
         except GigaChatError as error:
+            record(failure=error.reason)
             agent_failure = True
             agent_error = str(error)
 

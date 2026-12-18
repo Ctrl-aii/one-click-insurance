@@ -1,5 +1,11 @@
 import hashlib
 import json
+import logging
+import re
+from contextlib import contextmanager
+from contextvars import ContextVar
+from urllib.error import HTTPError
+from backend.provider_retry import RequestBudget, retry_delay
 from datetime import datetime
 import ssl
 from functools import lru_cache
@@ -12,6 +18,24 @@ from backend.gigachat_client import setting
 API = "https://api.rasp.yandex-net.ru/v3.0"
 
 
+_search_budget = ContextVar("schedule_search_budget", default=None)
+
+
+@contextmanager
+def search_window():
+    # A fallback to direct-only is part of the same search, not a fresh timeout/retry budget.
+    token = _search_budget.set(RequestBudget(18))
+    try:
+        yield
+    finally:
+        _search_budget.reset(token)
+
+
+def read_schedule_source(operation):
+    budget = _search_budget.get()
+    return budget.send(operation, timeout=6) if budget is not None else operation(8)
+
+
 def configured():
     return bool(setting("YANDEX_RASP_API_KEY"))
 
@@ -20,15 +44,46 @@ def request_json(path, parameters):
     url = f"{API}/{path}/?{urlencode(parameters)}"
     opener = build_opener(ProxyHandler({}), HTTPSHandler(context=ssl.create_default_context()))
     request = Request(url, headers={"Accept": "application/json", "Authorization": setting("YANDEX_RASP_API_KEY")})
-    with opener.open(request, timeout=8) as response:
-        return json.load(response)
+    def read(timeout):
+        with opener.open(request, timeout=timeout) as response:
+            result = json.load(response)
+        if not isinstance(result, dict):
+            raise ValueError("Invalid schedule document")
+        return result
+    try:
+        return read_schedule_source(read)
+    except (OSError, ValueError) as error:
+        logging.getLogger(__name__).warning("Schedule source failed: stage=%s class=%s status=%s",
+            path, type(error).__name__, error.code if isinstance(error, HTTPError) else "-")
+        raise
+
+
+class SettlementNotFound(ValueError):
+    pass
+
+
+class SettlementUnavailable(OSError):
+    pass
+
+
+@lru_cache(maxsize=2048)
+def _settlement(latitude, longitude):
+    # Cache stable geography only; schedule rows are fetched again on selection.
+    result = request_json("nearest_settlement", {"lat": latitude, "lng": longitude, "distance": 20, "lang": "ru_RU", "format": "json"})
+    if not isinstance(result, dict) or result.get("type") != "settlement" or not re.fullmatch(r"c[0-9]+", str(result.get("code", ""))):
+        raise ValueError("Invalid settlement document")
+    return result["code"]
 
 
 def city_code(place):
-    result = request_json("nearest_settlement", {"lat": place["latitude"], "lng": place["longitude"], "distance": 20, "lang": "ru_RU", "format": "json"})
-    if result.get("type") != "settlement" or not result.get("code"):
-        return None
-    return result["code"]
+    try:
+        return _settlement(place["latitude"], place["longitude"])
+    except HTTPError as error:
+        if error.code == 404:
+            raise SettlementNotFound("Schedule place not found") from error
+        raise SettlementUnavailable("Could not resolve schedule location") from error
+    except (OSError, ValueError, KeyError) as error:
+        raise SettlementUnavailable("Could not resolve schedule location") from error
 
 
 @lru_cache(maxsize=2048)
@@ -143,6 +198,11 @@ def search_itineraries(origin, destination, departure_date):
     # A single mixed search, not a second request per displayed direct flight.
     try:
         segments = _segments(origin, destination, departure_date, True)
-    except (OSError, ValueError, KeyError):
+    except (SettlementUnavailable, SettlementNotFound):
+        raise  # Both query types require the same two settlement codes.
+    except (OSError, ValueError, KeyError) as error:
+        if ((isinstance(error, HTTPError) and error.code not in {400, 404} and retry_delay(error) is None)
+                or isinstance(getattr(error, "reason", error), ssl.SSLError)):
+            raise  # Do not query again on invalid TLS, denied access, quota or long Retry-After.
         return search(origin, destination, departure_date), [], False
     return _direct(segments), _connections(segments, departure_date), True

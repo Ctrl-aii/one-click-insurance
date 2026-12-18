@@ -2,6 +2,8 @@ from datetime import datetime, timedelta, timezone
 from math import ceil, isfinite
 from urllib.parse import urlencode
 
+from backend.assistant_contract import public_airport
+
 
 def weather_factors(temperature, wind, snow, visibility):
     factors = []
@@ -129,7 +131,30 @@ def flight_weather_advice(trip, fetch, locate_airport, scenario=None):
         else:
             item["summary"] = item["reason"]
             messages.append(label + ": " + item["reason"])
-    recommendation = "Погодные факторы могут осложнить рейс. Сравните условия страховок с учётом возможных расходов при задержке." if elevated else "Выраженных погодных факторов в проверенных интервалах не видно. Это не гарантирует вылет по расписанию." if complete else "Полную оценку дать нельзя. Проверьте прогноз ближе к поездке; сравнить страховки можно и без погодных данных."
+    if elevated:
+        # Cite only factors that actually set the displayed level, in their own airport.
+        # This sentence is also sent to the assistant: never interpolate a free-text label.
+        details = []
+        for endpoint in endpoints:
+            factors = [f["text"] for f in endpoint["risk_factors"] if f["level"] == risk_level]
+            if factors:
+                airport = public_airport(endpoint["airport"])
+                label = f"{endpoint['role']} · {airport}" if airport else endpoint["role"]
+                details.append(label + ": " + ", ".join(factors))
+        detail = "; ".join(details)
+        if risk_level == "MEDIUM":
+            recommendation = (f"Прогноз по аэропортам ({detail}). Эти факторы могут осложнить рейс, но не подтверждают задержку. "
+                              "Сравните условия карточек: возможная выплата зависит от фактической задержки и условий полиса.")
+        else:
+            recommendation = (f"В проверенном интервале прогнозируются выраженные факторы ({detail}). "
+                              "Такие условия могут осложнить рейс, но не гарантируют задержку. "
+                              "Сравните пороги и лимиты карточек: возможная выплата зависит от условий полиса.")
+    elif complete:
+        recommendation = ("В проверенных интервалах существенных погодных факторов не выявлено. "
+                          "Это не гарантирует вылет по расписанию. Можно сравнить условия карточек на случай задержки.")
+    else:
+        recommendation = ("Погодных данных недостаточно для полной оценки. Проверьте прогноз ближе к поездке. "
+                          "Сравнить условия карточек можно независимо от прогноза.")
     if elevated and not complete:
         recommendation += " Оценка неполная: часть погодных данных недоступна."
     return {"status": "SIMULATED" if scenario else "LIVE" if complete else "PARTIAL" if any(item.get("metrics") for item in endpoints) else "UNAVAILABLE", "source": "Демо-сценарий" if scenario else "Open-Meteo", "demo": bool(scenario), "risk": risk, "risk_level": risk_level, "title": title, "message": " ".join(messages), "recommendation": recommendation, "notice": "Это оценка погодных факторов, а не вероятность задержки рейса. Снегопад оценивается по экспериментальным порогам MVP. Температура приведена как контекст.", "airports": endpoints, "window_hours": 2, "complete": complete}

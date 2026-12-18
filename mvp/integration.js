@@ -13,6 +13,7 @@ const flightState = {
   authPending: false,
   afterAuth: null,
   status: '',
+  retrySearch: false,
   weather: null
 };
 
@@ -202,6 +203,7 @@ suggest = function (input, kind) {
       }
       if (!data.places.length) box.textContent = 'Город не найден';
     } catch (error) {
+      if (request !== placeRequests[kind] || input.value.trim() !== query) return;
       box.textContent = error.message;
     }
   }, 240);
@@ -254,6 +256,7 @@ search = async function () {
     showModal('date');
     return;
   }
+  flightState.retrySearch = false;
   const version = ++searchVersion;
   flightOperation = null;
   const animationStartedAt = Date.now();
@@ -282,6 +285,7 @@ search = async function () {
     flightState.flights = [];
     flightState.connections = [];
     flightState.status = error.message;
+    flightState.retrySearch = error.status === 503;
     await finishLoadingAnimation();
     if (version === searchVersion && page === 12) go(10);
   }
@@ -301,7 +305,11 @@ calendar = function () {
 };
 function chooseDay(iso,label) {
   if (iso >= isoLocalDay(new Date())) { chosenDay=iso; date=label; }
+  const scroll = app.querySelector('.monthscroll')?.scrollTop || 0;
   render();
+  const months = app.querySelector('.monthscroll');
+  if (months) months.scrollTop = scroll;
+  app.querySelector(`button[data-date="${iso}"]`)?.focus({preventScroll: true});
 }
 let calendarStamp=isoLocalDay(new Date());
 function refreshCalendar(){
@@ -372,7 +380,7 @@ function syncSelectionButtons() {
 
 function renderScheduleResults() {
   app.innerHTML = btn('‹ Назад', 'go(0)', 'alt') + `<h1>${esc(from)} — ${esc(to)}</h1>` +
-    (flightState.status ? card(`<p>${esc(flightState.status)}</p>`) : '') +
+    (flightState.status ? card(`<p role="status">${esc(flightState.status)}</p>` + (flightState.retrySearch ? btn('Обновить поиск', 'search()', 'alt') : '')) : '') +
     `<div class="scheduleResultsGrid">${flightState.flights.map(scheduleCard).join('')}${flightState.connections.map(connectionCard).join('')}</div>` +
     '<small>Расписание — от <a href="https://rasp.yandex.ru/" target="_blank" rel="noopener noreferrer">Яндекс.Расписаний</a>. Цены билетов сервис не передаёт: показан расчётный ориентир по расстоянию, не тариф для покупки и не подтверждение наличия мест.</small>' + widget();
 }
@@ -528,6 +536,17 @@ render = function () {
   if (page === 10) {
     renderScheduleResults();
     syncSelectionButtons();
+  }
+  if (page === 4) {
+    const button = app.querySelector('.confirmActions button[onclick="calendarTicket()"]');
+    if (button && !hasCalendarTimes(flightState.selected)) {
+      button.disabled = true;
+      const note = document.createElement('small');
+      note.id = 'calendar-export-note';
+      note.textContent = 'Для экспорта в календарь нужны время вылета и время прилёта.';
+      button.setAttribute('aria-describedby', note.id);
+      button.closest('.confirmActions').after(note);
+    }
   }
   if (page === 11 && flightState.selected) {
     const heading = app.querySelector('h1');
@@ -812,7 +831,7 @@ async function createSelectedTrip() {
     origin_id: flightState.places.from.id,
     destination_id: flightState.places.to.id,
     departure_date: flightDate(), calendar_zone: calendarZone(),
-    ...(flight.connection_id ? {connection_id: flight.connection_id} : {flight_number: flight.number}),
+    ...(flight.connection_id ? {connection_id: flight.connection_id} : {flight_number: flight.number, direct_id: flight.direct_id}),
     schedule_selected: true,
     passenger_count: Math.max(1, counts.reduce((sum, count) => sum + count, 0)),
     flight_class: cls
@@ -834,13 +853,18 @@ async function createSelectedTrip() {
     });
     if (flightOperation !== op || page !== 10 || flightState.selected !== flight) return;
     flightOperation = null;
-    flightState.selected = trip.itinerary ? savedTripFlight(trip) : {...flight, ...trip};
+    flightState.selected = savedTripFlight(trip);
+    // Keep provider typography only if it denotes the server-confirmed number.
+    if (!trip.itinerary && String(flight.number).replace(/\s/g, '').toUpperCase() === trip.flight_number) {
+      flightState.selected.number = flight.number;
+    }
     flightState.tripId = trip.id;
     flightState.status = '';
     go(1);
   } catch (error) {
     if (flightOperation !== op || page !== 10 || flightState.selected !== flight) return;
     op.pending = false;
+    flightState.retrySearch = [409, 503].includes(error.status);
     flightState.status = error.message;
     render();
   }
@@ -1219,9 +1243,14 @@ printTicket = async function () {
   } catch { alert('Не удалось скачать билет. Войдите в аккаунт и попробуйте ещё раз.'); }
 };
 
+function hasCalendarTimes(flight) {
+  return [flight?.departure, flight?.arrival].every(value =>
+    Boolean(value) && Number.isFinite(Date.parse(value)));
+}
+
 calendarTicket = function () {
   const flight = flightState.selected;
-  if (!flight?.departure || !flight?.arrival) return;
+  if (!hasCalendarTimes(flight)) return;
   const departure = new Date(flight.departure);
   const arrival = new Date(flight.arrival);
   if (!Number.isFinite(departure.getTime()) || !Number.isFinite(arrival.getTime())) return;

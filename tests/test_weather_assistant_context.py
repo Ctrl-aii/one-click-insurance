@@ -40,6 +40,24 @@ class WeatherAssistantContextTest(unittest.TestCase):
         self.assertIn("Хибины: низкая видимость 380 м", fallback)
         self.assertIn("не подтверждает задержку", fallback)
 
+    def test_different_airport_zones_and_levels_are_not_interchangeable(self):
+        # Synthetic route with two zones; SU 1346 itself is wholly UTC+03:00.
+        fact = product_api.selected_weather_fact({
+            "source":"Open-Meteo","risk_level":"HIGH","airports":[
+                {"airport":"Кольцово","role":"Вылет","risk_level":"LOW",
+                 "window_start":"2026-12-21T09:50:00+05:00","window_end":"2026-12-21T13:50:00+05:00"},
+                {"airport":"Хибины","role":"Прилёт","risk_level":"HIGH",
+                 "window_start":"2026-12-21T12:20:00+03:00","window_end":"2026-12-21T16:20:00+03:00",
+                 "metrics":{"visibility":300},"risk_factors":[{"key":"visibility","level":"HIGH","text":"низкая видимость"}]}]})
+        fact["include_benefit"] = False
+        q = "Из-за чего показан HIGH?"
+        correct = ("По данным Open-Meteo, на вылете в Кольцово уровень LOW, окно 09:50–13:50 UTC+05:00. "
+                   "На прилёте в Хибинах уровень HIGH: видимость 300 м в окне 12:20–16:20 UTC+03:00.")
+        self.assertIsNone(_agent_answer_error(q,correct,[],[fact]))
+        for wrong in (correct.replace("UTC+03:00","UTC+05:00"), correct.replace("уровень LOW","уровень HIGH"),
+                      correct.replace("на вылете в Кольцово","на прилёте в Кольцово")):
+            self.assertIsNotNone(_agent_answer_error(q,wrong,[],[fact]))
+
     def test_missing_and_demo_weather_remain_distinguishable(self):
         missing = product_api.selected_weather_fact({"source": "Open-Meteo", "risk_level": "UNKNOWN", "title": "Данных недостаточно", "airports": []})
         self.assertEqual([], missing["weather_factors"])

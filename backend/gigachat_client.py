@@ -5,7 +5,11 @@ import re
 import ssl
 import time
 import uuid
+from contextvars import ContextVar
+from functools import wraps
 from pathlib import Path
+from backend.assistant_plan import compose_answer, prepare_answer_plan
+from backend.provider_retry import RequestBudget
 from threading import Lock
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
@@ -1941,17 +1945,40 @@ def ssl_context() -> ssl.SSLContext:
     return ssl.create_default_context(cafile=bundle) if bundle else ssl.create_default_context()
 
 
+_transport_budget = ContextVar("gigachat_transport_budget", default=None)
+
+
+def bounded_model_turn(fn):
+    @wraps(fn)
+    def run(*args, **kwargs):
+        if _transport_budget.get() is not None:
+            return fn(*args, **kwargs)
+        # One transient replay for the entire read-only turn, including OAuth,
+        # tools and correction. Never repeat a local tool or a booking write.
+        token = _transport_budget.set(RequestBudget(45))
+        try:
+            return fn(*args, **kwargs)
+        finally:
+            _transport_budget.reset(token)
+    return run
+
+
 def request_json(url: str, data: bytes, headers: dict[str, str]) -> dict:
     request = Request(url, data=data, headers=headers, method="POST")
     try:
         context = ssl_context()
-        if setting("GIGACHAT_DIRECT_CONNECTION").lower() == "true":
-            opener = build_opener(ProxyHandler({}), HTTPSHandler(context=context))
-            response_context = opener.open(request, timeout=20)
-        else:
-            response_context = urlopen(request, timeout=20, context=context)
-        with response_context as response:
-            return json.load(response)
+        direct = setting("GIGACHAT_DIRECT_CONNECTION").lower() == "true"
+        opener = build_opener(ProxyHandler({}), HTTPSHandler(context=context)) if direct else None
+        def read(timeout):
+            connection = (opener.open(request, timeout=timeout) if direct else
+                          urlopen(request, timeout=timeout, context=context))
+            with connection as response:
+                result = json.load(response)
+            if not isinstance(result, dict):
+                raise ValueError("Invalid provider document")
+            return result
+        budget = _transport_budget.get()
+        return budget.send(read, timeout=20) if budget is not None else read(20)
     except (HTTPError, URLError, TimeoutError, OSError, ValueError) as error:
         # Never log payloads, headers, tokens, response bodies or user-supplied values.
         logging.getLogger(__name__).warning("GigaChat transport failure: stage=%s class=%s status=%s",
@@ -2419,6 +2446,17 @@ def _weather_claim_error(content, fact):
         scoped = [a for a in (named or rows) if not roles or a.get("role") in roles]
         if named and roles and not scoped:
             return "Проверь, к какому аэропорту и этапу рейса относится погодная оценка: не путай вылет с прилётом."
+        # Every stated visibility must belong to this airport, not just one
+        # value somewhere in the answer matching the worst factor.
+        values = {round(float(n.replace(",", ".")) * (1000 if unit.startswith("к") else 1), 3)
+                  for pattern in _VISIBILITY_VALUES for n, unit in pattern.findall(clause)}
+        if values:
+            known = {a["visibility"] for a in scoped if isinstance(a.get("visibility"), (int, float))}
+            labels = {a["airport"] for a in scoped}
+            known.update(f["value"] for f in fact.get("weather_factors", [])
+                         if f.get("key") == "visibility" and f.get("airport") in labels and f.get("value") is not None)
+            if known and not values.issubset(known):
+                return "Проверь каждое значение видимости по снимку для этого аэропорта."
         expected_zones = set()
         for row in scoped:
             for stamp in (row.get("window_start"),row.get("window_end")):
@@ -2541,6 +2579,11 @@ def _agent_answer_error(question: str, content: str, history, citations, calcula
         claim_error = _weather_claim_error(normalized, weather_fact)
         if claim_error:
             return claim_error
+        flight = next((f.get("trip_flight_number") for f in citations if f.get("rule_id") == "SELECTED-TRIP-CONTEXT"), None)
+        if flight:
+            ids = re.findall(r"(?<![а-яa-z0-9])(?:[a-z]{2}|[a-z]\d|\d[a-z])[- ]?\d{1,4}[a-z]?(?![а-яa-z0-9])", normalized)
+            if any(re.sub(r"[- ]", "", i) != re.sub(r"[- ]", "", flight.casefold()) for i in ids):
+                return "Проверь номер выбранного рейса в погодном ответе."
         if _WEATHER_STATUS_ASSERTION.search(normalized):
             return "Погодный прогноз не подтверждает фактическую задержку или отмену рейса."
         conditional_card_benefit = bool(
@@ -2622,10 +2665,20 @@ def _agent_answer_error(question: str, content: str, history, citations, calcula
         payment_not_processed = bool(re.search(r"оплат\w*.{0,35}не\s+(?:провод\w*|взима\w*|списыва\w*)|деньги\s+не\s+списыва\w*", purchase_text))
         if claims_payment and payment_not_processed:
             return "База знаний говорит, что в демо оплата не проводится. Исправь ответ и опиши только подтверждённый учебный порядок."
-    if current_products and re.search(r"отмен", normalized):
+    # A negative inference about flight *status* is not a statement about
+    # insurance coverage. Exclude only the bounded status phrase, not the
+    # sentence or surrounding text (which might assert cancellation cover).
+    coverage_text = normalized
+    if weather_fact:
+        coverage_text = re.sub(
+            r"\b(?:(?:прогноз|погодн\w+ оценк\w*|данные) (?:не подтвержда[ею]т|не доказыва[ею]т|не означа[ею]т)"
+            r"|(?:по этим данным|по прогнозу|из прогноза) нельзя (?:сделать вывод о|судить о))"
+            r" (?:фактическ\w+ )?(?:задержк[уеаи] (?:или|и) )?отмен[уеыаи](?: рейса)?\b",
+            "", normalized)
+    if current_products and re.search(r"отмен", coverage_text):
         current_cancellation_source = any(str(rule_id).startswith(("ALFA-SR-CANCEL", "EVRO-SR-CANCEL")) for rule_id in rule_ids)
-        cancellation_disclaimer = bool(re.search(r"(?:покрыти\w*|услови\w*|выплат\w*|данн\w*|карточк\w*).{0,100}(?:не подтвержден\w*|не указа\w*|не содерж\w*|не описан\w*|нельзя подтверд\w*)|(?:не подтвержден\w*|не указа\w*|не содерж\w*|не описан\w*|нельзя подтверд\w*).{0,100}(?:покрыти\w*|услови\w*|выплат\w*|данн\w*|карточк\w*)", normalized))
-        cancellation_claim = bool(re.search(r"(?:покрыва\w*|гарантир\w*|предусмотр\w*|компенс\w*|выплат\w*|лимит\w*).{0,90}отмен|отмен.{0,90}(?:покрыва\w*|гарантир\w*|предусмотр\w*|компенс\w*|выплат\w*|лимит\w*)", normalized))
+        cancellation_disclaimer = bool(re.search(r"(?:покрыти\w*|услови\w*|выплат\w*|данн\w*|карточк\w*).{0,100}(?:не подтвержден\w*|не указа\w*|не содерж\w*|не описан\w*|нельзя подтверд\w*)|(?:не подтвержден\w*|не указа\w*|не содерж\w*|не описан\w*|нельзя подтверд\w*).{0,100}(?:покрыти\w*|услови\w*|выплат\w*|данн\w*|карточк\w*)", coverage_text))
+        cancellation_claim = bool(re.search(r"(?:покрыва\w*|гарантир\w*|предусмотр\w*|компенс\w*|выплат\w*|лимит\w*).{0,90}отмен|отмен.{0,90}(?:покрыва\w*|гарантир\w*|предусмотр\w*|компенс\w*|выплат\w*|лимит\w*)", coverage_text))
         if cancellation_claim and not current_cancellation_source and not cancellation_disclaimer:
             if ticket_refund_question:
                 return "Не утверждай наличие или отсутствие покрытия отмены: карточки этого не подтверждают. Ответь только о билете: возврат цены решает авиакомпания по правилам тарифа, отдельно от страховой выплаты."
@@ -2831,6 +2884,7 @@ def explain_confirmed_answer(topic: str, verified: str, *, plan: dict, repair: b
         return ""
 
 
+@bounded_model_turn
 def explain_with_tools(question: str, handlers: dict, history: list[dict[str, str]] | None = None, facts: list[dict[str, str]] | None = None, claim_result: dict | None = None, function_names: list[str] | None = None, max_tool_calls: int = MAX_TOOL_CALLS) -> dict:
     if not isinstance(question, str) or not question.strip():
         raise GigaChatError("Пустой вопрос.")
@@ -2957,6 +3011,29 @@ def explain_with_tools(question: str, handlers: dict, history: list[dict[str, st
         if error and not correction_error:
             logging.getLogger(__name__).info("GigaChat answer requires correction: %s", error)
             correction_error = error
+            # On the one existing correction turn, let the model compose verified
+            # snapshot facts instead of asking it to transcribe every numeric field again.
+            # Unrelated/mixed or monetary questions retain their ordinary evidence path.
+            if (weather and weather.get("weather_evidence") and not calculation and not claim_result
+                    and (asks_about_recommendation(question) or asks_for_insurance_benefit(question))
+                    and not mentioned_product_ids(question) and not asks_for_exact_payout(question)
+                    and not re.search(r"сколько|стоимост|цен[ауы]|документ|лимит|порог|оформ|как подать|багаж", question, re.I)):
+                verified = grounded_guard_fallback(question, error, dialogue, None, facts)
+                plan = prepare_answer_plan("weather", verified)
+                draft = explain_confirmed_answer("Погода выбранного рейса и польза сравнения страховок",
+                                                 verified, plan=plan)
+                formatted, problem = compose_answer(plan, draft)
+                if formatted:
+                    return {"answer":formatted, "mode":"GIGACHAT", "mode_reason":"provider_grounded_plan",
+                            "tool_calls":used_calls, "tool_statuses":tool_statuses, "citations":citations, "calculation":None}
+                # Echoing the canonical local answer is not provider authorship.
+                tokens = lambda value: re.findall(r"[a-zа-яё]+|\d+", value.casefold().replace("ё","е"))
+                if (problem == "plain" and tokens(draft) != tokens(verified)
+                        and not _agent_answer_error(question, draft, dialogue, citations, None, None, source_statuses, used_calls)):
+                    return {"answer":draft.strip(), "mode":"GIGACHAT", "tool_calls":used_calls,
+                            "tool_statuses":tool_statuses, "citations":citations, "calculation":None}
+                return {"answer":verified, "mode":"FALLBACK", "tool_calls":used_calls,
+                        "tool_statuses":tool_statuses, "citations":citations, "calculation":None}
             cited_products = {
                 product_id
                 for product_id in ("ALFA-SR", "EVRO-SR")

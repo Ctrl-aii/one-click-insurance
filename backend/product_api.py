@@ -9,6 +9,7 @@ import ssl
 import time
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
+from functools import lru_cache
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal, ROUND_HALF_UP
 from urllib.error import HTTPError
@@ -258,8 +259,10 @@ def logout(request: Request, response: Response):
 
 def fetch_json(url: str) -> dict:
     opener = build_opener(ProxyHandler({}), HTTPSHandler(context=ssl.create_default_context()))
-    with opener.open(UrlRequest(url, headers={"Accept": "application/json"}), timeout=8) as response:
-        return json.load(response)
+    def read(timeout):
+        with opener.open(UrlRequest(url, headers={"Accept": "application/json"}), timeout=timeout) as response:
+            return json.load(response)
+    return rasp.read_schedule_source(read)
 
 
 @router.get("/places")
@@ -310,6 +313,7 @@ def format_region(value: str) -> str:
     return region
 
 
+@lru_cache(maxsize=1024)
 def resolve_place(place_id: int) -> dict:
     url = "https://geocoding-api.open-meteo.com/v1/get?" + urlencode({"id": place_id, "language": "ru"})
     try:
@@ -386,13 +390,16 @@ def flights(origin_id: int, destination_id: int, departure_date: date, calendar_
     check_calendar_date(departure_date, calendar_zone)
     if not rasp.configured():
         return {"status": "UNAVAILABLE", "flights": [], "connections": [], "message": "Поиск рейсов пока недоступен. Попробуйте позже."}
-    origin = resolve_place(origin_id)
-    destination = resolve_place(destination_id)
-    ticket_price = estimate_ticket_price_rub(origin, destination)
-    try:
-        options, connections, transfers_available = rasp.search_itineraries(origin, destination, departure_date)
-    except (OSError, ValueError, KeyError) as error:
-        raise HTTPException(503, "Расписание временно недоступно. Попробуйте позже.") from error
+    with rasp.search_window():
+        origin = resolve_place(origin_id)
+        destination = resolve_place(destination_id)
+        ticket_price = estimate_ticket_price_rub(origin, destination)
+        try:
+            options, connections, transfers_available = rasp.search_itineraries(origin, destination, departure_date)
+        except rasp.SettlementNotFound as error:
+            raise HTTPException(422, "Не удалось сопоставить город с расписанием. Выберите другой город.") from error
+        except (OSError, ValueError, KeyError) as error:
+            raise HTTPException(503, "Расписание временно недоступно. Попробуйте позже.") from error
     options = [dict(flight, price_estimate_rub=ticket_price, direct_id=direct_option_id(flight, origin_id, destination_id))
                for flight in options]
     for connection in connections:
@@ -655,8 +662,9 @@ def selected_weather_fact(forecast):
         evidence = "Демо-сценарий. " + evidence
     return {"rule_id": "SELECTED-FLIGHT-WEATHER", "source_document": source, "source_version": "flight-window-v3",
             "weather_level": public.get("risk_level"),
-            "airport_windows": [{key: a.get(key) for key in ("airport","role","risk_level","window_start","window_end")}
-                                for a in public["airports"]],
+            "airport_windows": [{**{key: a.get(key) for key in ("airport","role","risk_level","window_start","window_end")},
+                                 "visibility": (forecast["airports"][i].get("metrics") or {}).get("visibility")}
+                                for i, a in enumerate(public["airports"])],
             "weather_factors": factors, "demo": forecast.get("demo", False), "weather_summary": title + ". " + forecast.get("recommendation", ""),
             "weather_evidence": evidence, "window_labels": [a.get("window_start","")[11:16] for a in public["airports"] if a.get("window_start")] + [a.get("window_end","")[11:16] for a in public["airports"] if a.get("window_end")],
             "text": "Снимок показанной погодной оценки: " + evidence + " " + forecast.get("recommendation","") +
@@ -1541,7 +1549,7 @@ def assistant(body: AssistantInput, account_id: str = Depends(user_id)):
             result = gigachat_explain_with_tools(question, handlers, history=body.history, facts=context_facts, claim_result=calculation)
             if weather_fact and displayed_weather.get("checked_at") and displayed_weather["checked_at"] not in result["answer"]:
                 result["answer"] += " Снимок получен: " + displayed_weather["checked_at"] + "."
-            return {"mode": result.get("mode", "GIGACHAT"), "mode_reason": {"GIGACHAT":"provider_answer", "FALLBACK":"validation", "LOCAL":"local_rule"}.get(result.get("mode","GIGACHAT")), "answer": result["answer"], "citations": result.get("citations", []), "calculation": calculation or result.get("calculation"), "tool_calls": result.get("tool_calls", []), "tool_statuses": result.get("tool_statuses", [])}
+            return {"mode": result.get("mode", "GIGACHAT"), "mode_reason": result.get("mode_reason") or {"GIGACHAT":"provider_answer", "FALLBACK":"validation", "LOCAL":"local_rule"}.get(result.get("mode","GIGACHAT")), "answer": result["answer"], "citations": result.get("citations", []), "calculation": calculation or result.get("calculation"), "tool_calls": result.get("tool_calls", []), "tool_statuses": result.get("tool_statuses", [])}
         except GigaChatError:
             pass
     calculation = question_calculation or calculation

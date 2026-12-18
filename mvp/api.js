@@ -45,6 +45,9 @@ function showMvpForecast() {
 function markMvpFlightSimulation() {
   const results = document.querySelector('#app[data-page="10"] .scheduleResultsGrid');
   if (results) {
+    // The live schedule renderer supplies its own source and limitations, even
+    // when the response is partial, empty or temporarily unavailable.
+    if (results.dataset.source === 'schedule') return;
     if (results.nextElementSibling?.classList.contains('scheduleDataNotice')) return;
     const notice = document.createElement('small');
     notice.className = 'flightDataNotice scheduleDataNotice';

@@ -128,6 +128,49 @@ class WidgetContext(unittest.TestCase):
                 self.assertEqual(("FALLBACK","provider_unavailable"),(result["mode"],result["mode_reason"]))
                 self.assertIn("300 м",result["answer"])
 
+    def test_weather_recommendation_neutral_disclaimer_and_grounded_repair(self):
+        q = "Почему по погоде рекомендуют страховку для моего рейса?"
+        good = ("Для рейса SU123, Демо-сценарий: на прилёте в Хибинах с 13:00 до 17:00 UTC+03:00 "
+                "видимость 380 метров. Прогноз не подтверждает задержку или отмену. "
+                "Сравните условия карточек: возможная выплата зависит от фактической задержки и условий полиса.")
+        bad = good.replace("380 метров","310 метров")
+        plan = '{"heading":3,"layout":"paragraphs","grouping":"paired"}'
+        cases = [
+            ([good], "GIGACHAT", "provider_answer"),
+            ([good.replace("Прогноз не подтверждает задержку или отмену",
+                           "По этим данным нельзя сделать вывод о задержке или отмене рейса")],
+             "GIGACHAT", "provider_answer"),
+            ([bad, plan], "GIGACHAT", "provider_grounded_plan"),
+            ([bad, '{"heading":99,"layout":"paragraphs","grouping":"paired"}'], "FALLBACK", "validation"),
+        ]
+        for unsafe in (" При отмене полис выплатит компенсацию.", " В Хибинах видимость 900 метров.",
+                       " Для рейса SU 172 условия те же."):
+            cases.append(([good + unsafe]*2, "FALLBACK", "validation"))
+        with patch.object(api,"gigachat_configured",return_value=True), patch.object(api.model_budget,"admit",return_value=True), patch.object(gc,"access_token",return_value="fixture"):
+            for drafts, mode, reason in cases:
+                with self.subTest(drafts=drafts), patch.object(gc,"request_json",side_effect=[
+                        {"choices":[{"message":{"content":d}}]} for d in drafts]) as transport:
+                    result = self.ask(q,external_ai_consent=True)
+                    self.assertEqual((mode,reason,len(drafts)), (result["mode"],result["mode_reason"], transport.call_count))
+                    if reason == "provider_grounded_plan":
+                        self.assertTrue(result["answer"].startswith("Погода по выбранному рейсу"))
+                        self.evidence(result)
+                        self.assertNotIn("functions", json.loads(transport.call_args.args[1]))
+                        self.assertNotIn(self.forecast["snapshot_id"], str(transport.call_args))
+                        self.assertNotIn(self.trip, str(transport.call_args))
+
+    def test_weather_plan_echo_is_not_provider_authorship(self):
+        def answer(url, data, headers):
+            msg = json.loads(data)["messages"][-1]["content"]
+            draft = "Не знаю."
+            if "Данные для компоновки: " in msg:
+                plan = json.loads(msg.split("Данные для компоновки: ", 1)[1])
+                draft = " ".join(f["text"].rstrip(".") for f in plan["facts"])
+            return {"choices":[{"message":{"content":draft}}]}
+        with patch.object(gc,"access_token",return_value="fixture"), patch.object(api,"gigachat_configured",return_value=True), patch.object(api.model_budget,"admit",return_value=True), patch.object(gc,"request_json",side_effect=answer) as transport:
+            result = self.ask("Почему по погоде рекомендуют страховку для моего рейса?",external_ai_consent=True)
+            self.assertEqual((result["mode"],result["mode_reason"],transport.call_count),("FALLBACK","validation",2))
+
     def test_guest_preview_and_selection_state(self):
         c=self.c
         r=c.post("/api/mvp/assistant",headers={"X-Requested-With":"XMLHttpRequest"},json={

@@ -140,7 +140,7 @@ async function flightApi(path, options = {}) {
       ...options
     });
   } catch {
-    throw new Error('Не удалось связаться с сервером. Проверьте, что приложение запущено.');
+    throw Object.assign(new Error('Не удалось связаться с сервером. Проверьте соединение и попробуйте ещё раз.'), {status: 0});
   }
   const result = await response.json().catch(() => ({}));
   if (!response.ok) {
@@ -274,6 +274,11 @@ search = async function () {
     });
     const data = await flightApi('/flights?' + query);
     if (version !== searchVersion || page !== 12) return;
+    if (!Array.isArray(data.flights) || !['LIVE','UNAVAILABLE'].includes(data.status) ||
+        (data.connections != null && !Array.isArray(data.connections))) {
+      throw Object.assign(new Error('Не удалось получить расписание. Обновите поиск.'), {status: 502});
+    }
+    flightState.retrySearch = data.status === 'UNAVAILABLE' || data.transfers_available === false;
     flightState.flights = data.flights;
     flightState.connections = data.connections || [];
     flightState.status = data.status !== 'LIVE' ? data.message : data.flights.length ? '' : flightState.connections.length ? 'Прямых рейсов нет. Найдены варианты с пересадкой.' : 'Рейсы на эту дату не найдены.';
@@ -285,7 +290,7 @@ search = async function () {
     flightState.flights = [];
     flightState.connections = [];
     flightState.status = error.message;
-    flightState.retrySearch = error.status === 503;
+    flightState.retrySearch = error.status === 0 || error.status === 408 || error.status === 429 || error.status >= 500;
     await finishLoadingAnimation();
     if (version === searchVersion && page === 12) go(10);
   }
@@ -381,7 +386,7 @@ function syncSelectionButtons() {
 function renderScheduleResults() {
   app.innerHTML = btn('‹ Назад', 'go(0)', 'alt') + `<h1>${esc(from)} — ${esc(to)}</h1>` +
     (flightState.status ? card(`<p role="status">${esc(flightState.status)}</p>` + (flightState.retrySearch ? btn('Обновить поиск', 'search()', 'alt') : '')) : '') +
-    `<div class="scheduleResultsGrid">${flightState.flights.map(scheduleCard).join('')}${flightState.connections.map(connectionCard).join('')}</div>` +
+    `<div class="scheduleResultsGrid" data-source="schedule">${flightState.flights.map(scheduleCard).join('')}${flightState.connections.map(connectionCard).join('')}</div>` +
     '<small>Расписание — от <a href="https://rasp.yandex.ru/" target="_blank" rel="noopener noreferrer">Яндекс.Расписаний</a>. Цены билетов сервис не передаёт: показан расчётный ориентир по расстоянию, не тариф для покупки и не подтверждение наличия мест.</small>' + widget();
 }
 

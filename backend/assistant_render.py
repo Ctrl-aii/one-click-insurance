@@ -2,7 +2,7 @@
 from difflib import SequenceMatcher
 import re
 
-from backend.gigachat_client import GigaChatError, _agent_answer_error, explain_confirmed_answer
+from backend.gigachat_client import GigaChatError, bounded_model_turn, _agent_answer_error, explain_confirmed_answer
 from backend.product_rules import product_facts
 from backend.assistant_plan import compose_answer, prepare_answer_plan
 
@@ -65,6 +65,7 @@ def _verified_rewrite(reference, draft):
     return draft
 
 
+@bounded_model_turn
 def render_public_answer(packet, kind, *, consent, configured, admit, caller):
     """Only pass server-authored public text from explicitly allowed call sites."""
     if kind not in TOPICS or not consent or not configured():

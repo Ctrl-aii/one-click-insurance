@@ -10,7 +10,7 @@
 
 > Статус: подготовка к финальной защите. Реальные продажи, полисы и выплаты не осуществляются.
 
-[Продукт и запуск](#быстрый-запуск-windows--powershell) · [Архитектура](#архитектура) · [Результаты](#результаты-и-ограничения) · [Команда](#команда) · [Бэклог](BACKLOG.md)
+[Предпросмотр Design-Diana](#предпросмотр-design-diana-windows--powershell) · [Обычный запуск](#быстрый-запуск-windows--powershell) · [Архитектура](#архитектура) · [Результаты](#результаты-и-ограничения) · [Команда](#команда) · [Бэклог](BACKLOG.md)
 
 ## Возможности
 
@@ -25,6 +25,44 @@
 - Сравнение учебных карточек АльфаТревел и Евроинс.
 - Сохранение демопоездок и выбранных полисов.
 - Программный калькулятор выплат и объяснение результата через GigaChat.
+
+## Предпросмотр Design-Diana (Windows / PowerShell)
+
+На этой ветке для просмотра нового дизайна используйте этот блок целиком. Он запускает отдельную копию **на порту 8768**, чтобы не открыть прежний сервер на 8767. Обычный запуск `main` ниже не меняется.
+
+```powershell
+& {
+    $ErrorActionPreference = 'Stop'
+    $repo = 'https://github.com/Ctrl-aii/one-click-insurance.git'
+    $dir = Join-Path $HOME 'one-click-insurance-Design-Diana'
+
+    if (-not (Test-Path -LiteralPath $dir)) {
+        git clone --branch Design-Diana --single-branch $repo $dir
+        if ($LASTEXITCODE -ne 0) { throw 'Не удалось скачать Design-Diana.' }
+    }
+
+    Set-Location -LiteralPath $dir
+    $branch = git branch --show-current
+    if ($LASTEXITCODE -ne 0 -or $branch -cne 'Design-Diana') {
+        throw "В папке $dir не открыта ветка Design-Diana. Запуск остановлен."
+    }
+    if (-not (Select-String -LiteralPath 'mvp/index.html' -SimpleMatch 'glass.css?v=20261218diana1' -Quiet)) {
+        throw 'В этой копии не найдено оформление Design-Diana. Запуск остановлен.'
+    }
+
+    py -m venv .venv
+    if ($LASTEXITCODE -ne 0) { throw 'Не удалось создать среду Python.' }
+    .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+    if ($LASTEXITCODE -ne 0) { throw 'Не удалось установить зависимости.' }
+
+    if (-not (Test-Path .env.local)) { Copy-Item .env.local.example .env.local }
+    notepad.exe .env.local
+    [void](Read-Host 'Сохраните .env.local и нажмите Enter')
+    .\.venv\Scripts\python.exe -m uvicorn backend.server:app --host 127.0.0.1 --port 8768
+}
+```
+
+Когда PowerShell покажет `Uvicorn running on http://127.0.0.1:8768`, откройте [Design-Diana](http://127.0.0.1:8768/mvp/). На главной кнопка «Открыть чат» должна быть широкой изумрудной капсулой. Для просмотра дизайна оставьте ключи пустыми. При наличии нескольких клонов этот блок использует только `one-click-insurance-Design-Diana` в домашней папке.
 
 ## Быстрый запуск (Windows / PowerShell)
 
@@ -46,23 +84,6 @@ notepad.exe .env.local
 Калькулятор, каталог и локальное объяснение не требуют GigaChat. Для живых интеграций заполняют собственный `.env.local` по `.env.local.example` или секреты на хостинге: Яндекс.Расписания и GigaChat настраиваются отдельно. Внешний ИИ вызывается только после явного согласия в интерфейсе; индикатор LOCAL/FALLBACK/GIGACHAT относится к конкретному ответу. Потолок запросов к модели (ходы диалога, **не** токены или рубли): `GIGACHAT_MAX_TURNS_PER_MINUTE` = 12 на клиента и `GIGACHAT_MAX_TURNS_PER_HOUR` = 120 на процесс по умолчанию. При нескольких процессах/экземплярах нужен общий лимит на стороне провайдера.
 
 PDF формируется из сохранённой покупки, шрифт с кириллицей включён в сборку. Старые demo legacy-записи без установленного владельца сохраняются, но не публикуются и не приписываются текущему посетителю. Аккаунты и поездки v2 это не удаляет. [Что изменилось и что проверено](docs/AUDIT-FIXES-2026-12-17.md).
-
-### Как запустить ветку Design-Diana (Windows / PowerShell)
-
-Откройте PowerShell в папке, где хотите сохранить **отдельную копию** проекта. Команды ниже не меняют имеющийся клон. Если порт 8767 уже занят прежней версией, остановите её в том окне PowerShell сочетанием Ctrl+C.
-
-```powershell
-git clone --branch Design-Diana --single-branch https://github.com/Ctrl-aii/one-click-insurance.git one-click-insurance-Design-Diana
-cd one-click-insurance-Design-Diana
-py -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-if (-not (Test-Path .env.local)) { Copy-Item .env.local.example .env.local }
-notepad.exe .env.local
-[void](Read-Host 'Сохраните .env.local в Блокноте и нажмите Enter, чтобы запустить сайт')
-.\.venv\Scripts\python.exe -m uvicorn backend.server:app --host 127.0.0.1 --port 8767
-```
-
-Откройте [локальную версию Design-Diana](http://127.0.0.1:8767/mvp/). Для просмотра дизайна ключи не нужны. Если нужны внешние сервисы, укажите ключи в открывшемся Блокноте; не отправляйте `.env.local` в Git.
 
 ## Демонстрация MVP
 

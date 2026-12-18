@@ -78,6 +78,56 @@ class WidgetContext(unittest.TestCase):
                 with self.subTest(content=content),patch.object(gc,"request_json",return_value={"choices":[{"message":{"role":"assistant","content":content}}]}):
                     result=self.ask("Что значит эта плашка сверху?",external_ai_consent=True)
                     self.assertEqual(mode,result["mode"]);self.evidence(result)
+    def test_issue16_300m_model_candidates_through_http(self):
+        # The widget is opened first, then its actual snapshot id is used by chat.
+        # The trip and provider replies are fixtures, not a reconstruction of historical model output.
+        with api.database() as db:
+            db.execute("UPDATE trips SET flight_number=?,departure_at=?,arrival_at=? WHERE id=?",
+                       ("SU 1346","2026-12-21T11:50:00+03:00","2026-12-21T14:20:00+03:00",self.trip))
+        forecast = {**self.forecast, "source":"Open-Meteo", "demo":False, "status":"LIVE",
+                    "airports":[{**self.forecast["airports"][0], "window_start":"2026-12-21T09:50:00+03:00",
+                                 "window_end":"2026-12-21T13:50:00+03:00"},
+                                {**self.forecast["airports"][1], "metrics":{"visibility":300},
+                                 "window_start":"2026-12-21T12:20:00+03:00","window_end":"2026-12-21T16:20:00+03:00",
+                                 "risk_factors":[{"key":"visibility","level":"HIGH","text":"низкая видимость 0,3 км"}]}]}
+        with patch.object(api,"flight_weather_advice",return_value=forecast):
+            shown=self.c.get("/api/v2/trips/"+self.trip+"/weather").json()
+        self.base["weather_snapshot_id"]=shown["snapshot_id"]
+        q="Почему мне может быть полезна страховка именно на этом рейсе?"
+        ok=("Для рейса SU1346 Open-Meteo прогнозирует в Хибинах видимость 300 метров в интервале "
+            "12:20–16:20 UTC+03:00. Это не означает, что рейс уже задержан. "
+            "Сравните условия карточек: возможная выплата зависит от фактической задержки и условий полиса.")
+        cases = [(ok,True),(ok.replace("300 метров","0,3 километра"),True),
+                 (ok.replace("300 метров","310 метров"),False),(ok.replace("300 метров","300 км"),False),
+                 (ok.replace("видимость 300 метров","расстояние 300 метров"),False),
+                 (ok.replace("видимость 300 метров","около 300 м видимости"),True),
+                 (ok.replace("в Хибинах","на вылете в аэропорту Хибины"),False),
+                 (ok.replace("UTC+03:00","UTC+05:00"),False),
+                 (ok+" Уровень LOW.",False),
+                 (ok+" На вылете в Шереметьево уровень LOW, окно 09:50–13:50 UTC+03:00. На прилёте в Хибинах уровень HIGH.",True),
+                 (ok.replace("16:20","18:20"),False),(ok.replace("Open-Meteo",""),False),
+                 (ok.replace("Хибинах","Казани"),False),(ok.replace("SU1346","SU13460"),False),
+                 (ok+" Рейс уже задержан.",False),(ok+" Рейс отменён.",False),
+                 (ok+" Рейс обязательно задержат.",False),(ok+" Полис компенсирует гостиницу.",False)]
+        with patch.object(api,"gigachat_configured",return_value=True),patch.object(api.model_budget,"admit",return_value=True),patch.object(gc,"access_token",return_value="local-fixture"):
+            for candidate,accepted in cases:
+                with self.subTest(candidate=candidate),patch.object(gc,"request_json",return_value={"choices":[{"message":{"content":candidate}}]}) as transport:
+                    result=self.ask(q,external_ai_consent=True)
+                    self.assertEqual(("GIGACHAT","provider_answer",1) if accepted else ("FALLBACK","validation",2),
+                                     (result["mode"],result["mode_reason"],transport.call_count))
+                    if not accepted:
+                        self.assertIn("Хибины",result["answer"])
+                        self.assertIn("300 м",result["answer"])
+                        self.assertIn("SU 1346",result["answer"])
+            responses=[{"choices":[{"message":{"content":candidate}}]} for candidate in (ok.replace("16:20","18:20"),ok)]
+            with patch.object(gc,"request_json",side_effect=responses):
+                result=self.ask(q,external_ai_consent=True)
+                self.assertEqual(("GIGACHAT","provider_answer"),(result["mode"],result["mode_reason"]))
+            with patch.object(gc,"request_json",side_effect=gc.GigaChatError("offline")):
+                result=self.ask(q,external_ai_consent=True)
+                self.assertEqual(("FALLBACK","provider_unavailable"),(result["mode"],result["mode_reason"]))
+                self.assertIn("300 м",result["answer"])
+
     def test_guest_preview_and_selection_state(self):
         c=self.c
         r=c.post("/api/mvp/assistant",headers={"X-Requested-With":"XMLHttpRequest"},json={

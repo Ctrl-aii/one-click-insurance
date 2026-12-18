@@ -175,6 +175,25 @@ class FlightWeatherTest(unittest.TestCase):
         self.assertFalse(result["complete"])
         self.assertEqual(result["status"], "PARTIAL")
 
+    def test_issue16_recommendations_have_distinct_grounded_next_steps(self):
+        def fail(*args):
+            self.fail("a demo case must not call a live provider")
+        texts = {level: flight_weather_advice(self.trip, fail, fail, level)["recommendation"]
+                 for level in ("low", "medium", "high", "unavailable")}
+        self.assertEqual(len(set(texts.values())), 4)
+        checks = {"low": ("не гарантирует вылет", "сравнить условия"),
+                  "medium": ("45 км/ч", "не подтверждают задержку", "фактической задержки"),
+                  "high": ("75 км/ч", "не гарантируют задержку", "пороги и лимиты"),
+                  "unavailable": ("недостаточно", "независимо от прогноза")}
+        for level, fragments in checks.items():
+            for fragment in fragments:
+                self.assertIn(fragment, texts[level])
+        partial = flight_weather_advice({**self.trip, "origin_airport": "Unlisted raw label", "arrival_at": None},
+                                        fail, fail, "high")
+        self.assertIn("неполная", partial["recommendation"])
+        self.assertNotIn("Unlisted", partial["recommendation"])
+        self.assertNotIn("Прилёт", partial["recommendation"])
+
     def test_demo_states_do_not_call_sources(self):
         def fail(*args):
             raise AssertionError("external call")

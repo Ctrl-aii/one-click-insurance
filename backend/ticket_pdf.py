@@ -48,6 +48,12 @@ def ticket_pdf(trip):
     line("Перевозчик: " + (trip["carrier"] or "не указан"))
     line("Вылет: " + when(trip["departure_at"]) + " · " + (trip["origin_airport"] or trip["origin"]))
     line("Прилёт: " + when(trip["arrival_at"]) + " · " + (trip["destination_airport"] or trip["destination"]))
+    if trip.get("itinerary"):
+        line("Маршрут с пересадкой", 14)
+        for i, leg in enumerate(trip["itinerary"]["legs"]):
+            line(f"{leg['number']}: {leg['origin_airport']} ({when(leg['departure'])}) → {leg['destination_airport']} ({when(leg['arrival'])})")
+            if i < len(trip["itinerary"]["layovers_minutes"]):
+                line(f"Пересадка: {trip['itinerary']['layovers_minutes'][i]} мин")
     if not trip["departure_at"]:
         line("Дата вылета: " + trip["departure_date"])
     n = trip["passenger_count"] or 1

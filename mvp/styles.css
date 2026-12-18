@@ -430,6 +430,8 @@ body{min-width:0}
 .flightCard .flightTimes > div, .flightCard .flightFooter > span { min-width: 0; }
 .scheduleResultsGrid .flightCard > button { margin-top: auto; }
 .scheduleResultsGrid .arrivalDate { font-weight: 600; color: #355069; }
+.connectionCard .connectionLeg { display: grid; gap: .3rem; margin-block: .9rem; min-width: 0; }
+.connectionCard .connectionLeg > p { margin: .25rem 0 0; font-size: .875rem; }
 
 @media (max-width: 700px) {
   /* Put chat next to Back, not on top of a carrier label or action. */

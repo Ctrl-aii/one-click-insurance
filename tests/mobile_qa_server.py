@@ -13,6 +13,7 @@ rasp.configured = lambda: True
 rasp.has_airport = lambda *args: True
 rasp.airport_coordinates = lambda name, lat, lon: {"latitude": lat, "longitude": lon}
 rasp.search = lambda origin, destination, day: [{"number": "FV 6805", "departure": day.isoformat() + "T10:00:00+03:00", "arrival": day.isoformat() + "T11:30:00+03:00", "carrier": "Россия", "origin_airport": "Шереметьево", "destination_airport": "Пулково"}]
+rasp.search_itineraries = lambda *args: (rasp.search(*args), [], True)
 rasp.search_connections = lambda *args: []
 product_api.gigachat_configured = lambda: False
 server.gigachat_configured = lambda: False

@@ -11,6 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal, ROUND_HALF_UP
+from urllib.error import HTTPError
 from urllib.parse import urlencode
 from threading import Lock
 from typing import Literal
@@ -312,11 +313,19 @@ def resolve_place(place_id: int) -> dict:
     url = "https://geocoding-api.open-meteo.com/v1/get?" + urlencode({"id": place_id, "language": "ru"})
     try:
         place = fetch_json(url)
-        if place.get("id") != place_id or place.get("country_code") != "RU" or not all(key in place for key in ("name", "latitude", "longitude")):
-            raise ValueError("missing location")
-        return place
+    except HTTPError as error:
+        if error.code in (400, 404):
+            raise HTTPException(422, "Выберите город из найденных вариантов.") from error
+        raise HTTPException(503, "Сервис поиска городов временно недоступен. Повторите поиск позже.") from error
     except (OSError, ValueError, KeyError) as error:
-        raise HTTPException(422, "Выберите город из найденных вариантов.") from error
+        raise HTTPException(503, "Сервис поиска городов временно недоступен. Повторите поиск позже.") from error
+    if not isinstance(place, dict):
+        raise HTTPException(503, "Сервис поиска городов временно недоступен. Повторите поиск позже.")
+    if place.get("id") != place_id or place.get("country_code") != "RU":
+        raise HTTPException(422, "Выберите город из найденных вариантов.")
+    if not all(place.get(key) is not None for key in ("name", "latitude", "longitude")):
+        raise HTTPException(503, "Сервис поиска городов временно недоступен. Повторите поиск позже.")
+    return place
 
 
 def calendar_today(zone):
@@ -341,9 +350,31 @@ class TripInput(BaseModel):
     destination_id: int
     departure_date: date
     flight_number: str = Field(min_length=2, max_length=12)
+    direct_id: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
     schedule_selected: bool = False
     passenger_count: int = Field(default=1, ge=1, le=9)
     flight_class: str = Field(default="Эконом", pattern="^(Эконом|Бизнес|Первый)$")
+
+
+def direct_option_id(option, origin_id, destination_id):
+    """Fingerprint a provider row, never use client-supplied times to create a trip."""
+    number = "".join(option["number"].split()).upper()
+    identity = [origin_id, destination_id, number, *(option.get(field) or "" for field in
+                ("origin_airport", "destination_airport", "departure", "arrival", "carrier"))]
+    return hashlib.sha256(json.dumps(identity, ensure_ascii=False, separators=(",", ":")).encode()).hexdigest()
+
+
+def match_direct_option(options, body, flight_number):
+    matches = {direct_option_id(option, body.origin_id, body.destination_id): option for option in options
+               if "".join(option["number"].split()).upper() == flight_number}
+    if body.direct_id:
+        if body.direct_id not in matches:
+            raise HTTPException(409, "Выбранный вылет изменился или больше недоступен. Обновите поиск.")
+        return matches[body.direct_id]
+    # Old clients knew only the number. Preserve unambiguous choices, never pick arbitrarily.
+    if len(matches) > 1:
+        raise HTTPException(409, "Несколько вариантов с этим номером рейса. Обновите поиск и выберите нужный вылет.")
+    return next(iter(matches.values()), None)
 
 
 @router.get("/flights")
@@ -361,8 +392,8 @@ def flights(origin_id: int, destination_id: int, departure_date: date, calendar_
         connections = [] if options else rasp.search_connections(origin, destination, departure_date)
     except (OSError, ValueError, KeyError) as error:
         raise HTTPException(503, "Расписание временно недоступно. Попробуйте позже.") from error
-    for flight in options:
-        flight["price_estimate_rub"] = ticket_price
+    options = [dict(flight, price_estimate_rub=ticket_price, direct_id=direct_option_id(flight, origin_id, destination_id))
+               for flight in options]
     for connection in connections:
         connection["price_estimate_rub"] = ticket_price
     return {
@@ -399,8 +430,13 @@ def previous_trip(connection, account_id, operation_id, request_hash):
 
 @router.post("/trips", dependencies=[Depends(require_browser_request)])
 def create_trip(body: TripInput, account_id: str = Depends(user_id)):
+    if body.direct_id and (not body.schedule_selected):
+        raise HTTPException(422, "Выберите один вариант маршрута из расписания.")
     if body.operation_id:
-        request_hash = hashlib.sha256(body.model_dump_json(exclude={"operation_id"}).encode()).hexdigest()
+        excluded = {"operation_id"}
+        if not body.direct_id:
+            excluded.add("direct_id")  # preserve hashes recorded before exact direct selection
+        request_hash = hashlib.sha256(body.model_dump_json(exclude=excluded).encode()).hexdigest()
         with database() as connection:
             replay = previous_trip(connection, account_id, body.operation_id, request_hash)
             if replay:
@@ -422,7 +458,7 @@ def create_trip(body: TripInput, account_id: str = Depends(user_id)):
             options = rasp.search(origin, destination, body.departure_date)
         except (OSError, ValueError, KeyError) as error:
             raise HTTPException(503, "Не удалось проверить выбранный рейс. Попробуйте позже.") from error
-        selected_flight = next((option for option in options if re.sub(r"\s+", "", option["number"]).upper() == flight_number), None)
+        selected_flight = match_direct_option(options, body, flight_number)
         if not selected_flight:
             raise HTTPException(422, "Выбранного рейса нет в полученном расписании. Обновите поиск.")
         flight_source = "YANDEX_RASP"
@@ -587,6 +623,9 @@ def selected_weather_fact(forecast):
     if forecast.get("demo") and "демо" not in evidence.lower():
         evidence = "Демо-сценарий. " + evidence
     return {"rule_id": "SELECTED-FLIGHT-WEATHER", "source_document": source, "source_version": "flight-window-v3",
+            "weather_level": public.get("risk_level"),
+            "airport_windows": [{key: a.get(key) for key in ("airport","role","risk_level","window_start","window_end")}
+                                for a in public["airports"]],
             "weather_factors": factors, "demo": forecast.get("demo", False), "weather_summary": title + ". " + forecast.get("recommendation", ""),
             "weather_evidence": evidence, "window_labels": [a.get("window_start","")[11:16] for a in public["airports"] if a.get("window_start")] + [a.get("window_end","")[11:16] for a in public["airports"] if a.get("window_end")],
             "text": "Снимок показанной погодной оценки: " + evidence + " " + forecast.get("recommendation","") +

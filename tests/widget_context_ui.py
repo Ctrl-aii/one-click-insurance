@@ -150,10 +150,31 @@ def exercise(browser, url, width):
     r,b=send(p,"Что значит эта плашка сверху?");assert "380 м" in r["answer"] and b["history"]==[]
     assert b2["trip_id"]!=b["trip_id"]
     close(p);close(p2)
-    # Choose a product without reusing a turn from the old selection; exercise browser back.
-    p.locator(".tripPolicyOption button").last.click()
-    p.wait_for_function("location.hash.includes('/checkout/') || document.querySelector('.tripPolicySelected')")
-    if "/checkout/" in p.url:p.go_back();p.wait_for_timeout(80)
+    # Choosing or clearing a product updates this flight, without adding a history entry.
+    flight_url = p.url
+    history_length = p.evaluate("history.length")
+    insurance = p.locator(".tripPolicyOption")
+    total = p.locator(".tripPay")
+    for idx, name, price in ((0, "АльфаТревел", "133,30"), (1, "Евроинс", "428,66")):
+        insurance.nth(idx).get_by_role("button", name="Выбрать за", exact=False).click()
+        assert p.url == flight_url
+        assert p.evaluate("history.length") == history_length
+        assert insurance.locator(".tripPolicyClear").count() == 1
+        assert name in p.locator(".tripPolicyOption.isSelected strong").inner_text()
+        assert price in total.inner_text()
+    insurance.nth(1).get_by_role("button", name="снять выбор", exact=False).press("Enter")
+    assert p.url == flight_url and insurance.locator(".tripPolicyClear").count() == 0
+    assert "Страховка: 0" in total.inner_text()
+    insurance.nth(0).get_by_role("button", name="Выбрать за", exact=False).press("Enter")
+    p.reload()
+    insurance.nth(0).locator(".tripPolicyClear").wait_for()
+    assert p.url == flight_url and "133,30" in total.inner_text()
+    p.get_by_role("button", name="Перейти к оформлению", exact=True).click()
+    p.get_by_role("heading", name="Демо-оформление поездки").wait_for()
+    assert "/checkout/" in p.url and "133,30" in p.locator("#app").inner_text()
+    p.go_back()
+    insurance.nth(0).locator(".tripPolicyClear").wait_for()
+    assert p.url == flight_url
     for product in ("ALFA-SR","EVRO-SR",None):
         saved=trip(2,product);open_trip(p,saved,True)
         r,b=send(p,"Что с погодой в аэропорту прилёта?")

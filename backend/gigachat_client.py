@@ -1608,7 +1608,9 @@ def grounded_guard_fallback(question: str, error: str, history: list[dict[str, s
     if weather and weather.get("weather_evidence") and not claim_result:
         if weather.get("include_benefit") is False:
             return weather["weather_evidence"] + " Прогноз не подтверждает задержку или отмену рейса."
-        return weather["weather_evidence"] + " Это повод сравнить страховки: выплата при подтверждённой длительной задержке может снизить финансовые потери. Прогноз не подтверждает задержку или отмену; выплата зависит от условий полиса."
+        trip = next((f for f in facts or [] if f.get("trip_flight_number")), {})
+        flight = str(trip.get("trip_flight_number") or "") if asks_for_trip_specific_context(question, history) else ""
+        return (f"Рейс {flight}. " if flight else "") + weather["weather_evidence"] + " Это повод сравнить страховки: выплата при подтверждённой длительной задержке может снизить финансовые потери. Прогноз не подтверждает задержку или отмену; выплата зависит от условий полиса."
     if weather and weather.get("weather_factors") and not claim_result:
         details = "; ".join(f"{item['airport']}: {item['description']}" for item in weather["weather_factors"])
         return ("Демо-сценарий. " if weather.get("demo") else "") + f"В погодной оценке выбранного рейса отмечено: {details}. Это причина сравнить страховки: при подтверждённой длительной задержке выплата может снизить финансовые потери. Прогноз не подтверждает задержку; выплата зависит от условий выбранного полиса."
@@ -1951,6 +1953,10 @@ def request_json(url: str, data: bytes, headers: dict[str, str]) -> dict:
         with response_context as response:
             return json.load(response)
     except (HTTPError, URLError, TimeoutError, OSError, ValueError) as error:
+        # Never log payloads, headers, tokens, response bodies or user-supplied values.
+        logging.getLogger(__name__).warning("GigaChat transport failure: stage=%s class=%s status=%s",
+                                            "auth" if url == OAUTH_URL else "chat", type(error).__name__,
+                                            error.code if isinstance(error, HTTPError) else "-")
         raise GigaChatError("GigaChat временно недоступен.") from error
 
 
@@ -2378,6 +2384,101 @@ def _trim_unrequested_baggage_discussion(question: str, content: str, history=No
     return " ".join(sentence for sentence in sentences if not re.search(BAGGAGE_TERM_PATTERN, sentence.lower().replace("ё", "е")))
 
 
+def _weather_airport_pattern(label):
+    # A small dictionary of unambiguous forms, not substring/stem matching.
+    return r"\b" + (r"хибин(?:ы|ах|ам|ами)?" if label.casefold() == "хибины" else re.escape(label.casefold())) + r"\b"
+
+
+_DISTANCE = r"(?<![\d.,−-])(\d+(?:[.,]\d+)?)\s*(километр(?:а|ов)?|метр(?:а|ов)?|км|м)(?![\w/])"
+_VISIBILITY_VALUES = (
+    re.compile(r"\bвидимост[ьи]\b[^\d.!?;\n]{0,40}?" + _DISTANCE),
+    re.compile(_DISTANCE + r"\s+(?:минимальной\s+)?видимости\b"),
+)
+_ZONE = re.compile(r"\b(?:utc|gmt)\s*([+\-−])\s*(\d{1,2})(?::?(\d\d))?(?!\d)")
+_ROLE = re.compile(r"\b(?:на\s+(вылете|прилете)|аэропорт\w*\s+(вылета|прилета)|(?:^|\s)(вылет|прилет)\s*[:·,—-])")
+_LEVEL = re.compile(r"\b(?:low|medium|high|unknown)\b")
+
+
+def _zones(text):
+    return {(-1 if sign in ("-","−") else 1) * (int(h)*60 + int(m or 0)) for sign,h,m in _ZONE.findall(text)}
+
+
+def _weather_claim_error(content, fact):
+    rows = fact.get("airport_windows") or []
+    if not rows:
+        return None
+    # Compare each named airport/role's own claims, never compare a departure level or
+    # offset to the arrival just because arrival produced the overall weather level.
+    clauses = re.split(r"[;\n]|[.!?](?=\s|$)|(?:,\s*|\s+[аи]\s+)(?=(?:на\s+)?(?:вылет|прилет)\w*\b)", content)
+    for clause in clauses:
+        if not clause.strip() or re.search(r"снимок получен|время получения", clause):
+            continue
+        named = [a for a in rows if re.search(_weather_airport_pattern(a["airport"]),clause)]
+        roles = {("Прилёт" if word.startswith("прил") else "Вылет")
+                 for match in _ROLE.finditer(clause.strip()) for word in match.groups() if word}
+        scoped = [a for a in (named or rows) if not roles or a.get("role") in roles]
+        if named and roles and not scoped:
+            return "Проверь, к какому аэропорту и этапу рейса относится погодная оценка: не путай вылет с прилётом."
+        expected_zones = set()
+        for row in scoped:
+            for stamp in (row.get("window_start"),row.get("window_end")):
+                if stamp:
+                    expected_zones.update(_zones("utc"+stamp[-6:]))
+        asserted_zones = _zones(clause)
+        if re.search(r"\bмск\b|московскому времени",clause):
+            asserted_zones.add(180)
+        if expected_zones and asserted_zones - expected_zones:
+            return "Сохрани часовой пояс указанного аэропорта: окно прогноза дано по местному времени."
+        if named or roles:
+            levels = {str(a.get("risk_level") or "").lower() for a in scoped} - {""}
+        else:
+            levels = {str(fact.get("weather_level") or "").lower()} - {""}
+        # Ignore explicitly negated labels; an unqualified label describes the widget.
+        for match in _LEVEL.finditer(clause):
+            if levels and match[0] not in levels and not re.search(r"\bне\s+$",clause[:match.start()]):
+                return "Укажи уровень из показанной оценки, различая уровень аэропорта и общий уровень рейса."
+    return None
+
+
+def _weather_factor_error(content, weather_fact):
+    factors = weather_fact["weather_factors"]
+    highest = [f for f in factors if f.get("level") == "HIGH"] or factors
+    named = [f for f in highest if re.search(_weather_airport_pattern(f["airport"]), content)]
+    if not named:
+        return "Назови аэропорт, где прогнозируется фактор показанного уровня; используй название из снимка."
+    supported = []
+    for factor in named:
+        if factor.get("value") is None:
+            ok = factor["description"].casefold().replace(",", ".") in content.replace(",", ".")
+        else:
+            ok = any(abs(float(number.replace(",", ".")) * (1000 if unit.startswith("к") else 1) - factor["value"]) < .001
+                     for pattern in _VISIBILITY_VALUES for number, unit in pattern.findall(content))
+        if ok:
+            supported.append(factor)
+    if not supported:
+        return "Сохрани тип фактора и численное значение с единицей из снимка; видимость укажи в метрах или километрах."
+    if not any(all(stamp[11:16] in content for stamp in (f.get("window_start"), f.get("window_end")) if stamp)
+               for f in supported):
+        return "Укажи обе границы интервала прогноза именно для аэропорта с названным фактором, а не время рейса или получения снимка."
+    return None
+
+
+def _mentions_trip_identifier(text, trip):
+    city = str(trip.get("trip_destination") or "").casefold()
+    number = str(trip.get("trip_flight_number") or "").casefold()
+    code = re.fullmatch(r"([a-z0-9]{2})[ -]?(\d{1,4}[a-z]?)", number)
+    return bool((city and re.search(r"\b" + re.escape(city) + r"\b", text))
+                or (code and re.search(r"\b" + code[1] + r"[\s-]?" + code[2] + r"\b", text)))
+
+
+# A forecast alone is not a flight-status feed. Keep ordinary conditional and negated explanations valid.
+_WEATHER_STATUS_ASSERTION = re.compile(
+    r"(?:^|[.!?;:\n]|,\s*(?:но|поэтому|однако|так что)\s+)\s*(?:(?:ваш|этот|выбранный)\s+)?"
+    r"рейс(?:\s+[a-z0-9]{2}[ -]?\d{1,4}[a-z]?)?\s+(?:(?:уже|фактически|действительно|был)\s+)*"
+    r"(?:задержан|отменен)\b"
+)
+
+
 def _agent_answer_error(question: str, content: str, history, citations, calculation=None, claim_result=None, source_statuses=None, tool_calls=None) -> str | None:
     normalized = content.lower().replace("ё", "е")
     question_normalized = question.lower().replace("ё", "е")
@@ -2435,11 +2536,22 @@ def _agent_answer_error(question: str, content: str, history, citations, calcula
                 if price not in amounts or amounts - supported:
                     return "Сопоставь каждое название с его ценой в демо в рублях из соответствующей карточки."
     weather_fact = next((item for item in citations if item.get("rule_id") == "SELECTED-FLIGHT-WEATHER"), None)
+    conditional_card_benefit = False
     if weather_fact and not calculation and not claim_result:
+        claim_error = _weather_claim_error(normalized, weather_fact)
+        if claim_error:
+            return claim_error
+        if _WEATHER_STATUS_ASSERTION.search(normalized):
+            return "Погодный прогноз не подтверждает фактическую задержку или отмену рейса."
+        conditional_card_benefit = bool(
+            re.search(r"сравн\w*.{0,35}(?:карточ|полис|услови|порог|лимит)", normalized)
+            and re.search(r"(?:возможн\w*\s+выплат|выплат\w*.{0,55}(?:зависит|возможн|при соблюдении|при выполнении))", normalized)
+        )
         if weather_fact.get("include_benefit") is False and re.search(r"страховк|страхован|купить полис|порог выплат|финансовые потери", normalized):
             return "Ответь только о погодной оценке и её ограничениях. Пользователь не спрашивал о продуктах."
         if weather_fact.get("window_labels"):
-            if not any(t in content for t in weather_fact["window_labels"]) or not re.search(r"utc|мск|местно", normalized) or not re.search(r"open.meteo|демо|сценари", normalized):
+            source_present = re.search(r"демо|сценари", normalized) if weather_fact.get("demo") else re.search(r"\bopen[\s‐‑–—-]*meteo\b", normalized)
+            if not any(t in content for t in weather_fact["window_labels"]) or not re.search(r"utc|gmt|мск|местно|московскому времени", normalized) or not source_present:
                 return "Укажи время окна виджета, часовой пояс и источник (или демо). Не спутай интервал прогноза со временем получения снимка."
         if weather_fact.get("demo") and not re.search(r"демо|сценари|учебн", normalized):
             return "Поясни, что это демонстрационный сценарий, не текущий прогноз."
@@ -2452,31 +2564,17 @@ def _agent_answer_error(question: str, content: str, history, citations, calcula
             return "Погодная оценка не подтверждает обязательную задержку или отмену рейса."
         if re.search(r"возместит|компенсирует|выплатит|получите", normalized) and not re.search(r"услови|зависит|не\s+гарант", normalized):
             return "Не обещай автоматическую выплату из-за погоды или достижения порога: выплата зависит от остальных условий полиса."
-        if weather_fact.get("include_benefit") is not False and (asks_for_insurance_benefit(question) or asks_about_recommendation(question) or re.search(r"рекомендац\w*.{0,25}страх|страх\w*.{0,25}рекомендац", question_normalized)) and not re.search(r"финансов|потер|сравн\w*.{0,30}страх", normalized):
+        if weather_fact.get("include_benefit") is not False and (asks_for_insurance_benefit(question) or asks_about_recommendation(question) or re.search(r"рекомендац\w*.{0,25}страх|страх\w*.{0,25}рекомендац", question_normalized)) and not conditional_card_benefit and not re.search(r"финансов|потер|сравн\w*.{0,30}страх", normalized):
             return "Свяжи погодный фактор с пользой сравнения страховок и возможным снижением финансовых потерь при выполнении условий полиса."
-        grounded = False
-        highest = "HIGH" if any(f.get("level")=="HIGH" for f in weather_fact["weather_factors"]) else None
-        for factor in weather_fact["weather_factors"]:
-            if highest and factor.get("level") != highest or factor["airport"].casefold() not in content.casefold():
-                continue
-            words = normalized.replace(",", ".")
-            if factor.get("value") is not None:
-                matches = re.findall(r"(?<![\d.])(\d+(?:\.\d+)?)\s*(км|м)(?![а-я/])", words)
-                value_ok = any(abs(float(v)*(1000 if u=="км" else 1)-factor["value"])<.001 for v,u in matches)
-            else:
-                value_ok = factor["description"].casefold().replace(",", ".") in words
-            window = [v[11:16] for v in (factor.get("window_start"),factor.get("window_end")) if v]
-            if value_ok and all(t in content for t in window):
-                grounded = True
-        if not grounded:
-            return "Используй погодную оценку выбранного рейса: назови аэропорт и конкретный фактор с числом из SELECTED-FLIGHT-WEATHER. Объясни пользу страховки условно; прогноз не подтверждает задержку и не гарантирует выплату."
+        factor_error = _weather_factor_error(normalized, weather_fact)
+        if factor_error:
+            return factor_error
         if re.search(r"погод\w*.{0,35}не\s+влия\w*.{0,45}рекомендац", normalized):
             return "Погодные факторы повлияли на рекомендацию сравнить страховки. Отдели это от подтверждения задержки и права на выплату."
     if asks_for_insurance_benefit(question) and asks_for_trip_specific_context(question, history) and not calculation and not claim_result:
         trip_fact = next((item for item in citations if isinstance(item, dict) and item.get("trip_destination")), None)
         if trip_fact:
-            identifiers = [str(trip_fact[key]).casefold() for key in ("trip_destination", "trip_flight_number") if trip_fact.get(key)]
-            if identifiers and not any(value in content.casefold() for value in identifiers):
+            if (trip_fact.get("trip_destination") or trip_fact.get("trip_flight_number")) and not _mentions_trip_identifier(normalized, trip_fact):
                 return "Используй данные выбранной поездки в объяснении пользы страховки. Назови маршрут или номер рейса и объясни возможные последствия задержки. Не утверждай, что задержка уже произошла или что полис точно применим."
     if current_products and asks_for_insurance_benefit(question) and not claim_result:
         expense_reimbursement = bool(re.search(r"(?:выплат\w*|компенсац\w*|возмещ\w*).{0,55}(?:только|исключительно).{0,35}(?:расход|затрат)|(?:страховк\w*|полис\w*).{0,25}(?:покрыва\w*|возмещ\w*|компенсиру\w*).{0,45}(?:питани\w*|проживан\w*|ночевк\w*|ночлег\w*|гостиниц\w*|транспорт\w*)", normalized))
@@ -2488,7 +2586,7 @@ def _agent_answer_error(question: str, content: str, history, citations, calcula
             return "Не привязывай общий вопрос о страховке к открытой поездке. Удали маршрут, номер рейса и персональный вывод о подходящем полисе. Ответь по условиям карточек."
     if current_products and not calculation and not claim_result and asks_for_insurance_benefit(question):
         explains_usefulness = bool(re.search(r"расход\w*|затрат\w*|бюджет\w*|финансов\w*|потер\w*|помог\w*|сниз\w*|поддерж\w*", normalized))
-        if not explains_usefulness:
+        if not explains_usefulness and not conditional_card_benefit:
             return "Сначала объясни практическую пользу страхования при длительной задержке, например возможность покрыть часть дополнительных расходов. Затем кратко укажи ограничения выбранных карточек. Одного списка тарифов или порогов недостаточно. Не обещай выплату."
     legacy_rule_ids = {rule_id for rule_id in rule_ids if re.match(r"(?:BASIC|EXTENDED|CANCEL-BASIC|CANCEL-EXTENDED|BASIC-PREMIUM|EXTENDED-PREMIUM)", str(rule_id), re.I)}
     assigns_legacy_plan = bool(re.search(r"(?:базов\w*|расширенн\w*).{0,90}(?:тариф\w*|план\w*|страхов\w*|покрыва\w*|выплат\w*|руб\w*|₽)|(?:тариф\w*|план\w*|страхов\w*).{0,70}(?:базов\w*|расширенн\w*)", normalized))
@@ -2778,7 +2876,7 @@ def explain_with_tools(question: str, handlers: dict, history: list[dict[str, st
     weather = next((item for item in facts or [] if item.get("rule_id") == "SELECTED-FLIGHT-WEATHER"),None)
     if weather:
         task += "; объяснить оценку виджета по тому же снимку выбранного рейса"
-        context_items.append("Укажи роль аэропорта, конкретный фактор, его число, окно с часовым поясом, источник и время получения снимка. Не выдумывай факторы при отсутствии данных; демо обозначай как демо. Прогноз не подтверждает задержку или отмену.")
+        context_items.append("Назови роль и аэропорт наиболее сильного фактора. Из строки этого аэропорта перепиши тип и значение фактора, обе границы интервала прогноза и часовой пояс. Назови источник из снимка. Не заменяй границы окна временем прилёта или получения снимка. Не выдумывай факторы при отсутствии данных; демо обозначай как демо. Прогноз не подтверждает задержку или отмену.")
         context_items.append("Свяжи с практической пользой сравнения страховок без обещаний выплат." if weather.get("include_benefit") is not False else "Ответь только о погоде; не предлагай карточки и не обсуждай страховые выплаты.")
     context_text = "\n".join(context_items) if context_items else "Пока дополнительных данных нет; при необходимости получи их через доступные инструменты."
     messages.append({"role": "user", "content": f"Задача по продукту: {task}\nИзвестный контекст:\n{context_text}"})
@@ -2915,6 +3013,10 @@ def explain_with_tools(question: str, handlers: dict, history: list[dict[str, st
             verified_data = "\n".join(str(item.get("text", "")) for item in citations if isinstance(item, dict) and item.get("text"))
             verified_data += "\n" + "\n".join(json.dumps(item, ensure_ascii=False, default=str) for item in used_results)
             correction_text = f"{CORRECTION_PROMPT}\nПроблема: {error}\nЗадача по продукту: {task}\nПодтверждённые данные:\n{verified_data or context_text}"
+            if weather:
+                correction_text += ("\nДля фактора уровня виджета укажи аэропорт и обе границы именно его окна, "
+                                    "часовой пояс и источник из снимка. Номер рейса бери из данных поездки. "
+                                    "Не подтверждай задержку или выплату.")
             if "Не называй персональную сумму без результата программного калькулятора" in error and "calculate_demo_claim" in handlers:
                 correction_text += "\nЕсли пользователь указал длительность задержки, сначала вызови calculate_demo_claim и используй только его результат. Если карточка не выбрана или данных недостаточно, не называй сумму и уточни только недостающий факт."
             if isinstance(calculation, dict) and isinstance(calculation.get("calculations"), list):

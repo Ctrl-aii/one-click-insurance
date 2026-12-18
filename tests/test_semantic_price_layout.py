@@ -127,6 +127,57 @@ class SemanticPriceHTTP(TestCase):
                     self.assertEqual(2,len(wire))
                     self.assertEqual(PRICE,r["answer"])
 
+    def test_money_roles_bind_to_the_value_and_currency_on_all_entrypoints(self):
+        alpha="Сколько стоит учебная карточка Альфы?"
+        both="Сколько стоят обе учебные карточки страхования?"
+        a_price=f"{ALFA} — 133,30 ₽ в учебном каталоге."
+        b_price=f"{ALFA}: цена в демо — 133,30 ₽; {EURO}: цена в демо — 428,66 ₽."
+        cases=(
+            (PRICE_Q,f"{EURO}\nУчебная цена — 50 €, общий лимит — 428,66 ₽.",
+             f"{EURO}\nУчебная цена — 428,66 ₽, общий лимит — 50 €.",PRICE),
+            (PRICE_Q,f"{EURO}: общий лимит — 428,66 ₽, а цена в демо — 50 €.",
+             f"{EURO}: общий лимит — 50 €, а цена в демо — 428,66 ₽.",PRICE),
+            (PRICE_Q,f"{EURO}: 50 € — учебная цена; 428,66 ₽ — общий лимит.",
+             f"{EURO}: 428,66 ₽ — учебная цена; 50 € — общий лимит.",PRICE),
+            (PRICE_Q,f"{EURO}: учебная цена 428,66 ₽. Лимит 50 €; цена со скидкой 50 €.",
+             f"{EURO}\nДемо-цена — 428,66 ₽. Общий лимит — 50 €.",PRICE),
+            (alpha,f"{ALFA}: цена в демо — 15 000 ₽, общий предел — 133,30 ₽.",
+             f"{ALFA}: цена в демо — 133,30 ₽, общий предел — 15 000 ₽.",a_price),
+            (alpha,f"{ALFA}: цена в демо — 1 250 ₽, ставка — 133,30 ₽ за каждый полный час.",
+             f"{ALFA}: цена в демо — 133,30 ₽. Ставка — 1 250 ₽ за каждый полный час.",a_price),
+            (both,f"{ALFA}\nЦена в демо: 133,30 ₽.\n{EURO}\nДемо-цена — 50 €, общий лимит — 428,66 ₽.",
+             f"{ALFA}\nЦена в демо: 133,30 ₽.\n{EURO}\nДемо-цена — 428,66 ₽, общий лимит — 50 €.",b_price),
+        )
+        for where in ("guest","preview","saved"):
+            for q,bad,good,repair in cases:
+                with self.subTest(where=where,q=q,bad=bad):
+                    h=self.turns(CANCEL_Q,CANCEL) if q==PRICE_Q else []
+                    a,w=self.ask(where,q,[bad,repair],h)
+                    self.assertEqual((repair,2),(a["answer"],len(w)))
+                    a,w=self.ask(where,q,[good],h)
+                    self.assertEqual((good,"GIGACHAT",1),(a["answer"],a["mode"],len(w)))
+
+    def test_verified_price_does_not_authorize_unconfirmed_card_coverage(self):
+        for where in ("guest","preview","saved"):
+            for appendix,valid in (
+                ("Карточка покрывает расходы на медицинскую помощь.",False),
+                ("Карточка также возмещает расходы из-за сорванной пересадки.",False),
+                ("Учебная карточка покроет расходы, если пропустить пересадку.",False),
+                ("Страховщик возместит по ней медицинские расходы.",False),
+                ("Расходы на питание покрыты по этой карточке.",False),
+                ("Гостиница включена в покрытие этой карточки.",False),
+                ("Страховка покрывает расходы на питание и проживание.",False),
+                ("Евроинс исключает возмещение расходов на медицинскую помощь.",False),
+                ("Карточка не подтверждает возмещение медицинских расходов. Она также оплачивает лечение.",False),
+                ("Карточка не подтверждает покрытие медицинской помощи.",True),
+                ("В этой карточке покрытие расходов при пропущенной пересадке не подтверждено. Варианты дальнейшего перелёта уточните у перевозчика.",True),
+                ("Возмещение питания и проживания этой карточкой не подтверждено. О помощи при ожидании спросите у авиакомпании.",True),
+            ):
+                with self.subTest(where=where,appendix=appendix):
+                    draft=f"{EURO} — учебная цена 428,66 ₽. {appendix}"
+                    r,wire=self.ask(where,PRICE_Q,[draft,PRICE],self.turns(CANCEL_Q,CANCEL))
+                    self.assertEqual((draft if valid else PRICE,1 if valid else 2),(r["answer"],len(wire)))
+
     def test_price_disclaims_current_tariff_in_natural_word_order(self):
         for disclaimer in ("Реальная цена не подтверждена.","Актуальный тариф неизвестен.","Актуальный тариф не установлен."):
             with self.subTest(disclaimer=disclaimer):

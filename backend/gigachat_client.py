@@ -20,7 +20,7 @@ from backend.assistant_tools import FUNCTIONS, FUNCTIONS_BY_NAME, call_tool
 from backend.assistant_answers import claim_turn, normalize_duration_words, positive_choice_text, turn_duration
 from backend.mvp_rules import INSURANCE_RULES, claim_result_answer_complete, claim_result_conflicts, format_delay_duration, stated_delay_minutes_in_answer
 from backend.gigachat_config import CHAT_GENERATION, CORRECTION_PROMPT, GENERAL_SYSTEM_PROMPT, MAX_TOOL_CALLS, RETRY_INCLUDE_DRAFT, SYSTEM_PROMPT, WEATHER_GENERATION, WEATHER_SYSTEM_PROMPT, generation_parameters
-from backend.product_rules import FIELD_LABELS, ambiguous_card_reference, asks_about_card_cancellation, asks_unconfirmed_non_delay_coverage, catalog_position, asks_product_price, product_question, asks_for_insurance_benefit, asks_for_insurance_checkout, asks_for_product_catalog, evaluate_product_claim, get_product, local_product_answer, local_trip_benefit_answer, mentioned_product_ids
+from backend.product_rules import FIELD_LABELS, ambiguous_card_reference, asks_about_card_cancellation, asks_unconfirmed_non_delay_coverage, catalog_position, asks_product_price, coverage_scope, product_question, asks_for_insurance_benefit, asks_for_insurance_checkout, asks_for_product_catalog, evaluate_product_claim, get_product, local_product_answer, local_trip_benefit_answer, mentioned_product_ids
 from backend.mvp_knowledge import asks_about_recommendation, asks_for_trip_specific_context, contextualize_question, normalize_query, project_scope_reply, retrieve_current_help_clauses, weather_followup_kind
 
 
@@ -2643,6 +2643,52 @@ def _insurance_cancellation_error(question, text, rule_ids):
     return None
 
 
+_REIMBURSEMENT_EVENTS = {"medical","missed_connection","expense_reimbursement"}
+_CURRENT_CARD_ACTOR = re.compile(r"\b(?:карточк\w*|полис\w*|страховк\w*|альфа\w*|евр[оа][ -]*инс\w*)\b")
+_REIMBURSEMENT_PREDICATE = re.compile(
+    r"\b(?:покрыва\w*|покро\w*|возмеща\w*|возмест\w*|компенсиру\w*|оплач\w*|оплат\w*|исключ\w*)\b"
+    r"|\b(?:покрытие|возмещение|компенсация)\b[^.!?;\n]{0,40}\b(?:предусмотрен\w*|включен\w*|подтвержден\w*)\b"
+    r"|\bпокрыт[аоы]?\b|\bвключен[аоы]?\s+в\s+покрыти\w*\b"
+)
+
+
+def _unsupported_card_reimbursement(question,text,current_products):
+    """No affirmative benefit or exclusion for these unverified demo risks."""
+    if not (current_products or mentioned_product_ids(text)):
+        return None
+    context_events = _REIMBURSEMENT_EVENTS & coverage_scope(question).keys()
+    previous_card = False
+    for clause in re.split(r"[;\n]|[.!?](?=\s|$)|,\s*(?:но|зато|однако|а)\s+"
+                           r"|\s+и\s+(?=(?:карточк\w*|полис\w*|страховк\w*|она)\b)",text):
+        named = bool(_CURRENT_CARD_ACTOR.search(clause) or current_products and re.search(
+            r"\bстраховщик\w*\b[^.!?;\n]{0,45}\bпо\s+не[йму]\b",clause
+        ))
+        actor = named or previous_card and bool(re.match(r"\s*(?:она|он|также|по не[йму]|по этой карточке)\b",clause))
+        previous_card = named
+        if not actor or not _REIMBURSEMENT_PREDICATE.search(clause):
+            continue
+        events = _REIMBURSEMENT_EVENTS & coverage_scope(clause).keys()
+        # A prospective "пропустить пересадку" is the same unconfirmed event
+        # as an already missed connection, not a change to itinerary support.
+        if re.search(r"\bпропуст\w*[^.!?;]{0,27}\b(?:пересад|стыков)\w*"
+                     r"|\b(?:пересад|стыков)\w*[^.!?;]{0,27}\bпропуст\w*",clause):
+            events.add("missed_connection")
+        if re.search(r"\b(?:проживан\w*|отел\w*)\b",clause):
+            events.add("expense_reimbursement")
+        if not events and context_events and re.search(r"\b(?:расход\w*|нов\w*\s+билет\w*)\b",clause):
+            events = context_events
+        if not events:
+            continue
+        if _NO_CANCEL_EVIDENCE.search(clause) or re.search(
+            r"\bне\s+(?:подтвержда\w*|описан\w*|подтвержден\w*)\b|\b(?:уточните|проверьте)\b[^.!?;]{0,45}\bли\b",clause
+        ):
+            continue
+        return ("Покрытие медицинской помощи, расходов при пропущенной пересадке, питания или проживания "
+                "этой учебной карточкой не подтверждено. Не утверждай ни наличие, ни исключение такого покрытия; "
+                "помощь у перевозчика — отдельный вопрос.")
+    return None
+
+
 _CARD_PRICE_CAPABILITY = re.compile(
     r"\b(?:точн\w*|актуальн\w*|реальн\w*|персональн\w*|индивидуальн\w*)\s+(?:расчет\w*\s+)?(?:цен\w*|стоимост\w*|тариф\w*)"
     r"|(?:цен\w*|стоимост\w*|преми\w*|страховк\w*)[^.!?;\n]{0,80}(?:завис\w*|рассчитыва\w*|учитыва\w*)"
@@ -2653,6 +2699,55 @@ _CARD_PRICE_CAPABILITY = re.compile(
 _LIVE_PRICE_ASSERTION = re.compile(
     r"\b(?:действующ\w*|актуальн\w*|реальн\w*)\s+(?:тариф\w*|цен\w*|стоимост\w*)\b"
 )
+
+
+_CATALOGUE_MONEY_ROLE = re.compile(
+    r"(?P<price>\b(?:цен[ауыо]|ценник\w*|стоимост\w*|стоит|стоят|преми[яию])\b)"
+    r"|(?P<limit>\b(?:лимит\w*|предел\w*|максимум)\b)"
+    r"|(?P<rate>\bставк\w*\b)"
+    r"|(?P<payout>\b(?:выплат\w*|компенсаци\w*)\b)"
+)
+_CATALOGUE_HOURLY = re.compile(r"\s*(?:за\s+(?:(?:каждый|один)\s+)?(?:полн\w*\s+)?час\b|в\s+час\b|/\s*час\b)")
+
+
+def _catalogue_money_roles_match(part, card):
+    """Keep neighbouring price, cap and benefit figures in their own roles."""
+    price = _calculation_amount(float(card["price_rub"]),"RUB")
+    verified = {
+        "price":price,
+        **{role:_calculation_amount(card[key],card["currency"])
+           for role,key in (("limit","limit"),("rate","rate"),("payout","fixed_amount"))
+           if card.get(key) is not None},
+    }
+    # The card heading is already assigned by the caller. A comma between an
+    # amount and the next fact is a boundary; a decimal comma is not.
+    for clause in re.split(r"\n|[;!?]|\.(?!\d)|,\s+",part):
+        amounts = list(_CURRENCY_VALUE.finditer(clause))
+        labels = list(_CATALOGUE_MONEY_ROLE.finditer(clause))
+        trailing_labels = set()
+        for i,m in enumerate(amounts):
+            next_amount = amounts[i+1].start() if i+1<len(amounts) else len(clause)
+            before = next((label for label in reversed(labels)
+                           if label.end()<=m.start() and m.start()-label.end()<=65
+                           and label.start() not in trailing_labels),None)
+            after = next((label for label in labels if m.end()<=label.start()<next_amount
+                          and re.fullmatch(r"\s*(?:[—–:-]\s*(?:это\s+)?|это\s+)(?:(?:учебн\w*|общ\w*|демо)[ -]+)?",
+                                           clause[m.end():label.start()])),None)
+            if after:
+                trailing_labels.add(after.start())
+            roles = {label.lastgroup for label in (before,after) if label}
+            if _CATALOGUE_HOURLY.match(clause[m.end():next_amount]):
+                # "Выплата ... за каждый час" is a rate, not a fixed benefit.
+                roles.discard("payout")
+                roles.add("rate")
+            amount = _currency_amounts(m[0])
+            if not roles:
+                # A standalone price is useful, but a second unlabelled figure
+                # is not silently allowed just because it is a known plan cap.
+                roles = {"price"}
+            if any(amount != {verified[role]} for role in roles if role in verified) or roles - verified.keys():
+                return False
+    return True
 
 
 def _invented_catalogue_price(content):
@@ -3309,7 +3404,7 @@ def _agent_answer_error(question: str, content: str, history, citations, calcula
                             heading = next(iter(owners))
                             if heading in parts:
                                 parts[heading].append(part)
-                        elif not owners and heading in parts and _PRICE_WORD.search(part):
+                        elif not owners and heading in parts and (_PRICE_WORD.search(part) or _CATALOGUE_MONEY_ROLE.search(part)):
                             parts[heading].append(part)
                         elif owners:
                             heading = None
@@ -3323,6 +3418,8 @@ def _agent_answer_error(question: str, content: str, history, citations, calcula
                 amounts = {value for part in parts[pid] for value in _currency_amounts(part)}
                 if price not in amounts or amounts - supported:
                     return "Сопоставь каждое название с его ценой в демо в рублях из соответствующей карточки."
+                if any(not _catalogue_money_roles_match(part,card) for part in parts[pid]):
+                    return "Свяжи каждую сумму с её ролью: цена в демо, общий лимит, почасовая ставка или фиксированная учебная выплата. Не меняй их местами."
     # Do not let a general guidance path promise a real-world flight
     # outcome just because it had no particular weather snapshot.
     if re.search(r"погод|прогноз|виджет|плашк|\b(?:low|medium|high)\b",normalize_query(question)) and _weather_status_promise(content):
@@ -3466,6 +3563,9 @@ def _agent_answer_error(question: str, content: str, history, citations, calcula
     cancellation_error = _insurance_cancellation_error(question,normalized,rule_ids)
     if cancellation_error:
         return cancellation_error
+    reimbursement_error = _unsupported_card_reimbursement(question,normalized,current_products)
+    if reimbursement_error:
+        return reimbursement_error
     if current_products == {"ALFA-SR", "EVRO-SR"} and re.search(r"(?:ровно\s*)?(?:4\s*час|четыр\w*\s*(?:час|подход)|240\s*минут)|с какого часа|с какой длительност", user_context):
         first_sentence = re.split(r"[.!?\n]", normalized, maxsplit=1)[0]
         opens_with_unqualified_polarity = bool(re.match(r"\s*(?:да|нет|верно)\b", first_sentence)) and bool(re.search(r"(?:4|четыр\w*)\s*час|240\s*минут", first_sentence)) and not re.search(r"альф|евроинс", first_sentence)
@@ -4327,10 +4427,12 @@ def _comparison_calculation_fallback(calculation: dict | None) -> str | None:
     return "\n".join(lines)
 
 
+_CURRENCY_VALUE = re.compile(r"(?<!\d)(\d[\d\s\u00a0\u202f]*(?:[.,]\d{1,2})?)\s*(₽|RUB\b|руб(?:лей|ля|ль|\.)?\b|р\.(?=\s|[,.!?:;]|$)|€|EUR\b|евро\b)", re.IGNORECASE)
+
+
 def _currency_amounts(text: str) -> set[tuple[str, str]]:
-    pattern = re.compile(r"(?<!\d)(\d[\d\s\u00a0\u202f]*(?:[.,]\d{1,2})?)\s*(₽|RUB\b|руб(?:лей|ля|ль|\.)?\b|р\.(?=\s|[,.!?:;]|$)|€|EUR\b|евро\b)", re.IGNORECASE)
     values = set()
-    for match in pattern.finditer(text):
+    for match in _CURRENCY_VALUE.finditer(text):
         amount = re.sub(r"[\s\u00a0\u202f]", "", match.group(1)).replace(",", ".")
         currency = "RUB" if match.group(2).lower().startswith(("₽", "руб", "р.", "rub")) else "EUR"
         try:

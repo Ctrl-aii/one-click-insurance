@@ -3,6 +3,7 @@ import io
 import json
 import socket
 from contextlib import ExitStack
+from datetime import date, timedelta
 from unittest import TestCase
 from unittest.mock import patch
 
@@ -42,7 +43,8 @@ class ScopedAssistantTurns(TestCase):
         s.enter_context(patch.object(api.model_budget,"admit",return_value=True))
         self.client=s.enter_context(ASGITestClient(server.app))
         self.post("/api/v2/auth/register",login="scope-lab-test",password="only-synthetic-password",agreement_accepted=True)
-        self.trip=self.post("/api/v2/trips",origin_id=1,destination_id=2,departure_date=future_day(),
+        self.trip_day=future_day()
+        self.trip=self.post("/api/v2/trips",origin_id=1,destination_id=2,departure_date=self.trip_day,
                             flight_number="SU123",schedule_selected=True)["id"]
         self.paths=("/api/mvp/assistant","/api/v2/assistant/flight-advice","/api/v2/assistant")
 
@@ -322,9 +324,11 @@ class ScopedAssistantTurns(TestCase):
     def test_windows_weather_offset_formats_and_date_are_tied_to_snapshot(self):
         snapshot=self.client.get("/api/v2/trips/"+self.trip+"/weather").json()["snapshot_id"]
         key="Почему на карточке высокий погодный риск?"
+        wrong_day=(date.fromisoformat(self.trip_day)+timedelta(days=1)).isoformat()
         for valid,broken in (
             ("с 13:00 до 17:00, часовой пояс +03:00","с 13:00 до 17:00, часовой пояс +04:00"),
-            ("2026-12-20T13:00:00+03:00 — 2026-12-20T17:00:00+03:00","2026-12-21T13:00:00+03:00 — 2026-12-21T17:00:00+03:00"),
+            (f"{self.trip_day}T13:00:00+03:00 — {self.trip_day}T17:00:00+03:00",
+             f"{wrong_day}T13:00:00+03:00 — {wrong_day}T17:00:00+03:00"),
         ):
             base="Демо-сценарий: на прилёте в Хибинах прогнозируется низкая видимость 380 м {}. Это не подтверждает задержку или отмену."
             a,wire=self.ask(self.paths[2],key,[base.format(broken),base.format(valid)],

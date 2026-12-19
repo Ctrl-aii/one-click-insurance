@@ -1,13 +1,14 @@
 # Бэклог Ctrl+aii · финал 19.12.2026
 
-**32 задачи · 28 закрыто · 4 открыто (87,5%) — срез до приёмки #28.** [Живой статус Issues](https://github.com/Ctrl-aii/one-click-insurance/issues). Результат принят в границах учебного MVP, а не реальной страховой операции.
+**32 задачи · 29 закрыто · 3 открыто (90,6%) — после приёмки #28.** [Живой статус Issues](https://github.com/Ctrl-aii/one-click-insurance/issues). Результат принят в границах учебного MVP, а не реальной страховой операции.
 
 | Открытая задача | Статус / следующий шаг |
 |---|---|
 | [#9](https://github.com/Ctrl-aii/one-click-insurance/issues/9) | 40/40 расчёт и HTTP; 589 автотестов. Чат: 6/11 PASS, целевой повтор 1/3; цель ≥36/40 не подтверждена. |
-| [#28](https://github.com/Ctrl-aii/one-click-insurance/issues/28) | Запуск и документы проверены; приёмка после публикации текущего коммита. |
 | [#29](https://github.com/Ctrl-aii/one-click-insurance/issues/29) | Записанное демо имеется; проверить PowerPoint, тайминг и выступление на устройстве докладчика. |
 | [#30](https://github.com/Ctrl-aii/one-click-insurance/issues/30) | Закрыть после фактического выступления. |
+
+**#28 закрыта** после проверки запуска, README, ссылок, отчёта и организации репозитория. [Комментарий приёмки](https://github.com/Ctrl-aii/one-click-insurance/issues/28#issuecomment-7863062827).
 
 [Актуальный QA](docs/qa/2026-12-19/README.md) · [Защита](docs/defense/README.md) · [Полный бэклог, RICE, RAT, DoR/DoD и история](docs/management/BACKLOG.md).
 

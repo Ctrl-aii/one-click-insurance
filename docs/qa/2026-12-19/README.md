@@ -2,6 +2,8 @@
 
 **Проверенная основа:** [main 4dad6bb](https://github.com/Ctrl-aii/one-click-insurance/commit/4dad6bb91bcdcb67455ecca42ea63aa980cf92dd). PR [#70](https://github.com/Ctrl-aii/one-click-insurance/pull/70), [#71](https://github.com/Ctrl-aii/one-click-insurance/pull/71) слиты. Исправлен исключительно датозависимый автотест; продуктовый код не менялся.
 
+**Публикация:** [QA-коммит 3386b33](https://github.com/Ctrl-aii/one-click-insurance/commit/3386b339edc668efeb51f51122469db3ff258bac). После проверки README и материалов #28 закрыта: 29/32 задач, 90,6%. Открыты #9, #29, #30.
+
 ## Результаты текущей проверки
 
 | Проверка | Результат | Доказательства |

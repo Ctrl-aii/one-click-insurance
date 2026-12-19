@@ -1,10 +1,10 @@
 # Как повторить сценарий: вопрос помощнику и расчёт компенсации
 
-Для задач [#25](https://github.com/Ctrl-aii/one-click-insurance/issues/25) и [#5](https://github.com/Ctrl-aii/one-click-insurance/issues/5). Правила расчёта: [`docs/mvp-terms.md`](mvp-terms.md). Это учебные правила, не условия страховщика.
+Для задач [#25](https://github.com/Ctrl-aii/one-click-insurance/issues/25) и [#5](https://github.com/Ctrl-aii/one-click-insurance/issues/5). Правила расчёта: [`docs/mvp-terms.md`](../../mvp-terms.md). Это учебные правила, не условия страховщика.
 
 ## Запуск
 
-Команды из раздела «Быстрый старт» в [README](../README.md) (PowerShell, порт 8767). Для вопросов помощнику в `.env.local` нужен `GIGACHAT_CREDENTIALS`. Для поиска рейсов в интерфейсе нужен ещё `YANDEX_RASP_API_KEY`.
+Команды из раздела «Быстрый старт» в [README](../../../README.md) (PowerShell, порт 8767). Для вопросов помощнику в `.env.local` нужен `GIGACHAT_CREDENTIALS`. Для поиска рейсов в интерфейсе нужен ещё `YANDEX_RASP_API_KEY`.
 
 Проверить, что сервер видит ключ GigaChat: http://127.0.0.1:8767/api/mvp/assistant/status. В ответе `gigachat_configured` должно быть `true`.
 

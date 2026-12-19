@@ -19,7 +19,7 @@
 
 **Бизнес-модель:** B2B2C, лицензия на виджет/API или комиссия по договору с партнёром. Выручка и экономический эффект не измерены; следующий шаг — пилот и A/B-тестирование конверсии, понимания условий и обращений в поддержку.
 
-[Исследование аудитории, обзор аналогов и УТП](docs/final-presentation-product-analysis.md) · [Технический контракт MVP](docs/mvp-contract.md).
+[Исследование аудитории, обзор аналогов и УТП](docs/final-presentation-product-analysis.md) · [Технический контракт MVP](docs/architecture/mvp-contract.md).
 
 ## Последние результаты · 19.12.2026
 
@@ -56,7 +56,7 @@ notepad.exe .env.local
 
 После установки зависимостей откроется `.env.local` в Блокноте. Впишите `GIGACHAT_CREDENTIALS` и `YANDEX_RASP_API_KEY`, сохраните файл и нажмите Enter в PowerShell. Если `.env.local` уже есть, команда откроет его и не затрёт значения. Для просмотра интерфейса поля можно оставить пустыми. Откройте http://127.0.0.1:8767/mvp/. Не публикуйте ключи и пользовательскую базу.
 
-Без `PRODUCT_DATABASE_PATH` обычная БД на Windows находится в `%LOCALAPPDATA%\SpasiboTravel\product.sqlite3`; в Docker укажите постоянный том для `/app/data` ([инструкция](docs/deployment.md)). Не публикуйте базы, cookies и ключи. Для нового учебного стенда не импортируйте рабочую базу.
+Без `PRODUCT_DATABASE_PATH` обычная БД на Windows находится в `%LOCALAPPDATA%\SpasiboTravel\product.sqlite3`; в Docker укажите постоянный том для `/app/data` ([инструкция](docs/architecture/deployment.md)). Не публикуйте базы, cookies и ключи. Для нового учебного стенда не импортируйте рабочую базу.
 
 Калькулятор, каталог и локальное объяснение не требуют GigaChat. Для живых интеграций заполняют собственный `.env.local` по `.env.local.example` или секреты на хостинге: Яндекс.Расписания и GigaChat настраиваются отдельно. Внешний ИИ вызывается только после явного согласия в интерфейсе; индикатор LOCAL/FALLBACK/GIGACHAT относится к конкретному ответу. Потолок запросов к модели (ходы диалога, **не** токены или рубли): `GIGACHAT_MAX_TURNS_PER_MINUTE` = 12 на клиента и `GIGACHAT_MAX_TURNS_PER_HOUR` = 120 на процесс по умолчанию. При нескольких процессах/экземплярах нужен общий лимит на стороне провайдера.
 
@@ -77,7 +77,7 @@ flowchart LR
  B --> C[Rule Engine]
  B --> D[(SQLite)]
 ```
-[Техническая документация](docs/architecture/TECHNICAL.md) · [Контракт MVP](docs/mvp-contract.md) · [Карточки и эталоны](docs/insurance/README.md).
+[Техническая документация](docs/architecture/TECHNICAL.md) · [Контракт MVP](docs/architecture/mvp-contract.md) · [Карточки и эталоны](docs/insurance/README.md).
 
 ## Команда
 

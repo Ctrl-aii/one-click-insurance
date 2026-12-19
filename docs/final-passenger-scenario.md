@@ -61,10 +61,10 @@
 ## Источники
 - [Issue #11](https://github.com/Ctrl-aii/one-click-insurance/issues/11)
 - [BACKLOG](../BACKLOG.md)
-- [Карточки продуктов](policy-products.md)
-- [Контрольные расчёты](retetest-products.md)
-- [Рабочий продукт](product-next.md)
-- [Исправления 15 декабря](qa-fixes-20261215.md)
+- [Карточки продуктов](insurance/policy-products.md)
+- [Контрольные расчёты](qa/archive/reports/retetest-products.md)
+- [Рабочий продукт](management/product-next.md)
+- [Исправления 15 декабря](qa/archive/reports/qa-fixes-20261215.md)
 - [Карточки Ксюши #12](https://github.com/Ctrl-aii/one-click-insurance/issues/12#issuecomment-7676833903)
 - [Эталоны #17](https://github.com/Ctrl-aii/one-click-insurance/issues/17)
 

@@ -5,7 +5,7 @@ import re
 from contextlib import contextmanager
 from contextvars import ContextVar
 from urllib.error import HTTPError
-from backend.provider_retry import RequestBudget, retry_delay
+from backend.provider_retry import RequestBudget
 from datetime import datetime
 import ssl
 from functools import lru_cache
@@ -16,6 +16,7 @@ from backend.gigachat_client import setting
 
 
 API = "https://api.rasp.yandex-net.ru/v3.0"
+FLIGHT_NUMBER = re.compile(r"^[A-Z0-9А-ЯЁ-]{2,12}$")
 
 
 _search_budget = ContextVar("schedule_search_budget", default=None)
@@ -23,7 +24,7 @@ _search_budget = ContextVar("schedule_search_budget", default=None)
 
 @contextmanager
 def search_window():
-    # A fallback to direct-only is part of the same search, not a fresh timeout/retry budget.
+    # All settlement lookups and direct schedule reads share one retry/deadline budget.
     token = _search_budget.set(RequestBudget(18))
     try:
         yield
@@ -103,12 +104,12 @@ def airport_coordinates(title, latitude, longitude):
     return None
 
 
-def _segments(origin, destination, departure_date, transfers):
+def _segments(origin, destination, departure_date):
     origin_code, destination_code = city_code(origin), city_code(destination)
     if not origin_code or not destination_code:
         return []
     result = request_json("search", {"from": origin_code, "to": destination_code, "date": departure_date.isoformat(),
-                                     "transport_types": "plane", "transfers": "true" if transfers else "false",
+                                     "transport_types": "plane", "transfers": "false",
                                      "limit": 100, "format": "json", "lang": "ru_RU"})
     segments = result.get("segments")
     if not isinstance(segments, list):
@@ -129,10 +130,55 @@ def _flight(item):
             "destination_airport": _title(item.get("to"))}
 
 
-def _direct(segments):
-    return [_flight(s) for s in segments if isinstance(s, dict) and not s.get("has_transfers")
-            and isinstance(s.get("thread"), dict) and isinstance(s["thread"].get("number"), str)
-            and s["thread"]["number"] and s.get("departure")]
+# Explicit non-direct metadata takes precedence over a missing or false flag.
+_ROUTE_FIELDS = ("has_transfers", "transfer", "is_transfer", "transfers", "connection_id",
+                 "itinerary", "details", "segments", "legs", "connections", "transfer_count", "transfers_count")
+
+
+def has_route_parts(row):
+    return any(row.get(key) for key in _ROUTE_FIELDS)
+
+
+def valid_direct_option(row, day):
+    """App-level proof of one direct flight, checked again before selection."""
+    if not isinstance(row, dict) or has_route_parts(row):
+        return False
+    if row.get("transport_type") not in (None, "plane"):
+        return False
+    if not all(isinstance(row.get(key), str) and row[key].strip() for key in
+               ("number", "origin_airport", "destination_airport", "departure", "arrival")):
+        return False
+    number = "".join(row["number"].split()).upper()
+    if not FLIGHT_NUMBER.fullmatch(number) or row["origin_airport"] == row["destination_airport"]:
+        return False
+    try:
+        start, end = datetime.fromisoformat(row["departure"]), datetime.fromisoformat(row["arrival"])
+        return start.utcoffset() is not None and end.utcoffset() is not None and start.date() == day and start < end
+    except (ValueError, TypeError, OverflowError):
+        return False
+
+
+def direct_options(rows, day):
+    return [row for row in rows if valid_direct_option(row, day)]
+
+
+def _direct(segments, day):
+    options = []
+    for row in segments:
+        if not isinstance(row, dict) or has_route_parts(row):
+            continue
+        thread = row.get("thread")
+        if (not isinstance(thread, dict) or has_route_parts(thread)
+                or thread.get("transport_type") not in (None, "plane")
+                or row.get("transport_type") not in (None, "plane")):
+            continue
+        if any(isinstance(row.get(end), dict) and row[end].get("station_type") not in (None, "airport")
+               for end in ("from", "to")):
+            continue
+        option = _flight(row)
+        if valid_direct_option(option, day):
+            options.append(option)
+    return options
 
 
 def _connection(segment, day):
@@ -187,22 +233,4 @@ def _connections(segments, day):
 
 
 def search(origin, destination, departure_date):
-    return _direct(_segments(origin, destination, departure_date, False))
-
-
-def search_connections(origin, destination, departure_date):
-    return _connections(_segments(origin, destination, departure_date, True), departure_date)
-
-
-def search_itineraries(origin, destination, departure_date):
-    # A single mixed search, not a second request per displayed direct flight.
-    try:
-        segments = _segments(origin, destination, departure_date, True)
-    except (SettlementUnavailable, SettlementNotFound):
-        raise  # Both query types require the same two settlement codes.
-    except (OSError, ValueError, KeyError) as error:
-        if ((isinstance(error, HTTPError) and error.code not in {400, 404} and retry_delay(error) is None)
-                or isinstance(getattr(error, "reason", error), ssl.SSLError)):
-            raise  # Do not query again on invalid TLS, denied access, quota or long Retry-After.
-        return search(origin, destination, departure_date), [], False
-    return _direct(segments), _connections(segments, departure_date), True
+    return _direct(_segments(origin, destination, departure_date), departure_date)

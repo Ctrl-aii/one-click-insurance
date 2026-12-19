@@ -195,7 +195,7 @@ class ProductApiTest(unittest.TestCase):
                             "trip_id": trip, "question": text, "history": history[-12:],
                         }).json()
                     is_local = text in {"Привет!", "Как дела?", "Напиши обычный калькулятор на Python", "Что такое фотосинтез?"}
-                    self.assertEqual(result["mode"], "FALLBACK" if configured and not is_local else "LOCAL")
+                    self.assertEqual(result["mode"], "FALLBACK" if configured else "LOCAL")
                     history.append({"role": "user", "content": text})
                     return result
 
@@ -308,7 +308,7 @@ class ProductApiTest(unittest.TestCase):
                                " Страховка покрывает расходы на проживание."))
                 for text in bad:
                     with self.subTest(text=text):
-                        self.assertEqual(("FALLBACK", 1), transport(text))
+                        self.assertEqual(("FALLBACK", 2), transport(text))
         values = {"event_type": "delay", "delay_minutes": 240, "carrier_proof": True}
         payload = {"trip_id": self.trip_id, "question": "Объясни мой расчёт", "claim_request": values,
                    "history": [{"role": "user", "content": "А если задержка на 6 часов?"}]}
@@ -405,6 +405,14 @@ class ProductApiTest(unittest.TestCase):
         ]
         self.place_patch = patch.object(product_api, "resolve_place", side_effect=lambda place_id: places[place_id - 71])
         self.place_patch.start()
+        def timetable(origin, destination, day):
+            return [dict(number=n, departure=f"{day}T07:00:00+03:00", arrival=f"{day}T09:00:00+03:00",
+                         origin_airport="Шереметьево", destination_airport="Казань", carrier="Учебный перевозчик")
+                    for n in ("SU1234", "SU1346", "SU4321", "SU5678")]
+        for mock in (patch.object(product_api.rasp, "configured", return_value=True),
+                     patch.object(product_api.rasp, "search", side_effect=timetable)):
+            mock.start()
+            self.addCleanup(mock.stop)
         trip = self.client.post("/api/v2/trips", headers=self.headers, json={
             "origin_id": 71,
             "destination_id": 72,

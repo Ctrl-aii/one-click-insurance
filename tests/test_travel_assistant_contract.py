@@ -12,6 +12,7 @@ from backend.ai_budget import TurnBudget
 from backend.assistant_contract import public_trip
 from backend.assistant_tools import call_tool
 from tests.asgi_client import ASGITestClient
+from tests.widget_context_fixture import direct_schedule_row
 
 
 HEADER = {"X-Requested-With": "XMLHttpRequest"}
@@ -54,8 +55,11 @@ class TravelAssistantContract(unittest.TestCase):
         self.assertEqual(c.get("/api/v2/auth/me").json()["login"], login)
         cities = ("Москва", ("Сочи","Казань")[index])
         places = [{"id": i+1, "name": name, "country_code":"RU","latitude":55.0+i,"longitude":37.0+i} for i, name in enumerate(cities)]
-        with patch.object(api,"resolve_place",side_effect=lambda pid: places[pid-1]):
-            row = self.post(c, "/api/v2/trips", origin_id=1, destination_id=2, departure_date=self.day, flight_number=f"SU12{index}")
+        number = f"SU12{index}"
+        with patch.object(api,"resolve_place",side_effect=lambda pid: places[pid-1]), \
+             patch.object(api.rasp,"configured",return_value=True), \
+             patch.object(api.rasp,"search",side_effect=lambda _,__,day:[direct_schedule_row(day,number,destination_airport=cities[1])]):
+            row = self.post(c, "/api/v2/trips", origin_id=1, destination_id=2, departure_date=self.day, flight_number=number)
         self.assertEqual([x["id"] for x in c.get("/api/v2/trips").json()["trips"]], [row["id"]])
         return row
 
@@ -73,17 +77,15 @@ class TravelAssistantContract(unittest.TestCase):
         for route in ("/api/mvp/assistant","/api/assistant","/api/v2/assistant/flight-advice","/api/v2/assistant"):
             for consent in (False,True):
                 for ident,question,expected in cases:
-                    with self.subTest(id=ident, route=route, consent=consent), patch.object(server, "gigachat_configured", return_value=True), patch.object(api,"gigachat_configured",return_value=True), patch.object(api,"gigachat_explain_with_tools") as a, patch.object(server,"gigachat_explain_with_tools") as b, patch.object(assistant_render,"explain_confirmed_answer",side_effect=confirmed_plan) as draft, patch.dict("os.environ", {"GIGACHAT_MAX_TURNS_PER_MINUTE":"100"}):
+                    with self.subTest(id=ident, route=route, consent=consent), patch.object(server, "gigachat_configured", return_value=True), patch.object(api,"gigachat_configured",return_value=True), patch.object(api,"gigachat_explain_with_tools",side_effect=giga.GigaChatError("offline")) as a, patch.object(server,"gigachat_explain_with_tools",side_effect=giga.GigaChatError("offline")) as b, patch.object(assistant_render,"explain_confirmed_answer",side_effect=confirmed_plan) as draft, patch.dict("os.environ", {"GIGACHAT_MAX_TURNS_PER_MINUTE":"100"}):
                         kwargs={"trip_id":row["id"]} if route=="/api/v2/assistant" else {}
                         result=self.post(c,route,question=question,external_ai_consent=consent,**kwargs)
-                        eligible = consent and ident != "OTHER"
-                        has_composition = eligible and len(draft.call_args.kwargs["plan"]["facts"]) > 1
-                        self.assertEqual(result["mode"],"GIGACHAT" if has_composition else "FALLBACK" if eligible else "LOCAL")
-                        self.assertEqual(draft.call_count,int(eligible))
+                        self.assertEqual(result["mode"],"FALLBACK" if consent else "LOCAL")
+                        self.assertEqual(a.call_count+b.call_count,int(consent))
+                        draft.assert_not_called()
                         self.assertIn(expected,result["answer"])
                         self.assertNotIn("133,30",result["answer"])
                         self.assertFalse(result["tool_calls"])
-                        a.assert_not_called(); b.assert_not_called()
 
     def test_each_account_sees_its_own_trip_and_own_answer(self):
         for i in range(2):

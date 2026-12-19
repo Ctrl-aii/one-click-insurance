@@ -154,11 +154,11 @@ class MvpApiTest(unittest.TestCase):
                 "external_ai_consent": True,
             })
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json()["mode"], "LOCAL")
+        self.assertEqual(response.json()["mode"], "FALLBACK")
         self.assertIn("помощник", response.json()["answer"])
         self.assertNotIn("рассеяния", response.json()["answer"])
         web.assert_not_called()
-        agent_model.assert_not_called()
+        agent_model.assert_called_once()
         insurance_model.assert_not_called()
 
     def test_general_model_failure_does_not_return_irrelevant_insurance_fallback(self):
@@ -168,7 +168,7 @@ class MvpApiTest(unittest.TestCase):
                 "external_ai_consent": True,
             })
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json()["mode"], "LOCAL")
+        self.assertEqual(response.json()["mode"], "FALLBACK")
         self.assertIn("помощник", response.json()["answer"])
         self.assertNotIn("тариф", response.json()["answer"].lower())
 

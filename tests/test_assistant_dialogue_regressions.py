@@ -22,7 +22,7 @@ class DialogueRegressions(TestCase):
                             history=turns or [], external_ai_consent=True)
 
     def test_navigation_variants_use_the_confirmed_provider_route(self):
-        with patch.object(server, "gigachat_configured", return_value=True), patch.object(server, "gigachat_explain_with_tools") as provider, patch.object(assistant_render,"explain_confirmed_answer",side_effect=fixture.confirmed_plan) as draft:
+        with patch.object(server, "gigachat_configured", return_value=True), patch.object(server, "gigachat_explain_with_tools",side_effect=server.GigaChatError("offline")) as provider, patch.object(assistant_render,"explain_confirmed_answer",side_effect=fixture.confirmed_plan) as draft:
             for q, expected in [
                 ("Где у вас искать авиарейсы?", "Найти билеты"),
                 ("Как поставить два пассажира?", "Пассажиры"),
@@ -39,16 +39,15 @@ class DialogueRegressions(TestCase):
             ]:
                 with self.subTest(q=q):
                     result=self.ask(q, history("Где найти старый диалог с помощником?"))
-                    facts=draft.call_args.kwargs["plan"]["facts"]
-                    self.assertEqual("GIGACHAT" if len(facts)>1 else "FALLBACK", result["mode"])
+                    self.assertEqual(("FALLBACK","provider_unavailable"),(result["mode"],result["mode_reason"]))
                     self.assertIn(expected, result["answer"])
-            provider.assert_not_called()
-            self.assertEqual(draft.call_count,12)
+            self.assertEqual(provider.call_count,12)
+            draft.assert_not_called()
 
     def test_latest_duration_and_card_are_not_taken_from_assistant_text(self):
         turns = history("Сколько по Альфе за задержку 4 часа 1 минуту, если остальные условия выполнены?")
         turns.append({"role": "assistant", "content": "Выплата Евроинса 50 € при задержке 240 минут."})
-        with patch.object(server, "gigachat_configured", return_value=True), patch.object(server, "gigachat_explain_with_tools") as provider:
+        with patch.object(server, "gigachat_configured", return_value=True), patch.object(server, "gigachat_explain_with_tools",side_effect=server.GigaChatError("offline")) as provider:
             for question, minutes, amount in [
                 ("А если задержка 6 часов при тех же условиях?", 360, 3750),
                 ("А за 359 минут?", 359, 2500),
@@ -57,7 +56,7 @@ class DialogueRegressions(TestCase):
                 with self.subTest(question=question):
                     result = self.ask(question, turns)["claim_result"]
                     self.assertEqual(("ALFA-SR", minutes, amount, "RUB"), (result["product_id"],result["delay_minutes"],result["amount"],result["currency"]))
-            provider.assert_not_called()
+            self.assertEqual(provider.call_count,3)
 
     def test_no_inherited_assumptions_if_conditions_changed_or_topic_interrupted(self):
         turns = history("Сколько выплатит Альфа за 241 минуту задержки, если остальные условия выполнены?")
@@ -100,7 +99,7 @@ class DialogueRegressions(TestCase):
             {"role":"Вылет","airport":"Шереметьево","metrics":{"visibility":10000}},
             {"role":"Прилёт","airport":"Сочи","metrics":{"visibility":380},
              "risk_factors":[{"key":"visibility","text":"Низкая видимость"}]}]}
-        with patch.object(api,"flight_weather_advice",return_value=weather), patch.object(api,"gigachat_configured",return_value=True), patch.object(api,"gigachat_explain_with_tools") as provider:
+        with patch.object(api,"flight_weather_advice",return_value=weather), patch.object(api,"gigachat_configured",return_value=True), patch.object(api,"gigachat_explain_with_tools",side_effect=api.GigaChatError("offline")) as provider:
             owned = client.get(f'/api/v2/trips/{trip["id"]}/weather').json()
             common=dict(trip_id=trip["id"],weather_visible=True,external_ai_consent=True)
             before=history("Почему на карточке моего рейса высокий погодный риск?")
@@ -114,8 +113,8 @@ class DialogueRegressions(TestCase):
                                 weather_snapshot_id=owned["snapshot_id"],**common)
             self.assertIn("не подтверждает",result["answer"])
             missing=self.qa.post(client,"/api/v2/assistant",question="Значит, отмена уже подтверждена?",history=before,**common)
-            self.assertEqual("snapshot_unavailable",missing["mode_reason"])
-            provider.assert_not_called()
+            self.assertIn("Обновите",missing["answer"]); self.assertEqual("provider_unavailable",missing["mode_reason"])
+            self.assertEqual(provider.call_count,3)
 
     def test_open_product_question_still_uses_the_mocked_provider(self):
         with patch.object(server,"gigachat_configured",return_value=True), patch.object(server,"gigachat_explain_with_tools",

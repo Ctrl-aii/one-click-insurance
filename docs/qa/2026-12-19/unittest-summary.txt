@@ -1,0 +1,6 @@
+----------------------------------------------------------------------
+Ran 589 tests in 13.963s
+
+OK
+Command: python -B -m unittest discover -s tests -p "test_*.py"
+38 test modules; isolated fixtures. pip check: No broken requirements found.

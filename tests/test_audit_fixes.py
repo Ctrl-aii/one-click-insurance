@@ -16,6 +16,7 @@ from backend.gigachat_client import GigaChatError
 from backend.ticket_pdf import ticket_pdf
 from tests.asgi_client import ASGITestClient
 from tests.test_travel_assistant_contract import confirmed_plan
+from tests.widget_context_fixture import direct_schedule_row
 
 
 class AuditFixes(unittest.TestCase):
@@ -43,10 +44,14 @@ class AuditFixes(unittest.TestCase):
                 for q, expected in [
                     ("Какие есть страховки?",("Классик","Евроинс")),("А ещё варианты?",("Альфа","Евроинс")),
                     ("Чем они отличаются?",("строго больше","включительно")),("А сколько стоит второй?",("428,66",)),
-                    ("А на четыре часа у него сколько?",("50 €",))]:
+                    ("А на четыре часа у него сколько?",("пока неизвестна","подтверждение перевозчика"))]:
                     ans=self.ask(q,history,consent=True)
                     self.assertEqual(ans["mode"],"FALLBACK" if configured else "LOCAL")
                     for text in expected:self.assertIn(text,ans["answer"])
+                    if q=="А на четыре часа у него сколько?":
+                        self.assertEqual("NEED_INFO",ans["claim_result"]["status"])
+                        self.assertIsNone(ans["claim_result"]["amount"])
+                        self.assertNotIn("50 €",ans["answer"])
                     history += [{"role":"user","content":q},{"role":"assistant","content":ans["answer"]}]
                 for q,pid,amount in [
                     ("Сколько выплатят по Альфе при задержке ровно на 4 часа, если остальные условия выполнены?","ALFA-SR",0),
@@ -60,14 +65,15 @@ class AuditFixes(unittest.TestCase):
                 previous=[{"role":"user","content":last},{"role":"assistant","content":"Альфа: 3 750 ₽ по условиям примера."}]
                 r=self.ask("А сколько стоит Евроинс?",previous,consent=True)
                 self.assertIsNone(r.get("claim_result")); self.assertIn("428,66",r["answer"])
-                self.assertEqual(transport.call_count,5 if configured else 0)
-                self.assertEqual(draft.call_count,5 if configured else 0)
+                self.assertEqual(transport.call_count,10 if configured else 0)
+                draft.assert_not_called()
 
     def test_consent_defaults_off_and_program_facts_reach_model(self):
-        def fake(_kind,text,*,plan,**kwargs):
-            self.assertIn("50 €",text)
-            return confirmed_plan(_kind,text,plan=plan,**kwargs)
-        with patch.object(server,"gigachat_configured",return_value=True), patch.object(assistant_render,"explain_confirmed_answer",side_effect=fake) as transport:
+        def fake(question,tools,**kwargs):
+            result=kwargs["claim_result"]
+            self.assertEqual((50,"EUR"),(result["amount"],result["currency"]))
+            return {"mode":"GIGACHAT","answer":"Учебная карточка Евроинса при соблюдении условий предусматривает 50 € за 240 минут."}
+        with patch.object(server,"gigachat_configured",return_value=True), patch.object(server,"gigachat_explain_with_tools",side_effect=fake) as transport:
             self.assertEqual(self.ask("Какие есть страховки?")["mode"],"LOCAL")
             transport.assert_not_called()
             self.assertEqual(self.ask("По Евроинсу сколько выплатят при 4 часах, если все условия выполнены?",consent=True)["mode"],"GIGACHAT")
@@ -78,9 +84,11 @@ class AuditFixes(unittest.TestCase):
         headers={"X-Requested-With":"XMLHttpRequest"}
         client.post("/api/v2/auth/register",headers=headers,json={"login":"demo-reg","password":"testing-only-strong","agreement_accepted":True})
         place=lambda i:{"id":i,"name":str(i),"latitude":50.+i,"longitude":49.,"country_code":"RU"}
-        with patch.object(product_api,"resolve_place",side_effect=place):
+        with patch.object(product_api,"resolve_place",side_effect=place), \
+             patch.object(product_api.rasp,"configured",return_value=True), \
+             patch.object(product_api.rasp,"search",side_effect=lambda _,__,day:[direct_schedule_row(day,"SU123")]):
             trip=client.post("/api/v2/trips",headers=headers,json={"origin_id":1,"destination_id":2,"flight_number":"SU123","departure_date":product_api.calendar_today("UTC").isoformat()}).json()
-        with patch.object(product_api,"gigachat_configured",return_value=True),patch.object(assistant_render,"explain_confirmed_answer",side_effect=GigaChatError("offline")) as provider:
+        with patch.object(product_api,"gigachat_configured",return_value=True),patch.object(product_api,"gigachat_explain_with_tools",side_effect=GigaChatError("offline")) as provider:
             common={"trip_id":trip["id"], "question":"Сколько выплатят по Альфе при задержке 6 часов, если остальные условия выполнены?"}
             for consent in (False,True):
                 body={**common,"external_ai_consent":True} if consent else common

@@ -62,12 +62,18 @@ class WidgetContext(unittest.TestCase):
             r=self.ask(q,external_ai_consent=True)
             self.evidence(r); self.assertEqual((r["mode"],r["mode_reason"]),("FALLBACK","provider_unavailable"))
             body=json.loads(transport.call_args.args[1]); public=body["messages"][1]["content"]
-            for val in ("Хибины","Прилёт","380 м","13:00","17:00","UTC+03:00","Демо-сценарий"):
+            for val in ("Хибины","Прилёт","380 м","13:00","17:00","+03:00",'"demo": true'):
                 self.assertIn(val,public)
             for val in (self.trip,self.forecast["snapshot_id"],"widget-demo","local-demo-password"):
                 self.assertNotIn(val,str(body))
-            self.assertEqual({tool["name"] for tool in body["functions"]},
-                             {"search_project_knowledge","get_weather_forecast","get_trip_context"})
+            # A selected immutable snapshot needs no live lookup or catalog call.
+            self.assertNotIn("functions",body)
+            self.assertNotIn("function_call",body)
+            self.assertNotIn("Карточка_полиса_",public)
+            self.assertIn("benefit",public)
+            self.assertIn("SU123",public)
+            self.assertIn("Демо-сценарий",public)
+            self.assertLess(len(public),1600)
         with patch.object(api,"gigachat_configured",return_value=True),patch.object(api.model_budget,"admit",return_value=False):
             self.assertEqual(self.ask(q,external_ai_consent=True)["mode_reason"],"budget_limit")
     def test_validator_checks_units_window_and_successful_stub_transport(self):
@@ -78,6 +84,16 @@ class WidgetContext(unittest.TestCase):
                 with self.subTest(content=content),patch.object(gc,"request_json",return_value={"choices":[{"message":{"role":"assistant","content":content}}]}):
                     result=self.ask("Что значит эта плашка сверху?",external_ai_consent=True)
                     self.assertEqual(mode,result["mode"]);self.evidence(result)
+    def test_selected_weather_incomplete_provider_finish_repeats_once(self):
+        q="Что значит эта плашка сверху?"
+        safe=("Демо-сценарий: на прилёте в Хибинах с 13:00 до 17:00 UTC+03:00 видимость 380 м. "
+              "Прогноз не подтверждает задержку или отмену.")
+        responses=[{"choices":[{"finish_reason":reason,"message":{"content":text}}]}
+                   for reason,text in (("length",safe+"Также важно, что"),("stop",safe))]
+        with patch.object(api,"gigachat_configured",return_value=True),patch.object(api.model_budget,"admit",return_value=True),patch.object(gc,"access_token",return_value="local-fixture"),patch.object(gc,"request_json",side_effect=responses) as transport:
+            r=self.ask(q,external_ai_consent=True)
+            self.assertEqual(("GIGACHAT",safe,2),(r["mode"],r["answer"],transport.call_count),r)
+
     def test_issue16_300m_model_candidates_through_http(self):
         # The widget is opened first, then its actual snapshot id is used by chat.
         # The trip and provider replies are fixtures, not a reconstruction of historical model output.
@@ -113,7 +129,7 @@ class WidgetContext(unittest.TestCase):
             for candidate,accepted in cases:
                 with self.subTest(candidate=candidate),patch.object(gc,"request_json",return_value={"choices":[{"message":{"content":candidate}}]}) as transport:
                     result=self.ask(q,external_ai_consent=True)
-                    self.assertEqual(("GIGACHAT","provider_answer",1) if accepted else ("FALLBACK","validation",2),
+                    self.assertEqual(("GIGACHAT","provider_prose",1) if accepted else ("FALLBACK","validation",2),
                                      (result["mode"],result["mode_reason"],transport.call_count))
                     if not accepted:
                         self.assertIn("Хибины",result["answer"])
@@ -122,7 +138,7 @@ class WidgetContext(unittest.TestCase):
             responses=[{"choices":[{"message":{"content":candidate}}]} for candidate in (ok.replace("16:20","18:20"),ok)]
             with patch.object(gc,"request_json",side_effect=responses):
                 result=self.ask(q,external_ai_consent=True)
-                self.assertEqual(("GIGACHAT","provider_answer"),(result["mode"],result["mode_reason"]))
+                self.assertEqual(("GIGACHAT","provider_prose"),(result["mode"],result["mode_reason"]))
             with patch.object(gc,"request_json",side_effect=gc.GigaChatError("offline")):
                 result=self.ask(q,external_ai_consent=True)
                 self.assertEqual(("FALLBACK","provider_unavailable"),(result["mode"],result["mode_reason"]))
@@ -136,11 +152,11 @@ class WidgetContext(unittest.TestCase):
         bad = good.replace("380 метров","310 метров")
         plan = '{"heading":3,"layout":"paragraphs","grouping":"paired"}'
         cases = [
-            ([good], "GIGACHAT", "provider_answer"),
+            ([good], "GIGACHAT", "provider_prose"),
             ([good.replace("Прогноз не подтверждает задержку или отмену",
                            "По этим данным нельзя сделать вывод о задержке или отмене рейса")],
-             "GIGACHAT", "provider_answer"),
-            ([bad, plan], "GIGACHAT", "provider_grounded_plan"),
+             "GIGACHAT", "provider_prose"),
+            ([bad, good], "GIGACHAT", "provider_prose"),
             ([bad, '{"heading":99,"layout":"paragraphs","grouping":"paired"}'], "FALLBACK", "validation"),
         ]
         for unsafe in (" При отмене полис выплатит компенсацию.", " В Хибинах видимость 900 метров.",
@@ -152,10 +168,10 @@ class WidgetContext(unittest.TestCase):
                         {"choices":[{"message":{"content":d}}]} for d in drafts]) as transport:
                     result = self.ask(q,external_ai_consent=True)
                     self.assertEqual((mode,reason,len(drafts)), (result["mode"],result["mode_reason"], transport.call_count))
-                    if reason == "provider_grounded_plan":
-                        self.assertTrue(result["answer"].startswith("Погода по выбранному рейсу"))
-                        self.evidence(result)
-                        self.assertNotIn("functions", json.loads(transport.call_args.args[1]))
+                    if drafts == [bad,good]:
+                        self.assertEqual(good,result["answer"])
+                        self.assertIn("SELECTED-FLIGHT-WEATHER",{f["rule_id"] for f in result["citations"]})
+                        self.assertLessEqual(len(drafts),2)
                         self.assertNotIn(self.forecast["snapshot_id"], str(transport.call_args))
                         self.assertNotIn(self.trip, str(transport.call_args))
 

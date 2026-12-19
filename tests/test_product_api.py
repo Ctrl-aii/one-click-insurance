@@ -32,12 +32,6 @@ class ProductApiTest(unittest.TestCase):
         product_api.DATABASE = cls.original_database
         cls.database.unlink(missing_ok=True)
 
-    def setUp(self):
-        # These legacy cases stub direct schedules, not the network.
-        mixed = patch.object(product_api.rasp, "search_itineraries", side_effect=lambda *args: (product_api.rasp.search(*args), [], True))
-        mixed.start()
-        self.addCleanup(mixed.stop)
-
     def test_accounts_trips_and_policies_are_isolated(self):
         self.assertEqual(self.client_a.get("/api/v2/trips").status_code, 401)
         first = self.client_a.post("/api/v2/auth/register", headers=self.headers, json={"login": "first-user", "password": "long-password-123", "agreement_accepted": True})
@@ -51,7 +45,11 @@ class ProductApiTest(unittest.TestCase):
             {"id": 1, "name": "Москва", "country_code": "RU", "latitude": 55.75, "longitude": 37.61},
             {"id": 2, "name": "Казань", "country_code": "RU", "latitude": 55.78, "longitude": 49.12},
         ]
-        with patch.object(product_api, "resolve_place", side_effect=lambda place_id: places[place_id - 1]):
+        def timetable(origin, destination, day):
+            return [dict(number="SU1234", departure=f"{day}T08:00:00+03:00", arrival=f"{day}T10:00:00+03:00",
+                         origin_airport="Шереметьево", destination_airport="Казань", carrier="Учебный перевозчик")]
+        with patch.object(product_api, "resolve_place", side_effect=lambda place_id: places[place_id - 1]), \
+             patch.object(product_api.rasp, "configured", return_value=True), patch.object(product_api.rasp, "search", side_effect=timetable):
             trip_response = self.client_a.post("/api/v2/trips", headers=self.headers, json={
                 "origin_id": 1, "destination_id": 2,
                 "departure_date": (date.today() + timedelta(days=20)).isoformat(),
@@ -157,7 +155,7 @@ class ProductApiTest(unittest.TestCase):
         ]
         future = (date.today() + timedelta(days=8)).isoformat()
         with TestClient(server.app) as client:
-            with patch.object(product_api, "resolve_place", side_effect=lambda place_id: places[place_id - 11]), patch.object(product_api.rasp, "configured", return_value=True), patch.object(product_api.rasp, "search", return_value=[{"number": "SU 6", "departure": future + "T10:00:00+03:00"}]):
+            with patch.object(product_api, "resolve_place", side_effect=lambda place_id: places[place_id - 11]), patch.object(product_api.rasp, "configured", return_value=True), patch.object(product_api.rasp, "search", return_value=[{"number": "SU 6", "departure": future + "T10:00:00+03:00", "arrival": future + "T11:30:00+03:00", "origin_airport": "Шереметьево", "destination_airport": "Пулково"}]):
                 public_search = client.get("/api/v2/flights", params={"origin_id": 11, "destination_id": 12, "departure_date": future})
                 self.assertEqual(public_search.status_code, 200)
                 self.assertEqual(public_search.json()["flights"][0]["number"], "SU 6")

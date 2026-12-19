@@ -47,10 +47,13 @@ def run_flow(browser, base, width, product):
     p.goto(base+"/mvp/"); p.wait_for_function("location.hash==='#/home'")
     click=lambda css:p.locator(css).first.click()
     def ask(q):
+        answer_bodies=p.locator("#chatLog .bubble.ai > div")
+        previous_count=answer_bodies.count()
         p.fill("#msg",q)
         with p.expect_response(lambda r:r.url.endswith("assistant")) as resp: p.press("#msg","Enter")
         r=resp.value.json()
-        p.wait_for_selector("#chatLog .bubble:last-of-type .answerMode")
+        answer_bodies.nth(previous_count).wait_for()
+        assert p.locator("#chatLog .answerMode").count() == 0
         return r
     click(".assistantBannerBtn")
     assert not p.is_checked("#externalAiConsent")
@@ -119,7 +122,6 @@ def main():
         pa.fetch_json=fetch;rasp.has_airport=lambda *args:True;rasp.configured=lambda:True
         rasp.airport_coordinates=lambda name,lat,lon:{"latitude":lat,"longitude":lon}
         rasp.search=lambda *a:FLIGHTS
-        rasp.search_itineraries = lambda *args: (rasp.search(*args), [], True)
         server.gigachat_configured=pa.gigachat_configured=lambda:False
         flight_weather.datetime=pa.datetime=DemoTime
         with socket.socket() as sock:

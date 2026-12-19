@@ -1,7 +1,7 @@
 const flightState = {
   places: {from: null, to: null},
   flights: [],
-  connections: [],
+  searchComplete: false,
   selected: null,
   tripId: null,
   savedTrips: [],
@@ -240,6 +240,32 @@ function refreshTripInsuranceChoice() {
   }
 }
 
+const DIRECT_ONLY_NOTICE = 'Перелёты с пересадками недоступны. Выберите прямой рейс или измените дату и маршрут.';
+const NO_DIRECT_NOTICE = 'Прямых рейсов на эту дату не найдено. Измените дату или маршрут. Поиск перелётов с пересадками недоступен.';
+
+function isArchivedConnection(trip) {
+  return Boolean(trip?.itinerary || trip?.flight_source === 'YANDEX_RASP_CONNECTION');
+}
+
+function isDirectSearchResult(flight) {
+  return Boolean(flight && !isArchivedConnection(flight) &&
+    !['has_transfers','is_transfer','transfer','connection_id','details','legs','segments','transfers','connections','transfer_count','transfers_count']
+      .some(key => Array.isArray(flight[key]) ? flight[key].length : flight[key]) &&
+    /^[a-f0-9]{64}$/.test(flight.direct_id || '') &&
+    typeof flight.number === 'string' && /^[A-Z0-9А-ЯЁ-]{2,12}$/i.test(flight.number.replace(/\s/g,'')));
+}
+
+function showDirectSearchNotice() {
+  flightOperation = null;
+  flightState.afterAuth = null;
+  clearViewedTrip();
+  flightState.status = DIRECT_ONLY_NOTICE;
+  flightState.retrySearch = false;
+  flightState.searchComplete = false;
+  flightState.flights = [];
+  displayRoute(9, true);
+}
+
 search = async function () {
   if (cat !== 0) {
     flightState.status = 'Поиск через Яндекс Расписания пока работает для авиарейсов.';
@@ -257,6 +283,9 @@ search = async function () {
     return;
   }
   flightState.retrySearch = false;
+  flightState.searchComplete = false;
+  flightState.flights = [];
+  flightState.selected = null;
   const version = ++searchVersion;
   flightOperation = null;
   const animationStartedAt = Date.now();
@@ -274,21 +303,22 @@ search = async function () {
     });
     const data = await flightApi('/flights?' + query);
     if (version !== searchVersion || page !== 12) return;
-    if (!Array.isArray(data.flights) || !['LIVE','UNAVAILABLE'].includes(data.status) ||
-        (data.connections != null && !Array.isArray(data.connections))) {
+    if (!Array.isArray(data.flights) || !['LIVE','UNAVAILABLE'].includes(data.status)) {
       throw Object.assign(new Error('Не удалось получить расписание. Обновите поиск.'), {status: 502});
     }
-    flightState.retrySearch = data.status === 'UNAVAILABLE' || data.transfers_available === false;
-    flightState.flights = data.flights;
-    flightState.connections = data.connections || [];
-    flightState.status = data.status !== 'LIVE' ? data.message : data.flights.length ? '' : flightState.connections.length ? 'Прямых рейсов нет. Найдены варианты с пересадкой.' : 'Рейсы на эту дату не найдены.';
-    if (data.transfers_available === false) flightState.status = 'Поиск пересадок временно недоступен. ' + (data.flights.length ? 'Показаны прямые рейсы.' : 'Прямых рейсов не найдено.');
+    flightState.searchComplete = true;
+    flightState.retrySearch = data.status === 'UNAVAILABLE';
+    // Ignore cached legacy connection arrays and any non-direct row, even if a
+    // service response supplies an old flag or ID with incorrect metadata.
+    flightState.flights = data.status === 'LIVE' ? data.flights.filter(isDirectSearchResult) : [];
+    flightState.status = data.status !== 'LIVE' ? data.message || 'Расписание временно недоступно.' :
+      flightState.flights.length ? '' : NO_DIRECT_NOTICE;
     await finishLoadingAnimation();
     if (version === searchVersion && page === 12) go(10);
   } catch (error) {
     if (version !== searchVersion || page !== 12) return;
     flightState.flights = [];
-    flightState.connections = [];
+    flightState.searchComplete = true;
     flightState.status = error.message;
     flightState.retrySearch = error.status === 0 || error.status === 408 || error.status === 429 || error.status >= 500;
     await finishLoadingAnimation();
@@ -368,14 +398,13 @@ function connectionLegs(itinerary) {
   }).join('');
 }
 
-function connectionCard(itinerary, index = null) {
-  const button = index === null ? '' : btn('Выбрать рейс', `selectScheduleFlight(${index}, true)`, 'black');
-  const estimate = itinerary.price_estimate_rub ?? (index === null ? flightState.selected?.price_estimate_rub : undefined);
-  return card(`<div class="flightTop"><span class="airline">✈</span><div><strong>С пересадкой: ${esc(itinerary.transfers.join(', '))}</strong><small>${esc(itinerary.legs.map(l => l.number).join(' + '))}</small></div><span class="direct">С пересадкой</span></div>${connectionLegs(itinerary)}<div class="flightFooter"><span>Билет: ${ticketPriceText(estimate)} за пассажира · ориентир по расстоянию между городами, не тариф</span></div>${button}`, 'flightCard connectionCard');
+function connectionCard(itinerary) {
+  const estimate = itinerary.price_estimate_rub ?? flightState.selected?.price_estimate_rub;
+  return card(`<div class="flightTop"><span class="airline">✈</span><div><strong>С пересадкой: ${esc(itinerary.transfers.join(', '))}</strong><small>${esc(itinerary.legs.map(l => l.number).join(' + '))}</small></div><span class="direct">С пересадкой</span></div>${connectionLegs(itinerary)}<div class="flightFooter"><span>Билет: ${ticketPriceText(estimate)} за пассажира · ориентир по расстоянию между городами, не тариф</span></div>`, 'flightCard connectionCard');
 }
 
 function syncSelectionButtons() {
-  const options = flightState.flights.concat(flightState.connections);
+  const options = flightState.flights;
   app.querySelectorAll('.scheduleResultsGrid button').forEach((button, index) => {
     const busy = flightOperation?.pending && flightOperation.flight === options[index];
     button.disabled = Boolean(busy);
@@ -386,7 +415,7 @@ function syncSelectionButtons() {
 function renderScheduleResults() {
   app.innerHTML = btn('‹ Назад', 'go(0)', 'alt') + `<h1>${esc(from)} — ${esc(to)}</h1>` +
     (flightState.status ? card(`<p role="status">${esc(flightState.status)}</p>` + (flightState.retrySearch ? btn('Обновить поиск', 'search()', 'alt') : '')) : '') +
-    `<div class="scheduleResultsGrid" data-source="schedule">${flightState.flights.map(scheduleCard).join('')}${flightState.connections.map(connectionCard).join('')}</div>` +
+    `<div class="scheduleResultsGrid" data-source="schedule">${flightState.flights.map(scheduleCard).join('')}</div>` +
     '<small>Расписание — от <a href="https://rasp.yandex.ru/" target="_blank" rel="noopener noreferrer">Яндекс.Расписаний</a>. Цены билетов сервис не передаёт: показан расчётный ориентир по расстоянию, не тариф для покупки и не подтверждение наличия мест.</small>' + widget();
 }
 
@@ -512,10 +541,6 @@ function switchFlightAuthMode(mode) {
 const originalRender = render;
 render = function () {
   originalRender();
-  if (flightState.selected?.itinerary && [1,3].includes(page)) {
-    const box = app.querySelector('.compactInsurance');
-    if (box) box.innerHTML = '<h2>Маршрут с пересадкой</h2><p>Учебная страховка для перелётов с пересадками пока недоступна. Вы можете оформить демо-поездку без страховки.</p>';
-  }
   if (page === 5 && flightState.tripView === 'list') {
     renderSavedTripsPage();
     app.insertAdjacentHTML('beforeend', widget());
@@ -562,7 +587,6 @@ render = function () {
     const passengerCount = Math.max(1, Number(flightState.selected.passenger_count) || counts.reduce((sum, count) => sum + count, 0));
     const ticketTotal = ticketPrice * passengerCount;
     const insuranceTotal = insured ? price() : 0;
-    if (flightState.selected.itinerary && contact) contact.insertAdjacentHTML('beforebegin', connectionCard(flightState.selected.itinerary));
     if (contact) {
       contact.innerHTML = `<h2>Контактные данные</h2><p>Заполните почту и телефон. Данные нужны только для демонстрации: они не отправляются на сервер и не сохраняются в профиле.</p><label>Почта<input id="checkoutEmail" type="email" name="email" autocomplete="email" placeholder="example@demo.ru" required oninput="checkoutDraft.email=this.value"></label><label>Телефон<input id="checkoutPhone" type="tel" name="tel" autocomplete="tel" placeholder="+7 900 000 00 00" required oninput="checkoutDraft.phone=this.value;this.setCustomValidity('')"></label>`;
       contact.querySelector('#checkoutEmail').value = checkoutDraft.email;
@@ -752,7 +776,7 @@ function clearAccountDraft() {
     flightState.places[kind] = null;
   }
   Object.assign(flightState, {
-    allTrips: [], savedTrips: [], flights: [], connections: [], selected: null, tripId: null,
+    allTrips: [], savedTrips: [], flights: [], searchComplete: false, selected: null, tripId: null,
     tripsError: '', tripView: 'list', weather: null, status: '', afterAuth: null
   });
   from = to = date = modal = chosenDay = '';
@@ -804,8 +828,12 @@ async function logoutFlight() {
   }
 }
 
-async function selectScheduleFlight(index, connection = false) {
-  const flight = (connection ? flightState.connections : flightState.flights)[index];
+async function selectScheduleFlight(index, legacyConnection = false) {
+  const flight = flightState.flights[index];
+  if (legacyConnection || (flight && !isDirectSearchResult(flight))) {
+    showDirectSearchNotice();
+    return;
+  }
   if (!flight || flightState.loggingOut || (flightOperation?.pending && flightOperation.flight === flight)) return;
   window.resetPayoutCalculator?.();
   checkoutDraft.email = '';
@@ -832,11 +860,15 @@ async function selectScheduleFlight(index, connection = false) {
 async function createSelectedTrip() {
   const flight = flightState.selected;
   if (!flight || !flightState.user || page !== 10 || flightState.loggingOut) return;
+  if (!isDirectSearchResult(flight)) {
+    showDirectSearchNotice();
+    return;
+  }
   const payload = {
     origin_id: flightState.places.from.id,
     destination_id: flightState.places.to.id,
     departure_date: flightDate(), calendar_zone: calendarZone(),
-    ...(flight.connection_id ? {connection_id: flight.connection_id} : {flight_number: flight.number, direct_id: flight.direct_id}),
+    flight_number: flight.number, direct_id: flight.direct_id,
     schedule_selected: true,
     passenger_count: Math.max(1, counts.reduce((sum, count) => sum + count, 0)),
     flight_class: cls
@@ -858,9 +890,13 @@ async function createSelectedTrip() {
     });
     if (flightOperation !== op || page !== 10 || flightState.selected !== flight) return;
     flightOperation = null;
+    if (isArchivedConnection(trip)) {
+      showDirectSearchNotice();
+      return;
+    }
     flightState.selected = savedTripFlight(trip);
     // Keep provider typography only if it denotes the server-confirmed number.
-    if (!trip.itinerary && String(flight.number).replace(/\s/g, '').toUpperCase() === trip.flight_number) {
+    if (String(flight.number).replace(/\s/g, '').toUpperCase() === trip.flight_number) {
       flightState.selected.number = flight.number;
     }
     flightState.tripId = trip.id;
@@ -896,7 +932,8 @@ function rememberView(key=window.history.state?.view){
     }
   }
   routeViews.set(key,{plan, insured, trip:flightState.tripId, from,to,date,chosenDay, cls,counts:[...counts],
-    places:{...flightState.places}, flights:flightState.flights, connections:flightState.connections});
+    places:{...flightState.places}, flights:flightState.flights.filter(isDirectSearchResult),
+    searchComplete:flightState.searchComplete, status:flightState.status, retrySearch:flightState.retrySearch});
   if(routeViews.size>80) routeViews.delete(routeViews.keys().next().value);
 }
 function displayRoute(n,replace=false){
@@ -920,6 +957,11 @@ go = function(n){
   if(page!==12) rememberView();
   if (page===10 && n!==10) flightOperation=null;
   if(n===5){showSavedTrips();return;}
+  if (isArchivedConnection(flightState.selected) && [1,2,3,11,15].includes(n)) {
+    if (paid) displayRoute(5, true);
+    else showDirectSearchNotice();
+    return;
+  }
   displayRoute(n);
 };
 async function restoreRoute(){
@@ -941,11 +983,14 @@ async function restoreRoute(){
       clearViewedTrip();
       displayRoute(5,true);return;
     }
+    if (isArchivedConnection(trip) && !trip.checkout_completed) {
+      showDirectSearchNotice();
+      return;
+    }
     applyTrip(trip);
     if (!trip.checkout_completed){
       const choice=h.state?.choice;
-      if(trip.itinerary){ insured=false; if([2,15].includes(n)) n=1; }
-      else if(saved?.trip===trip.id){ plan=saved.plan; insured=saved.insured; }
+      if(saved?.trip===trip.id){ plan=saved.plan; insured=saved.insured; }
       else if(choice?.trip===trip.id && [null,'ALFA-SR','EVRO-SR'].includes(choice.product)){
         insured=choice.product!==null;
         if(insured) plan=choice.product;
@@ -955,13 +1000,18 @@ async function restoreRoute(){
       }
     }
     if(trip.checkout_completed && [1,2,3,11,15].includes(n)) n=5;
-  } else if(n===10 && !saved?.flights?.length && !saved?.connections?.length){
-    n=9;
   }
-  if(saved && [0,9,10].includes(n)){
+  if (saved && [0,9,10].includes(n)) {
     ({from,to,date,chosenDay,cls}=saved);
     counts=[...saved.counts];
-    Object.assign(flightState,{places:{...saved.places},flights:saved.flights,connections:saved.connections});
+    Object.assign(flightState,{
+      places:{...saved.places}, flights:(saved.flights || []).filter(isDirectSearchResult),
+      searchComplete:Boolean(saved.searchComplete), status:saved.status || '', retrySearch:Boolean(saved.retrySearch)
+    });
+  }
+  if (n===10 && !flightState.flights.length && (!saved?.searchComplete || saved.connections?.length)) {
+    showDirectSearchNotice();
+    return;
   }
   displayRoute(n,true);
   if(id && flightState.tripId===id && [1,3,5].includes(n)) loadMvpForecast();
@@ -1050,6 +1100,10 @@ completeMvpPurchase = async function () {
     openFlightAuth(() => completeMvpPurchase());
     return;
   }
+  if (isArchivedConnection(flightState.selected)) {
+    showDirectSearchNotice();
+    return;
+  }
   if (!flightState.tripId) {
     showMvpPurchaseError('Сначала выберите рейс из расписания.');
     return;
@@ -1121,7 +1175,7 @@ askMvpAssistant = async function (entryPoint="chat") {
   render();
   try {
     if (asksFlightRisk && !turn.trip) {
-      const request = {question, external_ai_consent: aiConsent};
+      const request = {question, history:turn.turns, external_ai_consent: aiConsent};
       if (flightState.places.from?.id) request.origin_id = flightState.places.from.id;
       if (flightState.places.to?.id) request.destination_id = flightState.places.to.id;
       const departureDate = flightState.selected?.departure?.slice(0, 10) || flightDate();
@@ -1473,9 +1527,7 @@ widget = function () {
     if (!message.ai) return `<div class="bubble user">${esc(message.text)}</div>`;
     const answer = message.text.replace(/^Ответ\s*\n?/, '').replace(/^(?:GigaChat|По учебным условиям|Ответ по проверенным условиям):\s*/, '').replace(/\nОснование: «[^»]*»/g, '');
     const sources = (message.sources || []).filter(safeCitation).map(source => `<a href="${esc(safeCitation(source).href)}" target="_blank" rel="noopener noreferrer">${esc(source.title || new URL(source.source_document).hostname)} · проверено ${esc(source.checked || '')}</a>`).join('<br>');
-    const reasons={validation:'ответ модели не прошёл проверку',provider_unavailable:'сервис модели недоступен',budget_limit:'достигнут лимит',snapshot_unavailable:'снимок устарел или недоступен',no_displayed_weather:'нет проверенного снимка',not_configured:'модель не настроена',no_consent:'без передачи модели'};
-    const modeLabel = message.mode === 'GIGACHAT' ? 'Ответ GigaChat' : message.mode === 'FALLBACK' ? 'Резервный ответ по проверенным правилам' : message.mode === 'LOCAL' ? 'Ответ по данным проекта' : '';
-    return `<div class="bubble ai"><b>Ответ</b><div>${esc(answer)}</div>${modeLabel ? `<small class="answerMode">${modeLabel}${reasons[message.reason] ? " · "+reasons[message.reason] : ""}</small>` : ''}${sources ? `<small class="chatSources">Источники:<br>${sources}</small>` : ''}${message.failedQuestion && index === history.length - 1 ? `<button type="button" class="retryBtn" onclick="retryMvpAssistant(${index})">Отправить ещё раз</button>` : ''}</div>`;
+    return `<div class="bubble ai"><b>Ответ</b><div>${esc(answer)}</div>${sources ? `<small class="chatSources">Источники:<br>${sources}</small>` : ''}${message.failedQuestion && index === history.length - 1 ? `<button type="button" class="retryBtn" onclick="retryMvpAssistant(${index})">Отправить ещё раз</button>` : ''}</div>`;
   }).join('');
   const claimButton = paid && policy && (eventType === 'delay' || eventType === 'cancel' && plan === 'extended') ? btn('Рассчитать компенсацию', 'calc()') : '';
   const quickQuestions = history.length ? '' : `<div class="supportQuickQuestions"><button onclick="quick('Что покрывает полис?')">Что покрывает полис?</button><button onclick="quick('Как получить выплату?')">Как получить выплату?</button><button onclick="quick('Что делать при задержке рейса?')">Что делать при задержке рейса?</button></div>`;

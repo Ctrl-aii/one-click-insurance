@@ -4,6 +4,8 @@
 
 ## Исторические отчёты
 
+- [Частичный прогон Дианы от 17.12 — задачи #11 и #17](archive/2026-12-17-diana.md)
+
 - [AUDIT-FIXES-2026-12-17.md](../AUDIT-FIXES-2026-12-17.md)
 - [FIXES-2026-12-17.md](../FIXES-2026-12-17.md)
 - [assistant-quality-07-12.md](../assistant-quality-07-12.md)

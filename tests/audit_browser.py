@@ -193,7 +193,8 @@ def exercise(ctx, base, shots):
             p.click(".chatinput button")
             check_form()
         assert amount in event.value.json()["answer"]
-        p.wait_for_selector("#chatLog .bubble:last-of-type .answerMode")
+        p.wait_for_function("amount => document.querySelector('#chatLog .bubble.ai:last-of-type > div')?.innerText.includes(amount)",arg=amount)
+        assert p.locator("#chatLog .answerMode").count() == 0
         check_form()
         p.click(".floatingChat .close")
         check_form()
